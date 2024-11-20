@@ -8,10 +8,12 @@ import discord
 from discord.ext import commands
 import datetime
 
-load_dotenv('token.env.gitignore')
-token = os.environ.get('TOKEN')
+load_dotenv('token.env.gitignore')                      #############################################
+token = os.environ.get('TOKEN')                         #                                           #
+#                                                       #            TOKEN INITIALIZATION           #
+intents = discord.Intents.all()                         #############################################
 
-intents = discord.Intents.all()
+
 
 client=commands.Bot(command_prefix='?', intents=intents)
 
@@ -47,11 +49,15 @@ async def on_ready():
 @client.event
 async def on_message(message: str):
     if message.author.bot: return
+    if message.author.id == 1145363441524166758:
+        await message.delete()
+        return
     if message.content.startswith("?"):
         await client.process_commands(message)
         return
     if "https://" in message.content:   
         if "discord.com/channels" in message.content: return
+        if "tenor.com" in message.content: return
         sshit = client.get_channel(media)
         await sshit.send("By: " + "**" + str(message.author) + "**" + "\n\n" + str(message.content))
         await message.delete()
@@ -80,6 +86,27 @@ async def toggleOn(ctx):
         title=":white_check_mark: Turned message logging on!",
         color=discord.Color.green()
     ))
+
+@client.command()
+async def hardcoreCorn(ctx):
+    img = "https://cdn.openart.ai/stable_diffusion/a702a995268af11ffafbd0477116123f88e98c04_2000x2000.webp"
+    embed=discord.Embed(
+        title="**get your mind outta the gutter**",
+        color=discord.Color.dark_red()
+    )
+    embed.set_image(url=img)
+    await ctx.send(embed=embed)
+
+@client.command()
+async def bigBanana(ctx):
+    img = "https://i.imgur.com/XNUqTjj.jpeg"
+    embed=discord.Embed(
+        title="you ain't gettin shit",
+        color=discord.Color.dark_red()
+    )
+    embed.set_image(url=img)
+    await ctx.send(embed=embed)
+
 
 @client.command()
 async def toggleOff(ctx):
