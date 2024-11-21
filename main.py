@@ -10,9 +10,10 @@ import datetime
 
 load_dotenv('token.env.gitignore')                      #############################################
 token = os.environ.get('TOKEN')                         #                                           #
-#                                                       #            TOKEN INITIALIZATION           #
+                                                        #            TOKEN INITIALIZATION           #
 intents = discord.Intents.all()                         #############################################
 
+players = {}
 
 
 client=commands.Bot(command_prefix='?', intents=intents)
@@ -74,7 +75,7 @@ async def on_message(message: str):
 
 @client.command()
 async def info(ctx):
-    await ctx.send("`Owner: hero!`\n`Tester: botsayswelcome`\n`Lead Developer: hero!`")
+    await ctx.send("`Owner: hero!`\n`Lead Developer: hero!`")
 
 @client.command()
 async def toggleOn(ctx):
