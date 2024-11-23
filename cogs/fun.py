@@ -7,8 +7,8 @@ class Fun(commands.Cog):
     def __init__(self, client):
         self.client = client
 
-    @commands.Command()
-    async def hardcoreCorn(ctx):
+    @commands.command()
+    async def hardcoreCorn(self, ctx):
         img = "https://cdn.openart.ai/stable_diffusion/a702a995268af11ffafbd0477116123f88e98c04_2000x2000.webp"
         embed=discord.Embed(
             title="**get your mind outta the gutter**",
@@ -17,8 +17,8 @@ class Fun(commands.Cog):
         embed.set_image(url=img)
         await ctx.send(embed=embed)
 
-    @commands.Command()
-    async def bigBanana(ctx):
+    @commands.command()
+    async def bigBanana(self, ctx):
         img = "https://i.imgur.com/XNUqTjj.jpeg"
         embed=discord.Embed(
             title="you ain't gettin shit",
@@ -27,16 +27,16 @@ class Fun(commands.Cog):
         embed.set_image(url=img)
         await ctx.send(embed=embed)
         
-    @commands.Command()
-    async def userPfp(ctx,member: discord.Member):
+    @commands.command()
+    async def userPfp(self, ctx,member: discord.Member):
         pfpEmbed = discord.Embed(
             title=":white_check_mark: Profile Photo of " + str(member),
             color=discord.Color.green()
         )
         pfpEmbed.set_image(url=member.avatar)
         await ctx.send(embed=pfpEmbed)
-    @commands.Command()
-    async def ooc(ctx):
+    @commands.command()
+    async def ooc(self, ctx):
         now = datetime.datetime.now(datetime.UTC)
 
         msgs = []
@@ -52,3 +52,6 @@ class Fun(commands.Cog):
             await ctx.send(f"`Here's the OUT OF CONTEXT message: ` {random_msg.jump_url}")
         else:
             await ctx.end("NO MESSAGES")
+            
+async def setup(bot):
+    await bot.add_cog(Fun(bot))
