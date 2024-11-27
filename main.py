@@ -1,5 +1,4 @@
 import asyncio
-import json
 from dotenv import load_dotenv
 import os
 import asyncio
@@ -14,15 +13,6 @@ intents = discord.Intents.all()                         ########################
 
 
 client=commands.Bot(command_prefix='?', intents=intents)
-
-@client.event
-async def on_guild_join(guild):
-    path = "serverSettings/" + str(guild.id) + "/Setting.json"
-    try:
-        os.makedirs(path)
-        print("Making Directory: " + path)
-    except FileExistsError:
-        print("Dir already exists!: " + path)
         
 
 async def load():
@@ -34,5 +24,5 @@ async def main():
         async with client:
             await load()
             await client.start(token)
-
-asyncio.run(main())
+    
+asyncio.run(main()) 

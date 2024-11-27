@@ -14,6 +14,7 @@ class Fun(commands.Cog):
             title="**get your mind outta the gutter**",
             color=discord.Color.dark_red()
         )
+        await ctx.message.delete()
         embed.set_image(url=img)
         await ctx.send(embed=embed)
 
@@ -24,17 +25,20 @@ class Fun(commands.Cog):
             title="you ain't gettin shit",
             color=discord.Color.dark_red()
         )
+        await ctx.message.delete()
         embed.set_image(url=img)
         await ctx.send(embed=embed)
         
     @commands.command()
-    async def userPfp(self, ctx,member: discord.Member):
+    async def userPfp(self, ctx, member: discord.Member):
         pfpEmbed = discord.Embed(
             title=":white_check_mark: Profile Photo of " + str(member),
             color=discord.Color.green()
         )
+        await ctx.message.delete()
         pfpEmbed.set_image(url=member.avatar)
         await ctx.send(embed=pfpEmbed)
+
     @commands.command()
     async def ooc(self, ctx):
         now = datetime.datetime.now(datetime.UTC)
