@@ -1,0 +1,79 @@
+import os
+import discord
+from discord.ext import commands
+import json
+
+class Moderation(commands.Cog):
+    def __init__(self, client):
+        self.client = client
+        
+    @commands.Cog.listener()
+    async def on_guild_join(self, guild:discord.Guild):
+        path = "serverSetting/" + str(guild.id)
+        try:
+            os.makedirs(path)
+            print("Making dir:" + path)
+        except:
+            with open('warns.json', 'f', encoding='utf8') as f:
+                json.load(f)
+            print("Dir exists! " + path)
+            
+    @commands.command()
+    async def warnUser(self, ctx:discord.Message, user:discord.Member, reason):
+        await ctx.message.delete()
+        file = f'serverSetting/{ctx.guild.id}/warns.json'
+        os.makedirs(os.path.dirname(file), exist_ok=True)
+        try:
+            if os.path.exists(file):
+                with open(file, 'r', encoding='utf8') as f:
+                    warns = json.load(f)
+            else:
+                warns = {}
+        except json.JSONDecodeError:
+            warns = {}
+                
+        if str(user.id) not in warns:
+            warns[str(user.id)] = {"warns": 1}
+            warns[str(user.id)]["warns"] = {warns[str(user.id)]["warns"]: reason}
+        else:
+            warns[str(user.id)]["warns"] += 1
+            warns[str(user.id)]["warns"] = {warns[str(user.id)]["warns"]: reason}
+            
+        with open(file, 'w', encoding='utf8') as f:
+            json.dump(warns, f, sort_keys=True, indent=4, ensure_ascii=False)
+            
+        
+        embed=discord.Embed(
+            title=f'<:moderation:1310219707017855066> **Warned User: {user.name.replace('#0', '')}**',
+            color=discord.Color.orange()
+        )
+        await ctx.send(embed=embed)
+        await ctx.message.delete()
+            
+    @commands.command()
+    async def cases(self, ctx:discord.Message, user:discord.Member):
+        file = f'serverSetting/{ctx.guild.id}/warns.json'
+        if os.path.exists(file):
+            with open(file, 'r', encoding='utf8') as f:
+                warns = json.load(f)
+        else:
+            warns = {}
+            
+        if str(user.id) not in warns:
+            embed=discord.Embed(
+                title=f'**Cases Of {user.name.replace("#0", '')}**',
+                description='<:moderation:1310219707017855066> **Warns:** 0',
+                color=discord.Color.dark_green()
+            )
+        else:
+            embed=discord.Embed(
+                title=f'**Cases Of {user.name.replace("#0", '')}**',
+                description=f'<:moderation:1310219707017855066> **Warns:** {warns[str(user.id)]["warns"]}'
+            )
+            
+        await ctx.send(embed=embed)
+        await ctx.message.delete()
+        
+async def setup(bot):
+    await bot.add_cog(Moderation(bot))
+        

@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import discord
 from discord.ext import commands
 
@@ -40,22 +41,28 @@ class ServerComms(commands.Cog):
         guild_id = str(message.guild.id)
 
         if guild_id in servers and servers[guild_id]["server"]:
-            target_server_id = servers[guild_id]["server"]
-            target_channel_id = servers[target_server_id]["channel"]
+            if message.channel.id == servers[guild_id]["channel"]:
+                target_server_id = servers[guild_id]["server"]
+                target_channel_id = servers[target_server_id]["channel"]
 
-            if target_channel_id:
-                target_channel = self.client.get_channel(target_channel_id)
+                if target_channel_id:
+                    target_channel = self.client.get_channel(target_channel_id)
 
-                if target_channel:
-                    if message.content.startswith("?"):
-                        await self.client.process_commands(message)
-                    else:
-                        await target_channel.send(f"**{message.author.name}**: {message.content}")
+                    if target_channel:
+                        if message.content.startswith("?"):
+                            await self.client.process_commands(message)
+                        else:
+                            await target_channel.send(f"**{message.author.name}**: {message.content}")
+            else:
+                return
 
-
-        if message.content.startswith("?"):
-            await self.client.process_commands(message)
-        if "https://" in message.content and not "discord.com/channels" in message.content and not "tenor.com" in message.content and not "cdn.discordapp.com/emojis" in message.content and not "discord.gg" in message.content:
+        if ("https://" in message.content and not 
+            "discord.com/channels" in message.content and not 
+            "tenor.com" in message.content and not 
+            "cdn.discordapp.com/emojis" in message.content and not 
+            "discord.gg" in message.content
+            ):
+            
             sshit = self.client.get_channel(media)
             await sshit.send("By: " + "**" + str(message.author) + "**" + "\n\n" + str(message.content))
             await message.delete()
@@ -63,16 +70,39 @@ class ServerComms(commands.Cog):
         
     @commands.command()
     async def stop(self, ctx: discord.Message):
-        await ctx.message.delete()
-        servers[servers[str(ctx.guild.id)]]["server"] = None
-        servers[servers[str(ctx.guild.id)]]["channel"] = None
-        servers[str(ctx.guild.id)]["server"] = None
-        servers[str(ctx.guild.id)]["channel"] = None
+        try:
+            await ctx.message.delete()
+            await ctx.send(embed=discord.Embed(
+                title=":x: **Communication Stopped!**",
+                description="**Use the \"?queue\" command to pair up with some other server!**",
+                color=discord.Color.red()
+            ))
+            
+            linked_id = servers[str(ctx.guild.id)]["server"]
+            
+            if linked_id:
+                linked_channel_id = servers[linked_id]["channel"]
+                linked_channel = self.client.get_channel(linked_channel_id)
+                if linked_channel:
+                    await linked_channel.send(embed=discord.Embed(
+                        title=":x: **The Paired Up Server has Stopped Communication!**",
+                        description="**Use the \"?queue\" command to pair up with some other server!**",
+                        color=discord.Color.red()
+                    ))
+            
+            print(f"Server 1 ID: {ctx.guild.id}, Linked server ID: {linked_id}")
+            if linked_id:
+                print(f"Server 1's Channel ID {servers[str(ctx.guild.id)]["channel"]}")
+                print(f"Server 2's Channel ID {servers[linked_id]["channel"]}")
+                
+            if linked_id:
+                servers[linked_id]["server"] = None
+                servers[linked_id]["channel"] = None
+            servers[str(ctx.guild.id)]["server"] = None
+            servers[str(ctx.guild.id)]["channel"] = None
+        except Exception as e:
+            logging.error(f"ERROR IN COMMAND {e}")
         
-        await ctx.send(embed=discord.Embed(
-            title=":x: **Communication Stopped!**",
-            color=discord.Color.red()
-        ))
         
     @commands.command()
     async def queue(self, ctx:discord.Message):
@@ -97,10 +127,6 @@ class ServerComms(commands.Cog):
                         servers[str(ctx.guild.id)]["channel"] = ctx.channel.id # server 1 saves server 2's channel id
                         servers[server_id]["server"] = str(ctx.guild.id)
                         
-                        print(f"server 1's server id: {servers[str(ctx.guild.id)]["server"]}")
-                        print(f"server 2's server id: {servers[server_id]["server"]}")
-                        print(f"server 1's channel id: {servers[str(ctx.guild.id)]["channel"]}")
-                        print(f"server 2's channel id: {servers[server_id]["channel"]}")
                         await msg.edit(embed=discord.Embed(
                             title=":white_check_mark: **SERVER FOUND!**",
                             color=discord.Color.green()
