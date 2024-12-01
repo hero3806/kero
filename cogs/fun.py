@@ -1,11 +1,21 @@
 import datetime
+import os
 import random
 import discord
 from discord.ext import commands
 
+msgdel = {}
+
 class Fun(commands.Cog):
     def __init__(self, client):
         self.client = client
+        
+    @commands.Cog.listener()
+    async def on_message_delete(self, message:discord.Message):
+        msgdel[message.guild.id]["msg"] = str(message)
+        msgdel[message.guild.id]["author"] = str(message.author.name).replace("#0", "")
+        print(msgdel[message.guild.id]["msg"])
+        print(msgdel[message.guild.id]["author"])
 
     @commands.command()
     async def hardcoreCorn(self, ctx):
@@ -38,6 +48,36 @@ class Fun(commands.Cog):
         await ctx.message.delete()
         pfpEmbed.set_image(url=member.avatar)
         await ctx.send(embed=pfpEmbed)
+        
+    @commands.command()
+    async def dyk(self, ctx:commands.Context):
+        await ctx.message.delete()
+        
+        try:
+            embed=discord.Embed(
+                title="**Did you know that you can mute a channel! CRAZY RIGHT???**",
+                color=discord.Color.blurple()
+            )
+            embed.set_image(url="https://i.imgur.com/SOmvEja.png")
+            await ctx.send(embed=embed)
+        except Exception as e:
+            print(e)
+            
+    @commands.command()
+    async def snipe(self, ctx:commands.Context):
+        try:
+            if msgdel[ctx.guild.id]["msg"] and msgdel[ctx.guild.id]["author"]:
+                await ctx.send(f"`get snipped idiot` \n {msgdel[ctx.guild.id]["author"]}: {msgdel[ctx.guild.id]["msg"]}")
+                print(msgdel[ctx.guild.id]["msg"])
+                print(msgdel[ctx.guild.id]["author"])
+            else:
+                await ctx.send(":x: **No Message Deleted!**")
+                print(msgdel[ctx.guild.id]["msg"])
+                print(msgdel[ctx.guild.id]["author"])
+        except:
+            print(msgdel[ctx.guild.id]["msg"])
+            print(msgdel[ctx.guild.id]["author"])
+            
 
     @commands.command()
     async def ooc(self, ctx):

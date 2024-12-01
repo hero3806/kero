@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 import discord
 from discord.ext import commands
 
@@ -30,8 +31,8 @@ class ServerComms(commands.Cog):
             title=":white_check_mark: **Kero** has started!",
             color=discord.Color.green()
         )
-        await channel1.send(embed=embed)
-        await channel2.send(embed=embed)
+        #await channel1.send(embed=embed)
+        #await channel2.send(embed=embed)
         print("Bot Ready!")
         
     @commands.Cog.listener()
@@ -56,6 +57,7 @@ class ServerComms(commands.Cog):
             else:
                 return
 
+        '''
         if ("https://" in message.content and not 
             "discord.com/channels" in message.content and not 
             "tenor.com" in message.content and not 
@@ -67,6 +69,8 @@ class ServerComms(commands.Cog):
             await sshit.send("By: " + "**" + str(message.author) + "**" + "\n\n" + str(message.content))
             await message.delete()
             return
+        '''
+        
         
     @commands.command()
     async def stop(self, ctx: discord.Message):
