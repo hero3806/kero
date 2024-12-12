@@ -8,6 +8,15 @@ class Moderation(commands.Cog):
         self.client = client
         
     @commands.Cog.listener()
+    async def on_message(self,message:discord.Message):
+        RB = 1290743571023925279
+        LOG = 1308380007873118229
+        if message.author.bot: return
+        if message.guild.id == RB:
+            channel = self.client.get_channel(LOG)
+            await channel.send(f"**{message.author.name.replace("#0", "")}:** {message.content}")
+        
+    @commands.Cog.listener()
     async def on_guild_join(self, guild:discord.Guild):
         path = "serverSetting/" + str(guild.id)
         try:
@@ -19,7 +28,7 @@ class Moderation(commands.Cog):
             print("Dir exists! " + path)
             
     @commands.command()
-    async def warnUser(self, ctx:discord.Message, user:discord.Member, reason):
+    async def warnUser(self, ctx:commands.Context, user:discord.Member, reason):
         await ctx.message.delete()
         file = f'serverSetting/{ctx.guild.id}/warns.json'
         os.makedirs(os.path.dirname(file), exist_ok=True)

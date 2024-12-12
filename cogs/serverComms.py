@@ -1,6 +1,6 @@
 import asyncio
+from builtins import anext
 import logging
-import os
 import discord
 from discord.ext import commands
 
@@ -31,13 +31,25 @@ class ServerComms(commands.Cog):
             title=":white_check_mark: **Kero** has started!",
             color=discord.Color.green()
         )
-        #await channel1.send(embed=embed)
-        #await channel2.send(embed=embed)
+        await channel1.send(embed=embed)
+        await channel2.send(embed=embed)
         print("Bot Ready!")
         
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
-        if message.author.bot or not message.guild: return
+        if message.author.bot or not message.guild:
+            if message.author.id == 716390085896962058 and not message.channel.id == 1315041128549974177:
+                await message.delete()
+            return
+        '''
+        if any(keyword in message.content.lower() for keyword in [
+            "pedophile", "underage sex", "underage",
+            "rape", "kid", "diddy",
+            "pedo", "drake", "boris",
+            "brios", "borsi"]):
+            chnl = self.client.get_channel(message.channel.id)
+            await chnl.send("<@1271890618250956831> MENTIONED! CATCH THIS PEDOPHILE")
+        '''
 
         guild_id = str(message.guild.id)
 

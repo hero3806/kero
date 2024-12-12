@@ -1,10 +1,10 @@
 import datetime
-import os
 import random
 import discord
 from discord.ext import commands
 
 msgdel = {}
+wchannel = None
 
 class Fun(commands.Cog):
     def __init__(self, client):
@@ -12,6 +12,7 @@ class Fun(commands.Cog):
         
     @commands.Cog.listener()
     async def on_message_delete(self, message:discord.Message):
+        if message.author.bot: return
         msgdel[message.guild.id]["msg"] = str(message)
         msgdel[message.guild.id]["author"] = str(message.author.name).replace("#0", "")
         print(msgdel[message.guild.id]["msg"])
@@ -50,6 +51,16 @@ class Fun(commands.Cog):
         await ctx.send(embed=pfpEmbed)
         
     @commands.command()
+    async def serverPfp(self, ctx:commands.Context):
+        pfpEmbed = discord.Embed(
+            title=":white_check_mark: Guild Photo",
+            color=discord.Color.green()
+        )
+        await ctx.message.delete()
+        pfpEmbed.set_image(url=ctx.guild.icon)
+        await ctx.send(embed=pfpEmbed)
+        
+    @commands.command()
     async def dyk(self, ctx:commands.Context):
         await ctx.message.delete()
         
@@ -58,7 +69,7 @@ class Fun(commands.Cog):
                 title="**Did you know that you can mute a channel! CRAZY RIGHT???**",
                 color=discord.Color.blurple()
             )
-            embed.set_image(url="https://i.imgur.com/SOmvEja.png")
+            embed.set_image(url="https://i.imgur.com/SOmvEja.png")  
             await ctx.send(embed=embed)
         except Exception as e:
             print(e)
@@ -96,6 +107,113 @@ class Fun(commands.Cog):
             await ctx.send(f"`Here's the OUT OF CONTEXT message: ` {random_msg.jump_url}")
         else:
             await ctx.end("NO MESSAGES")
+            
+    @commands.command()
+    async def saychannel(self,ctx,channel):
+        global wchannel
+        wchannel = int(channel)
+        await ctx.message.delete()
+        await ctx.send(embed=discord.Embed(
+            title=":white_check_mark: Succesfully set Channel",
+            description=":bangbang: **ONLY FOR THE ?say COMMAND!**",
+            color=discord.Color.green()
+        ))
+    
+    @commands.command()
+    async def say(self, ctx:commands.Context, msg):
+        if ctx.author.id == 725371378517147668:    
+            global wchannel
+            print(wchannel)
+            if wchannel == None:
+                wchannel = ctx.message.channel
+            await ctx.message.delete()
+            ch = self.client.get_channel(int(wchannel))
+            await ch.send(str(msg).replace("\"", ""))
+        else:
+            print("wrong guy lmfao")
+            await ctx.send("this command is a fake lmfaoo get trolled")
+            
+    @commands.command()
+    async def userbanner(self,ctx:commands.Context,user:discord.Member):
+        try:
+            await ctx.message.delete()
+            if user == None:
+                user = ctx.author
+            req = await self.client.http.request(discord.http.Route("GET", "/users/{uid}", uid=user.id))
+            banner_id = req["banner"]
+            if banner_id:
+                banner_url = f"https://cdn.discordapp.com/banners/{user.id}/{banner_id}?size=1024"
+            embed=discord.Embed(
+                title=f":white_check_mark: User Banner of {user.name.replace("#0", "")}",
+                color=discord.Color.green()
+            )
+            embed.set_image(url=banner_url)
+            await ctx.send(embed=embed)
+        except Exception as e:
+            print(f"ERROR OCCURED!: {e}")
+            
+    @commands.command()
+    async def gay(self,ctx:commands.Context,user:discord.Member):
+        perc = random.randint(0,200)
+        embed = discord.Embed(
+            title="gay r8 machine",
+            description=f"{user.name.replace("#0", "")} is {str(perc)}% gay.",
+            color=discord.Color.from_rgb(38, 40, 43)
+        )
+        await ctx.message.delete()
+        await ctx.send(embed=embed)
+        
+    @commands.command()
+    async def simp(self,ctx:commands.Context,user:discord.Member):
+        perc = random.randint(0,5000)
+        embed = discord.Embed(
+            title="simp r8 machine",
+            description=f"{user.name.replace("#0", "")} is {str(perc)}% a simp.",
+            color=discord.Color.from_rgb(38, 40, 43)
+        )
+        await ctx.message.delete()
+        await ctx.send(embed=embed)
+        
+    @commands.command()
+    async def waifu(self,ctx:commands.Context,user:discord.Member):
+        perc = random.randint(0,5000)
+        embed = discord.Embed(
+            title="waifu r8 machine",
+            description=f"{user.name.replace("#0", "")} is {str(perc)}/100 waifu.",
+            color=discord.Color.from_rgb(38, 40, 43)
+        )
+        await ctx.message.delete()
+        await ctx.send(embed=embed)
+        
+    @commands.command()
+    async def knife(self,ctx:commands.Context,user:discord.Member):
+        perc = random.randint(0,10000)
+        embed = discord.Embed(
+            title="knife eaten r8 machine",
+            description=f"{user.name.replace("#0", "")} has eaten {str(perc)} metal knives.",
+            color=discord.Color.from_rgb(54, 57, 63)
+        )
+        await ctx.message.delete()
+        await ctx.send(embed=embed)
+        
+    @commands.command()
+    async def bna(self,ctx:commands.Context,user:discord.Member, reason):
+        embed=discord.Embed(
+            title=f":white_check_mark: Succesfully Banned {user.name.replace("#0", "")}",
+            description=f"`Duration:` Permanent\n `Reason:` {str(reason)}",
+            color=discord.Color.green()
+        )
+        await ctx.send(embed=embed)
+        
+    @commands.command()
+    async def delchannel(self,ctx:commands.Context,channel, reason):
+        embed=discord.Embed(
+            title=f":white_check_mark: Succesfully Removed the Channel {channel}",
+            description=f"`Reason:` {str(reason)}",
+            color=discord.Color.green()
+        )
+        await ctx.send(embed=embed)
+        
             
 async def setup(bot):
     await bot.add_cog(Fun(bot))
