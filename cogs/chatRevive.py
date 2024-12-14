@@ -12,12 +12,12 @@ class ChatRevive(commands.Cog):
         if isActivated:
             await ctx.send(embed=discord.Embed(
             title=":white_check_mark: Chat Reviving Activated!",
-            color=discord.Color.green()
+            color=discord.Colour.green()
         ))
         else:
             await ctx.send(embed=discord.Embed(
             title=":x: Chat Reviving has been set to False!",
-            color=discord.Color.red()
+            color=discord.Colour.red()
         ))
 
         channel = ctx.channel

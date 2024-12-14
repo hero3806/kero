@@ -14,7 +14,7 @@ class Fun(commands.Cog):
     async def on_message_delete(self, message:discord.Message):
         if message.author.bot: return
         msgdel[message.guild.id]["msg"] = str(message)
-        msgdel[message.guild.id]["author"] = str(message.author.name).replace("#0", "")
+        msgdel[message.guild.id]["author"] = str(message.author.name).replace('#0', '')
         print(msgdel[message.guild.id]["msg"])
         print(msgdel[message.guild.id]["author"])
 
@@ -23,7 +23,7 @@ class Fun(commands.Cog):
         img = "https://cdn.openart.ai/stable_diffusion/a702a995268af11ffafbd0477116123f88e98c04_2000x2000.webp"
         embed=discord.Embed(
             title="**get your mind outta the gutter**",
-            color=discord.Color.dark_red()
+            color=discord.Colour.dark_red()
         )
         await ctx.message.delete()
         embed.set_image(url=img)
@@ -34,7 +34,7 @@ class Fun(commands.Cog):
         img = "https://i.imgur.com/XNUqTjj.jpeg"
         embed=discord.Embed(
             title="you ain't gettin shit",
-            color=discord.Color.dark_red()
+            color=discord.Colour.dark_red()
         )
         await ctx.message.delete()
         embed.set_image(url=img)
@@ -44,7 +44,7 @@ class Fun(commands.Cog):
     async def userPfp(self, ctx, member: discord.Member):
         pfpEmbed = discord.Embed(
             title=":white_check_mark: Profile Photo of " + str(member),
-            color=discord.Color.green()
+            color=discord.Colour.green()
         )
         await ctx.message.delete()
         pfpEmbed.set_image(url=member.avatar)
@@ -54,7 +54,7 @@ class Fun(commands.Cog):
     async def serverPfp(self, ctx:commands.Context):
         pfpEmbed = discord.Embed(
             title=":white_check_mark: Guild Photo",
-            color=discord.Color.green()
+            color=discord.Colour.green()
         )
         await ctx.message.delete()
         pfpEmbed.set_image(url=ctx.guild.icon)
@@ -67,7 +67,7 @@ class Fun(commands.Cog):
         try:
             embed=discord.Embed(
                 title="**Did you know that you can mute a channel! CRAZY RIGHT???**",
-                color=discord.Color.blurple()
+                color=discord.Colour.blurple()
             )
             embed.set_image(url="https://i.imgur.com/SOmvEja.png")  
             await ctx.send(embed=embed)
@@ -78,7 +78,7 @@ class Fun(commands.Cog):
     async def snipe(self, ctx:commands.Context):
         try:
             if msgdel[ctx.guild.id]["msg"] and msgdel[ctx.guild.id]["author"]:
-                await ctx.send(f"`get snipped idiot` \n {msgdel[ctx.guild.id]["author"]}: {msgdel[ctx.guild.id]["msg"]}")
+                await ctx.send(f"`get snipped idiot` \n {msgdel[ctx.guild.id]['author']}: {msgdel[ctx.guild.id]['msg']}")
                 print(msgdel[ctx.guild.id]["msg"])
                 print(msgdel[ctx.guild.id]["author"])
             else:
@@ -116,7 +116,7 @@ class Fun(commands.Cog):
         await ctx.send(embed=discord.Embed(
             title=":white_check_mark: Succesfully set Channel",
             description=":bangbang: **ONLY FOR THE ?say COMMAND!**",
-            color=discord.Color.green()
+            color=discord.Colour.green()
         ))
     
     @commands.command()
@@ -144,8 +144,8 @@ class Fun(commands.Cog):
             if banner_id:
                 banner_url = f"https://cdn.discordapp.com/banners/{user.id}/{banner_id}?size=1024"
             embed=discord.Embed(
-                title=f":white_check_mark: User Banner of {user.name.replace("#0", "")}",
-                color=discord.Color.green()
+                title=f":white_check_mark: User Banner of {user.name.replace('#0', '')}",
+                color=discord.Colour.green()
             )
             embed.set_image(url=banner_url)
             await ctx.send(embed=embed)
@@ -157,8 +157,8 @@ class Fun(commands.Cog):
         perc = random.randint(0,200)
         embed = discord.Embed(
             title="gay r8 machine",
-            description=f"{user.name.replace("#0", "")} is {str(perc)}% gay.",
-            color=discord.Color.from_rgb(38, 40, 43)
+            description=f"{user.name.replace('#0', '')} is {str(perc)}% gay.",
+            color=discord.Colour.from_rgb(38, 40, 43)
         )
         await ctx.message.delete()
         await ctx.send(embed=embed)
@@ -168,8 +168,8 @@ class Fun(commands.Cog):
         perc = random.randint(0,5000)
         embed = discord.Embed(
             title="simp r8 machine",
-            description=f"{user.name.replace("#0", "")} is {str(perc)}% a simp.",
-            color=discord.Color.from_rgb(38, 40, 43)
+            description=f"{user.name.replace('#0', '')} is {str(perc)}% a simp.",
+            color=discord.Colour.from_rgb(38, 40, 43)
         )
         await ctx.message.delete()
         await ctx.send(embed=embed)
@@ -179,8 +179,8 @@ class Fun(commands.Cog):
         perc = random.randint(0,5000)
         embed = discord.Embed(
             title="waifu r8 machine",
-            description=f"{user.name.replace("#0", "")} is {str(perc)}/100 waifu.",
-            color=discord.Color.from_rgb(38, 40, 43)
+            description=f"{user.name.replace('#0', '')} is {str(perc)}/100 waifu.",
+            color=discord.Colour.from_rgb(38, 40, 43)
         )
         await ctx.message.delete()
         await ctx.send(embed=embed)
@@ -190,8 +190,8 @@ class Fun(commands.Cog):
         perc = random.randint(0,10000)
         embed = discord.Embed(
             title="knife eaten r8 machine",
-            description=f"{user.name.replace("#0", "")} has eaten {str(perc)} metal knives.",
-            color=discord.Color.from_rgb(54, 57, 63)
+            description=f"{user.name.replace('#0', '')} has eaten {str(perc)} metal knives.",
+            color=discord.Colour.from_rgb(54, 57, 63)
         )
         await ctx.message.delete()
         await ctx.send(embed=embed)
@@ -199,9 +199,9 @@ class Fun(commands.Cog):
     @commands.command()
     async def bna(self,ctx:commands.Context,user:discord.Member, reason):
         embed=discord.Embed(
-            title=f":white_check_mark: Succesfully Banned {user.name.replace("#0", "")}",
+            title=f":white_check_mark: Succesfully Banned {user.name.replace('#0', '')}",
             description=f"`Duration:` Permanent\n `Reason:` {str(reason)}",
-            color=discord.Color.green()
+            color=discord.Colour.green()
         )
         await ctx.send(embed=embed)
         
@@ -210,7 +210,7 @@ class Fun(commands.Cog):
         embed=discord.Embed(
             title=f":white_check_mark: Succesfully Removed the Channel {channel}",
             description=f"`Reason:` {str(reason)}",
-            color=discord.Color.green()
+            color=discord.Colour.green()
         )
         await ctx.send(embed=embed)
         

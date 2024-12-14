@@ -29,7 +29,7 @@ class ServerComms(commands.Cog):
             
         embed=discord.Embed(
             title=":white_check_mark: **Kero** has started!",
-            color=discord.Color.green()
+            color=discord.Colour.green()
         )
         await channel1.send(embed=embed)
         await channel2.send(embed=embed)
@@ -85,13 +85,13 @@ class ServerComms(commands.Cog):
         
         
     @commands.command()
-    async def stop(self, ctx: discord.Message):
+    async def stopCom(self, ctx: discord.Message):
         try:
             await ctx.message.delete()
             await ctx.send(embed=discord.Embed(
                 title=":x: **Communication Stopped!**",
                 description="**Use the \"?queue\" command to pair up with some other server!**",
-                color=discord.Color.red()
+                color=discord.Colour.red()
             ))
             
             linked_id = servers[str(ctx.guild.id)]["server"]
@@ -103,7 +103,7 @@ class ServerComms(commands.Cog):
                     await linked_channel.send(embed=discord.Embed(
                         title=":x: **The Paired Up Server has Stopped Communication!**",
                         description="**Use the \"?queue\" command to pair up with some other server!**",
-                        color=discord.Color.red()
+                        color=discord.Colour.red()
                     ))
             
             print(f"Server 1 ID: {ctx.guild.id}, Linked server ID: {linked_id}")
@@ -126,7 +126,7 @@ class ServerComms(commands.Cog):
         servers[str(ctx.guild.id)]["search"] = True
         msg = await ctx.send(embed=discord.Embed(
             title="<a:loading:1310531184618639381> Finding a server...",
-            color=discord.Color.dark_grey()
+            color=discord.Colour.dark_grey()
         ))
 
         async def serverFind():
@@ -145,7 +145,7 @@ class ServerComms(commands.Cog):
                         
                         await msg.edit(embed=discord.Embed(
                             title=":white_check_mark: **SERVER FOUND!**",
-                            color=discord.Color.green()
+                            color=discord.Colour.green()
                         ))
                         return
 
@@ -156,7 +156,7 @@ class ServerComms(commands.Cog):
         except asyncio.TimeoutError:
             await msg.edit(embed=discord.Embed(
                 title=":x: **Timed Out! No server found.**",
-                color=discord.Color.brand_red()
+                color=discord.Colour.brand_red()
             ))
         finally:
             servers[str(ctx.guild.id)]["search"] = False

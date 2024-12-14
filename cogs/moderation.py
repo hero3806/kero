@@ -14,7 +14,7 @@ class Moderation(commands.Cog):
         if message.author.bot: return
         if message.guild.id == RB:
             channel = self.client.get_channel(LOG)
-            await channel.send(f"**{message.author.name.replace("#0", "")}:** {message.content}")
+            await channel.send(f"**{message.author.name.replace('#0', '')}:** {message.content}")
         
     @commands.Cog.listener()
     async def on_guild_join(self, guild:discord.Guild):
@@ -53,8 +53,8 @@ class Moderation(commands.Cog):
             
         
         embed=discord.Embed(
-            title=f'<:moderation:1310219707017855066> **Warned User: {user.name.replace('#0', '')}**',
-            color=discord.Color.orange()
+            title=f"<:moderation:1310219707017855066> **Warned User: {user.name.replace('#0', '')}**",
+            color=discord.Colour.orange()
         )
         await ctx.send(embed=embed)
         await ctx.message.delete()
@@ -70,14 +70,14 @@ class Moderation(commands.Cog):
             
         if str(user.id) not in warns:
             embed=discord.Embed(
-                title=f'**Cases Of {user.name.replace("#0", '')}**',
+                title=f"**Cases Of {user.name.replace('#0', '')}**",
                 description='<:moderation:1310219707017855066> **Warns:** 0',
-                color=discord.Color.dark_green()
+                color=discord.Colour.dark_green()
             )
         else:
             embed=discord.Embed(
-                title=f'**Cases Of {user.name.replace("#0", '')}**',
-                description=f'<:moderation:1310219707017855066> **Warns:** {warns[str(user.id)]["warns"]}'
+                title=f'**Cases Of {user.name.replace('#0', '')}**',
+                description=f"<:moderation:1310219707017855066> **Warns:** {warns[str(user.id)]['warns']}"
             )
             
         await ctx.send(embed=embed)
