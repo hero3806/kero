@@ -1,4 +1,5 @@
 import asyncio
+from functools import partial
 import discord.opus
 import discord
 import traceback
@@ -7,7 +8,7 @@ from discord.ext import commands
 from discord import FFmpegPCMAudio
 from discord.utils import get
 
-queues = []
+queues = {}
 opus_path = "/opt/homebrew/Cellar/opus/1.5.2/lib/libopus.dylib" #'/usr/local/opt/opus/lib/libopus.dylib'
 
 class Music(commands.Cog):
@@ -17,30 +18,40 @@ class Music(commands.Cog):
     def is_connected(self, ctx):
         voice_client = get(self.client.voice_clients, guild=ctx.guild)
         return voice_client and voice_client.is_connected()
+            
     
     def after_song(self, ctx:commands.Context, ydl,vc_client,FFMPEG_OPTIONS):
         try:
-            if len(queues) > 0:
+            guild_id = str(ctx.guild.id)
+            if guild_id in queues and len(queues[guild_id]) > 0:
                 print("SKIBID TOILET")
-                info= queues.pop(0)
+                info = queues[guild_id].pop(0)
                 URL = info['url']
                 vc_client.play(
                     FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
-                    after=lambda e: self.after_song(ctx=ctx,ydl=ydl,vc_client=vc_client,FFMPEG_OPTIONS=FFMPEG_OPTIONS)
+                    after=lambda e: asyncio.run_coroutine_threadsafe(
+                        self.song_finished(ctx, ydl, vc_client, FFMPEG_OPTIONS), self.client.loop
+                    )
                 )
-                embed=discord.Embed(
-                        title=f"<:cdplay:1317455270913507348> **Now Playing:** {info.get('title', None)}",
-                        url=info.get('webpage_url', None),
-                        description=f"Played by: {ctx.author.name.replace("#0", "")}",
-                        color=discord.Color.from_rgb(38, 40, 43)
+                embed = discord.Embed(
+                    title=f"<:cdplay:1317455270913507348> **Now Playing:** {info.get('title', None)}",
+                    url=info.get('webpage_url', None),
+                    description=f"Played by: {ctx.author.name.replace('#0', '')}",
+                    color=discord.Color.from_rgb(38, 40, 43)
                 )
                 embed.set_thumbnail(url=info.get('thumbnail', None))
-                asyncio.run_coroutine_threadsafe(ctx.send(embed=embed))
+                future = asyncio.run_coroutine_threadsafe(ctx.send(embed=embed), self.client.loop)
+                future.result()
             else:
-                queues.pop(0)
+                print(f"No more songs in the queue for guild {guild_id}.")
                 return
         except Exception as e:
             print(f"ERROR FOUND!: {e}")
+            
+    def song_finished(self, ctx, ydl, vc_client, FFMPEG_OPTIONS):
+        asyncio.run_coroutine_threadsafe(
+            self.after_song(ctx, ydl, vc_client, FFMPEG_OPTIONS), self.client.loop
+        )
         
     @commands.command()
     async def join(self, ctx:discord.Message):
@@ -73,6 +84,9 @@ class Music(commands.Cog):
     @commands.command()
     async def play(self, ctx:commands.Context,*, link:str):
         try:
+            guild_id = str(ctx.guild.id)
+            if guild_id not in queues:
+                queues[guild_id] = []
             if not discord.opus.is_loaded():
                 # the 'opus' library here is opus.dll on windows
                 # or libopus.so on linux in the current directory
@@ -98,45 +112,40 @@ class Music(commands.Cog):
             
             if not vc_client or not self.is_connected(ctx):
                 vc_client = await vc_ch.connect()
+                
+            with YoutubeDL(YDL_OPTIONS) as ydl:
+                if link.startswith("https://youtube.com/watch?v=") or link.startswith("https://youtu.be"):
+                    info = ydl.extract_info(link, download=False)
+                else:
+                    info = ydl.extract_info(f"ytsearch:{link}", download=False)['entries'][0]
             if not vc_client.is_playing():
-                with YoutubeDL(YDL_OPTIONS) as ydl:
-                    if link.startswith("https://youtube.com/watch?v=") or link.startswith("https://youtu.be"):
-                        info = ydl.extract_info(link, download=False)
-                    else:
-                        info = ydl.extract_info(f"ytsearch:{link}", download=False)['entries'][0]
-                    URL = info['url']
-                    queues.append(info)
-                    vc_client.play(
-                        FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
-                        ,after=lambda e: self.after_song(ctx=ctx,ydl=ydl,vc_client=vc_client,FFMPEG_OPTIONS=FFMPEG_OPTIONS)
+                URL = info['url']
+                vc_client.play(
+                    FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
+                    ,after=lambda e: asyncio.run_coroutine_threadsafe(
+                        self.song_finished(ctx, ydl, vc_client, FFMPEG_OPTIONS), self.client.loop
                     )
-                    vc_client.is_playing()
-                    
-                    vidID= str(info.get('webpage_url', None)).split("watch?v=")[1].split("&")[0]
-                    
-                    embed=discord.Embed(
-                        title=f"<:cdplay:1317455270913507348> **Now Playing:** {info.get('title', None)}",
-                        url=str(info.get('webpage_url', None)),
-                        description=f"Played by: {ctx.author.name.replace("#0", "")}",
-                        color=discord.Color.from_rgb(38, 40, 43)
-                    )
-                    embed.set_thumbnail(url=f"https://img.youtube.com/vi/{vidID}/0.jpg".format(videoID=vidID))
-                    await ctx.send(embed=embed)
+                )
+                vc_client.is_playing()
+                
+                vidID= str(info.get('webpage_url', None)).split("watch?v=")[1].split("&")[0]
+                
+                embed=discord.Embed(
+                    title=f"<:cdplay:1317455270913507348> **Now Playing:** {info.get('title', None)}",
+                    url=str(info.get('webpage_url', None)),
+                    description=f"Played by: {ctx.author.name.replace("#0", "")}",
+                    color=discord.Color.from_rgb(38, 40, 43)
+                )
+                embed.set_thumbnail(url=f"https://img.youtube.com/vi/{vidID}/0.jpg".format(videoID=vidID))
+                await ctx.send(embed=embed)
             else:
-                with YoutubeDL(YDL_OPTIONS) as ydl:
-                    if link.startswith("https://youtube.com/watch?v=") or link.startswith("https://youtu.be"):
-                        info = ydl.extract_info(link, download=False)
-                    else:
-                        info = ydl.extract_info(f"ytsearch:{link}", download=False)['entries'][0]
-                    URL = info['url']
-                    queues.append(link)
-                    print(queues)
-                    embed=discord.Embed(
-                        title=f"Added {info.get('title', None)} to the Queue.",
-                        color=discord.Color.from_rgb(38, 40, 43)
-                    )
-                    embed.set_thumbnail(url=info.get('thumbnail', None))
-                    await ctx.send(embed=embed)
+                queues[guild_id].append(info)
+                embed=discord.Embed(
+                    title=f"Added {info.get('title', None)} to the Queue.",
+                    color=discord.Color.from_rgb(38, 40, 43)
+                )
+                embed.set_thumbnail(url=info.get('thumbnail', None))
+                await ctx.send(embed=embed)
                 return
             
         except Exception as e:
@@ -161,8 +170,37 @@ class Music(commands.Cog):
             ))
             
     @commands.command()
+    async def queue(self, ctx:commands.Context):
+        guild_id = str(ctx.guild.id)
+        
+        embed=discord.Embed(
+            title="Current Queue:",
+            color=discord.Color.green()
+        )
+        
+        change=embed.add_field(
+            name=f"__Queue:__",
+            value="",
+            inline=False
+        )
+        if guild_id in queues and len(queues[guild_id]) >0:
+            for i,info in enumerate(queues[guild_id], start=1):
+                try:
+                    embed.add_field(name="",value=f"({i}). [{info.get('title', 'Unknown Title')}]({info['webpage_url']}) By {info['uploader']}", inline=False)
+                except KeyError:
+                    embed.add_field(name=f"({i}). **Unknown Title**", value="Details missing.", inline=False) 
+            await ctx.send(embed=embed)
+            
+        else:
+            await ctx.send("Queue is Empty! Use the ?play command to add songs to the queue!")
+        
+        
+            
+    @commands.command()
     async def disconnect(self,ctx:commands.Context):
-        ctx.voice_client.disconnect()
+        vc_client = get(self.client.voice_clients, guild=ctx.guild)
+        vc_client.stop()
+        await vc_client.disconnect()
             
             
 async def setup(bot):

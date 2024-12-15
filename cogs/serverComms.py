@@ -121,7 +121,7 @@ class ServerComms(commands.Cog):
         
         
     @commands.command()
-    async def queue(self, ctx:discord.Message):
+    async def queueCom(self, ctx:discord.Message):
         await ctx.message.delete()
         servers[str(ctx.guild.id)]["search"] = True
         msg = await ctx.send(embed=discord.Embed(

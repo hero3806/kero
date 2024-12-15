@@ -91,6 +91,7 @@ class Moderation(commands.Cog):
         embed.add_field(name="Rule #1", value="Follow [Discord TOS](https://discord.com/terms)", inline=False)
         embed.add_field(name="Rule #2", value="Don't keep coming back and rejoining the server (you're just plain annoying), **You can join back after 2 days**", inline=False)
         embed.add_field(name="Rule #3", value="Have fun", inline=False)
+        embed.add_field(name="Rule #4", value="No porn or \"yiff\"", inline=False)
         await ctx.send(embed=embed)
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
