@@ -83,6 +83,15 @@ class Moderation(commands.Cog):
         await ctx.send(embed=embed)
         await ctx.message.delete()
         
+    @commands.command()
+    async def rules(self,ctx):
+        embed=discord.Embed(
+            title="Server Rules",
+        )
+        embed.add_field(name="Rule #1", value="Follow [Discord TOS](https://discord.com/terms)", inline=False)
+        embed.add_field(name="Rule #2", value="Don't keep coming back and rejoining the server (you're just plain annoying), **You can join back after 2 days**", inline=False)
+        embed.add_field(name="Rule #3", value="Have fun", inline=False)
+        await ctx.send(embed=embed)
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
         

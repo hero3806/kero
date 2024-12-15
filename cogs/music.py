@@ -1,3 +1,4 @@
+import asyncio
 import discord.opus
 import discord
 import traceback
@@ -6,8 +7,7 @@ from discord.ext import commands
 from discord import FFmpegPCMAudio
 from discord.utils import get
 
-players = {}
-queues = {}
+queues = []
 opus_path = "/opt/homebrew/Cellar/opus/1.5.2/lib/libopus.dylib" #'/usr/local/opt/opus/lib/libopus.dylib'
 
 class Music(commands.Cog):
@@ -17,6 +17,30 @@ class Music(commands.Cog):
     def is_connected(self, ctx):
         voice_client = get(self.client.voice_clients, guild=ctx.guild)
         return voice_client and voice_client.is_connected()
+    
+    def after_song(self, ctx:commands.Context, ydl,vc_client,FFMPEG_OPTIONS):
+        try:
+            if len(queues) > 0:
+                print("SKIBID TOILET")
+                info= queues.pop(0)
+                URL = info['url']
+                vc_client.play(
+                    FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
+                    after=lambda e: self.after_song(ctx=ctx,ydl=ydl,vc_client=vc_client,FFMPEG_OPTIONS=FFMPEG_OPTIONS)
+                )
+                embed=discord.Embed(
+                        title=f"<:cdplay:1317455270913507348> **Now Playing:** {info.get('title', None)}",
+                        url=info.get('webpage_url', None),
+                        description=f"Played by: {ctx.author.name.replace("#0", "")}",
+                        color=discord.Color.from_rgb(38, 40, 43)
+                )
+                embed.set_thumbnail(url=info.get('thumbnail', None))
+                asyncio.run_coroutine_threadsafe(ctx.send(embed=embed))
+            else:
+                queues.pop(0)
+                return
+        except Exception as e:
+            print(f"ERROR FOUND!: {e}")
         
     @commands.command()
     async def join(self, ctx:discord.Message):
@@ -47,7 +71,7 @@ class Music(commands.Cog):
             print(f"ERROR FOUND!: {e}")
 
     @commands.command()
-    async def play(self, ctx:discord.Message,*, link:str):
+    async def play(self, ctx:commands.Context,*, link:str):
         try:
             if not discord.opus.is_loaded():
                 # the 'opus' library here is opus.dll on windows
@@ -76,15 +100,43 @@ class Music(commands.Cog):
                 vc_client = await vc_ch.connect()
             if not vc_client.is_playing():
                 with YoutubeDL(YDL_OPTIONS) as ydl:
-                    info = ydl.extract_info(link, download=False)
+                    if link.startswith("https://youtube.com/watch?v=") or link.startswith("https://youtu.be"):
+                        info = ydl.extract_info(link, download=False)
+                    else:
+                        info = ydl.extract_info(f"ytsearch:{link}", download=False)['entries'][0]
                     URL = info['url']
-                    vc_client.play(FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS))
-                    vc_client.is_playing()
-                    embed=discord.Embed(
-                        title="Now Player: "
+                    queues.append(info)
+                    vc_client.play(
+                        FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
+                        ,after=lambda e: self.after_song(ctx=ctx,ydl=ydl,vc_client=vc_client,FFMPEG_OPTIONS=FFMPEG_OPTIONS)
                     )
+                    vc_client.is_playing()
+                    
+                    vidID= str(info.get('webpage_url', None)).split("watch?v=")[1].split("&")[0]
+                    
+                    embed=discord.Embed(
+                        title=f"<:cdplay:1317455270913507348> **Now Playing:** {info.get('title', None)}",
+                        url=str(info.get('webpage_url', None)),
+                        description=f"Played by: {ctx.author.name.replace("#0", "")}",
+                        color=discord.Color.from_rgb(38, 40, 43)
+                    )
+                    embed.set_thumbnail(url=f"https://img.youtube.com/vi/{vidID}/0.jpg".format(videoID=vidID))
+                    await ctx.send(embed=embed)
             else:
-                await ctx.send("Already playing song")
+                with YoutubeDL(YDL_OPTIONS) as ydl:
+                    if link.startswith("https://youtube.com/watch?v=") or link.startswith("https://youtu.be"):
+                        info = ydl.extract_info(link, download=False)
+                    else:
+                        info = ydl.extract_info(f"ytsearch:{link}", download=False)['entries'][0]
+                    URL = info['url']
+                    queues.append(link)
+                    print(queues)
+                    embed=discord.Embed(
+                        title=f"Added {info.get('title', None)} to the Queue.",
+                        color=discord.Color.from_rgb(38, 40, 43)
+                    )
+                    embed.set_thumbnail(url=info.get('thumbnail', None))
+                    await ctx.send(embed=embed)
                 return
             
         except Exception as e:
@@ -101,9 +153,17 @@ class Music(commands.Cog):
                 description="**Use \"?play (url)\" to play music!**",
                 color=discord.Color.from_rgb(38, 40, 43)
             ))
+        else:
+            await ctx.send(embed=discord.Embed(
+                title=":x: No song playing!",
+                description="**Use \"?play (url)\" to play music!**",
+                color=discord.Color.red()
+            ))
+            
+    @commands.command()
+    async def disconnect(self,ctx:commands.Context):
+        ctx.voice_client.disconnect()
             
             
-        
-    
 async def setup(bot):
     await bot.add_cog(Music(bot))

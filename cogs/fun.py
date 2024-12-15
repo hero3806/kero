@@ -158,7 +158,7 @@ class Fun(commands.Cog):
         embed = discord.Embed(
             title="gay r8 machine",
             description=f"{user.name.replace('#0', '')} is {str(perc)}% gay.",
-            color=discord.Colour.from_rgb(38, 40, 43)
+            color=discord.Colour.from_rgb(47, 49, 54)
         )
         await ctx.message.delete()
         await ctx.send(embed=embed)
@@ -169,7 +169,7 @@ class Fun(commands.Cog):
         embed = discord.Embed(
             title="simp r8 machine",
             description=f"{user.name.replace('#0', '')} is {str(perc)}% a simp.",
-            color=discord.Colour.from_rgb(38, 40, 43)
+            color=discord.Colour.from_rgb(47, 49, 54)
         )
         await ctx.message.delete()
         await ctx.send(embed=embed)
@@ -180,7 +180,7 @@ class Fun(commands.Cog):
         embed = discord.Embed(
             title="waifu r8 machine",
             description=f"{user.name.replace('#0', '')} is {str(perc)}/100 waifu.",
-            color=discord.Colour.from_rgb(38, 40, 43)
+            color=discord.Colour.from_rgb(47, 49, 54)
         )
         await ctx.message.delete()
         await ctx.send(embed=embed)
