@@ -7,13 +7,17 @@ from yt_dlp import YoutubeDL
 from discord.ext import commands
 from discord import FFmpegPCMAudio
 from discord.utils import get
+from discord.ui import Button, View
 
 queues = {}
-opus_path = "/opt/homebrew/Cellar/opus/1.5.2/lib/libopus.dylib" #'/usr/local/opt/opus/lib/libopus.dylib'
+currentSong = None
+opus_path = "/opt/homebrew/Cellar/opus/1.5.2/lib/libopus.dylib"
+
 
 class Music(commands.Cog):
     def __init__(self, client):
         self.client = client
+        self.currentSong = currentSong
         
     def is_connected(self, ctx):
         voice_client = get(self.client.voice_clients, guild=ctx.guild)
@@ -27,6 +31,7 @@ class Music(commands.Cog):
                 print("SKIBID TOILET")
                 info = queues[guild_id].pop(0)
                 URL = info['url']
+                self.currentSong = info
                 vc_client.play(
                     FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
                     after=lambda e: asyncio.run_coroutine_threadsafe(
@@ -114,12 +119,23 @@ class Music(commands.Cog):
                 vc_client = await vc_ch.connect()
                 
             with YoutubeDL(YDL_OPTIONS) as ydl:
-                if link.startswith("https://youtube.com/watch?v=") or link.startswith("https://youtu.be"):
+                if "youtube.com/watch?v=" in link or "youtu.be/" in link or "https://www.youtube.com/shorts" in link:
                     info = ydl.extract_info(link, download=False)
                 else:
-                    info = ydl.extract_info(f"ytsearch:{link}", download=False)['entries'][0]
+                    if 'entries' in ydl.extract_info(f"ytsearch:{link}", download=False) and len(ydl.extract_info(f"ytsearch:{link}", download=False)['entries']) > 0:
+                        info = ydl.extract_info(f"ytsearch:{link}", download=False)['entries'][0]
+                    else:
+                        # Inform the user about the failed search
+                        await ctx.send(embed=discord.Embed(
+                            title=":x: No results found!",
+                            description=f"Could not find any results for '{link}'.",
+                            color=discord.Color.red()
+                        ))
+                        return
             if not vc_client.is_playing():
+                button = Button(label="Stop", style=discord.ButtonStyle.secondary)
                 URL = info['url']
+                self.currentSong = info
                 vc_client.play(
                     FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
                     ,after=lambda e: asyncio.run_coroutine_threadsafe(
@@ -137,7 +153,7 @@ class Music(commands.Cog):
                     color=discord.Color.from_rgb(38, 40, 43)
                 )
                 embed.set_thumbnail(url=f"https://img.youtube.com/vi/{vidID}/0.jpg".format(videoID=vidID))
-                await ctx.send(embed=embed)
+                await ctx.send(embed=embed, view=View().add_item(button))
             else:
                 queues[guild_id].append(info)
                 embed=discord.Embed(
@@ -156,10 +172,27 @@ class Music(commands.Cog):
         vc_client = get(self.client.voice_clients, guild=ctx.guild)
         
         if vc_client.is_playing():
+            queues[str(ctx.guild.id)].clear()
             vc_client.stop()
             await ctx.send(embed=discord.Embed(
                 title="Stopping Current Music!",
                 description="**Use \"?play (url)\" to play music!**",
+                color=discord.Color.from_rgb(38, 40, 43)
+            ))
+        else:
+            await ctx.send(embed=discord.Embed(
+                title=":x: No song playing!",
+                description="**Use \"?play (url)\" to play music!**",
+                color=discord.Color.red()
+            ))
+            
+    async def skip(self,ctx:commands.Context):
+        vc_client = get(self.client.voice_clients, guild=ctx.guild)
+        
+        if vc_client.is_playing():
+            vc_client.stop()
+            await ctx.send(embed=discord.Embed(
+                description="Skipping current music",
                 color=discord.Color.from_rgb(38, 40, 43)
             ))
         else:
@@ -178,8 +211,14 @@ class Music(commands.Cog):
             color=discord.Color.green()
         )
         
-        change=embed.add_field(
-            name=f"__Queue:__",
+        embed.add_field(
+            name="__Currently Playing:__",
+            value=f"- [{self.currentSong['title']}]({self.currentSong['webpage_url']})" if self.currentSong else "None",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="__Queue:__",
             value="",
             inline=False
         )

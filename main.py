@@ -12,7 +12,7 @@ token = os.environ.get('TOKEN')                         #                       
 intents = discord.Intents.all()                         #############################################
 
 
-client=commands.Bot(command_prefix='?', intents=intents)
+client=commands.Bot(command_prefix='$', intents=intents)
         
 
 async def load():
