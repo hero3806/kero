@@ -6,7 +6,7 @@ class Info(commands.Cog):
         self.client = client
 
     @commands.command()
-    async def info(self, ctx):
+    async def info(self, ctx: commands.Bot):
         await ctx.message.delete()
         await ctx.send("`Owner: hero!`\n`Lead Developer: hero!`")
 

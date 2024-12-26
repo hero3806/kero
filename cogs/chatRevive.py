@@ -3,7 +3,7 @@ import discord
 from discord.ext import commands
 
 class ChatRevive(commands.Cog):
-    def __init__(self, client):
+    def __init__(self, client: commands.Bot):
         self.client = client
 
     @commands.command()

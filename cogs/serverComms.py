@@ -15,12 +15,12 @@ async def latestMsgFunc(self, channel: discord.TextChannel):
     return latestMsg
 
 class ServerComms(commands.Cog):
-    def __init__(self, client):
+    def __init__(self, client: commands.Bot):
         self.client = client
 
     @commands.Cog.listener()
     async def on_ready(self):
-        await self.client.change_presence(activity=discord.Game(name="Skibidi Clicker",))
+        await self.client.change_presence(activity=discord.Game(name="| $help, $play (url/name)",))
 
         channel1 = self.client.get_channel(server1notreal)
         channel2 = self.client.get_channel(server2notreal)
@@ -29,17 +29,22 @@ class ServerComms(commands.Cog):
             
         embed=discord.Embed(
             title=":white_check_mark: **Kero** has started!",
+            description="**MY PREFIX IS \"$\" FFS**",
             color=discord.Colour.green()
         )
         await channel1.send(embed=embed)
         await channel2.send(embed=embed)
-        print("Bot Ready!")
         
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         if message.author.bot or not message.guild:
             if message.author.id == 716390085896962058 and not message.channel.id == 1315041128549974177:
                 await message.delete()
+            return
+        if message.author.bot or not message.guild:
+            if message.author.id == 1307610723987492876:
+                ctx = commands.Context(self.client.get_channel(message.channel.id))
+                await ctx.send("KERO IS BETTER RAHHHHH")
             return
         '''
         if any(keyword in message.content.lower() for keyword in [

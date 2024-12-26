@@ -1,10 +1,11 @@
+import datetime
 import os
 import discord
 from discord.ext import commands
 import json
 
 class Moderation(commands.Cog):
-    def __init__(self, client):
+    def __init__(self, client: commands.Bot):
         self.client = client
         
     @commands.Cog.listener()
@@ -14,7 +15,8 @@ class Moderation(commands.Cog):
         if message.author.bot: return
         if message.guild.id == RB:
             channel = self.client.get_channel(LOG)
-            await channel.send(f"**{message.author.name.replace('#0', '')}:** {message.content}")
+            sanitized_content = discord.utils.escape_mentions(message.content)
+            await channel.send(f"**{message.author.name.replace('#0', '')}:** {sanitized_content}")
         
     @commands.Cog.listener()
     async def on_guild_join(self, guild:discord.Guild):
@@ -29,35 +31,62 @@ class Moderation(commands.Cog):
             
     @commands.command()
     async def warnUser(self, ctx:commands.Context, user:discord.Member, reason):
-        await ctx.message.delete()
-        file = f'serverSetting/{ctx.guild.id}/warns.json'
-        os.makedirs(os.path.dirname(file), exist_ok=True)
-        try:
-            if os.path.exists(file):
-                with open(file, 'r', encoding='utf8') as f:
-                    warns = json.load(f)
-            else:
+        if ctx.author.id == 725371378517147668:
+            await ctx.message.delete()
+            file = f'serverSetting/{ctx.guild.id}/warns.json'
+            os.makedirs(os.path.dirname(file), exist_ok=True)
+            try:
+                if os.path.exists(file):
+                    with open(file, 'r', encoding='utf8') as f:
+                        warns = json.load(f)
+                else:
+                    warns = {}
+            except json.JSONDecodeError:
                 warns = {}
-        except json.JSONDecodeError:
-            warns = {}
+                    
+            if str(user.id) not in warns:
+                warns[str(user.id)] = {"warns": 1}
+                warns[str(user.id)]["warns"] = {warns[str(user.id)]["warns"]: reason}
+            else:
+                warns[str(user.id)]["warns"] += 1
+                warns[str(user.id)]["warns"] = {warns[str(user.id)]["warns"]: reason}
                 
-        if str(user.id) not in warns:
-            warns[str(user.id)] = {"warns": 1}
-            warns[str(user.id)]["warns"] = {warns[str(user.id)]["warns"]: reason}
-        else:
-            warns[str(user.id)]["warns"] += 1
-            warns[str(user.id)]["warns"] = {warns[str(user.id)]["warns"]: reason}
+            with open(file, 'w', encoding='utf8') as f:
+                json.dump(warns, f, sort_keys=True, indent=4, ensure_ascii=False)
+                
             
-        with open(file, 'w', encoding='utf8') as f:
-            json.dump(warns, f, sort_keys=True, indent=4, ensure_ascii=False)
+            embed=discord.Embed(
+                title=f"<:moderation:1310219707017855066> **Warned User: {user.name.replace('#0', '')}**",
+                color=discord.Colour.orange()
+            )
+            await ctx.send(embed=embed)
+            await ctx.message.delete()
             
-        
-        embed=discord.Embed(
-            title=f"<:moderation:1310219707017855066> **Warned User: {user.name.replace('#0', '')}**",
-            color=discord.Colour.orange()
-        )
-        await ctx.send(embed=embed)
-        await ctx.message.delete()
+    @commands.command()
+    async def muteUser(self,ctx:commands.Context,user:discord.Member,time:int=0,*,reason:str):
+        try:
+            duration = datetime.timedelta(seconds=time)
+            if ctx.author.id == 725371378517147668:
+                await user.timeout(duration,reason=reason)
+                await ctx.send(embed=discord.Embed(
+                    title=f":white_check_mark: Succesfully Muted {user.name.replace('#0', '')} for {time} seconds.",
+                    color=discord.Color.green()
+                ))
+        except Exception as e:
+            print(f"ERROR FOUND: {e}")
+            
+    @commands.command()
+    async def unmuteUser(self,ctx:commands.Context,user:discord.Member,time:int=0,*,reason:str):
+        try:
+            duration = datetime.timedelta(seconds=time)
+            if ctx.author.id == 725371378517147668:
+                await user.edit(timed_out_until=None)
+                await ctx.send(embed=discord.Embed(
+                    title=f":white_check_mark: Succesfully unmuted {user.name.replace('#0', '')}",
+                    color=discord.Color.green()
+                ))
+        except Exception as e:
+            print(f"ERROR FOUND: {e}")
             
     @commands.command()
     async def cases(self, ctx:discord.Message, user:discord.Member):
@@ -84,15 +113,16 @@ class Moderation(commands.Cog):
         await ctx.message.delete()
         
     @commands.command()
-    async def rules(self,ctx):
-        embed=discord.Embed(
-            title="Server Rules",
-        )
-        embed.add_field(name="Rule #1", value="Follow [Discord TOS](https://discord.com/terms)", inline=False)
-        embed.add_field(name="Rule #2", value="Don't keep coming back and rejoining the server (you're just plain annoying), **You can join back after 2 days**", inline=False)
-        embed.add_field(name="Rule #3", value="Have fun", inline=False)
-        embed.add_field(name="Rule #4", value="No porn or \"yiff\"", inline=False)
-        await ctx.send(embed=embed)
+    async def rules(self,ctx:commands.Context):
+        if ctx.author.id == 1278099905746964550 or ctx.author.id == 725371378517147668:
+            embed=discord.Embed(
+                title="Server Rules",
+            )
+            embed.add_field(name="Rule #1", value="Follow [Discord TOS](https://discord.com/terms)", inline=False)
+            embed.add_field(name="Rule #2", value="Don't keep coming back and rejoining the server (you're just plain annoying), **You can join back after 2 days**", inline=False)
+            embed.add_field(name="Rule #3", value="Have fun", inline=False)
+            embed.add_field(name="Rule #4", value="No porn or \"yiff\"", inline=False)
+            await ctx.send(embed=embed)
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
         

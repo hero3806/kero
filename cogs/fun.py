@@ -2,12 +2,13 @@ import datetime
 import random
 import discord
 from discord.ext import commands
+from discord import app_commands
 
 msgdel = {}
 wchannel = None
 
 class Fun(commands.Cog):
-    def __init__(self, client):
+    def __init__(self, client: commands.Bot):
         self.client = client
         
     @commands.Cog.listener()
@@ -17,6 +18,15 @@ class Fun(commands.Cog):
         msgdel[message.guild.id]["author"] = str(message.author.name).replace('#0', '')
         print(msgdel[message.guild.id]["msg"])
         print(msgdel[message.guild.id]["author"])
+        
+        
+    @commands.command()
+    async def bestbot(self,ctx:commands.Context):
+        ctx.send("Who has better aura?: KERO \n Who can looks max?: KERO \n Who can't do a command?: KLOUDY(bot) \n Who uses python?: KERO \n **OVERALL AURA: KERO (ate and left no crumbs)**")
+        
+    @commands.command()
+    async def about(self,ctx:commands.Context):
+        await ctx.send("my mother is kloudy and my father is hero (my name is \"Kero\" for a reason ffs)")
 
     @commands.command()
     async def hardcoreCorn(self, ctx):
@@ -120,18 +130,16 @@ class Fun(commands.Cog):
         ))
     
     @commands.command()
-    async def say(self, ctx:commands.Context, msg):
-        if ctx.author.id == 725371378517147668:    
-            global wchannel
-            print(wchannel)
-            if wchannel == None:
-                wchannel = ctx.message.channel
-            await ctx.message.delete()
-            ch = self.client.get_channel(int(wchannel))
-            await ch.send(str(msg).replace("\"", ""))
+    async def say(self, ctx:commands.Context,*, msg):
+        await ctx.message.delete()
+        await ctx.send(msg)
+        
+    @commands.command()
+    async def ball8(self,ctx:commands.Context,*,msg):
+        if "good" in msg:
+            await ctx.send(f"{msg}? :8ball: | nope not at all")
         else:
-            print("wrong guy lmfao")
-            await ctx.send("this command is a fake lmfaoo get trolled")
+            await ctx.send(f"{msg}? :8ball: | YES ABSOLUTELY")
             
     @commands.command()
     async def userbanner(self,ctx:commands.Context,user:discord.Member):
@@ -197,7 +205,7 @@ class Fun(commands.Cog):
         await ctx.send(embed=embed)
         
     @commands.command()
-    async def bna(self,ctx:commands.Context,user:discord.Member, reason):
+    async def bna(self,ctx:commands.Context,user:discord.Member,*, reason):
         embed=discord.Embed(
             title=f":white_check_mark: Succesfully Banned {user.name.replace('#0', '')}",
             description=f"`Duration:` Permanent\n `Reason:` {str(reason)}",
