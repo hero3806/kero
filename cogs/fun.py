@@ -22,12 +22,13 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def bestbot(self,ctx:commands.Context):
-        ctx.send("Who has better aura?: KERO \n Who can looks max?: KERO \n Who can't do a command?: KLOUDY(bot) \n Who uses python?: KERO \n **OVERALL AURA: KERO (ate and left no crumbs)**")
+        await ctx.send("Who has better aura?: KERO \n Who can looks max?: KERO \n Who can't do a command?: BORIS 2.0 \n Who uses python?: KERO \n **OVERALL AURA: KERO (ate and left no crumbs)**")
         
+    """
     @commands.command()
     async def about(self,ctx:commands.Context):
         await ctx.send("my mother is kloudy and my father is hero (my name is \"Kero\" for a reason ffs)")
-
+    """
     @commands.command()
     async def hardcoreCorn(self, ctx):
         img = "https://cdn.openart.ai/stable_diffusion/a702a995268af11ffafbd0477116123f88e98c04_2000x2000.webp"
