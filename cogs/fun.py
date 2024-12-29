@@ -36,7 +36,7 @@ class Fun(commands.Cog):
             title="**get your mind outta the gutter**",
             color=discord.Colour.dark_red()
         )
-        await ctx.message.delete()
+        
         embed.set_image(url=img)
         await ctx.send(embed=embed)
 
@@ -47,7 +47,7 @@ class Fun(commands.Cog):
             title="you ain't gettin shit",
             color=discord.Colour.dark_red()
         )
-        await ctx.message.delete()
+        
         embed.set_image(url=img)
         await ctx.send(embed=embed)
         
@@ -57,7 +57,6 @@ class Fun(commands.Cog):
             title=":white_check_mark: Profile Photo of " + str(member),
             color=discord.Colour.green()
         )
-        await ctx.message.delete()
         pfpEmbed.set_image(url=member.avatar)
         await ctx.send(embed=pfpEmbed)
         
@@ -73,7 +72,6 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def dyk(self, ctx:commands.Context):
-        await ctx.message.delete()
         
         try:
             embed=discord.Embed(
@@ -114,7 +112,6 @@ class Fun(commands.Cog):
 
         if msgs:
             random_msg = random.choice(msgs)
-            await ctx.message.delete()
             await ctx.send(f"`Here's the OUT OF CONTEXT message: ` {random_msg.jump_url}")
         else:
             await ctx.end("NO MESSAGES")
@@ -145,7 +142,6 @@ class Fun(commands.Cog):
     @commands.command()
     async def userbanner(self,ctx:commands.Context,user:discord.Member):
         try:
-            await ctx.message.delete()
             if user == None:
                 user = ctx.author
             req = await self.client.http.request(discord.http.Route("GET", "/users/{uid}", uid=user.id))
@@ -169,7 +165,6 @@ class Fun(commands.Cog):
             description=f"{user.name.replace('#0', '')} is {str(perc)}% gay.",
             color=discord.Colour.from_rgb(47, 49, 54)
         )
-        await ctx.message.delete()
         await ctx.send(embed=embed)
         
     @commands.command()
@@ -180,7 +175,7 @@ class Fun(commands.Cog):
             description=f"{user.name.replace('#0', '')} is {str(perc)}% a simp.",
             color=discord.Colour.from_rgb(47, 49, 54)
         )
-        await ctx.message.delete()
+        
         await ctx.send(embed=embed)
         
     @commands.command()
@@ -191,7 +186,7 @@ class Fun(commands.Cog):
             description=f"{user.name.replace('#0', '')} is {str(perc)}/100 waifu.",
             color=discord.Colour.from_rgb(47, 49, 54)
         )
-        await ctx.message.delete()
+        
         await ctx.send(embed=embed)
         
     @commands.command()
@@ -202,7 +197,7 @@ class Fun(commands.Cog):
             description=f"{user.name.replace('#0', '')} has eaten {str(perc)} metal knives.",
             color=discord.Colour.from_rgb(54, 57, 63)
         )
-        await ctx.message.delete()
+        
         await ctx.send(embed=embed)
         
     @commands.command()

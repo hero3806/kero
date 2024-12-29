@@ -46,6 +46,7 @@ class ServerComms(commands.Cog):
                 ctx = commands.Context(self.client.get_channel(message.channel.id))
                 await ctx.send("KERO IS BETTER RAHHHHH")
             return
+        
         '''
         if any(keyword in message.content.lower() for keyword in [
             "pedophile", "underage sex", "underage",
@@ -55,7 +56,6 @@ class ServerComms(commands.Cog):
             chnl = self.client.get_channel(message.channel.id)
             await chnl.send("<@1271890618250956831> MENTIONED! CATCH THIS PEDOPHILE")
         '''
-
         guild_id = str(message.guild.id)
 
         if guild_id in servers and servers[guild_id]["server"]:

@@ -9,7 +9,7 @@ from yt_dlp import YoutubeDL
 from discord.ext import commands
 from discord import FFmpegPCMAudio
 from discord.utils import get
-from discord.ui import Button, View
+from discord.ui import View
 from spotipy.oauth2 import SpotifyClientCredentials
 
 
@@ -18,7 +18,7 @@ currentSong = None
 opus_path = "/opt/homebrew/Cellar/opus/1.5.2/lib/libopus.dylib"
     
     
-class PaginationView(discord.ui.View):
+class PaginationView(View):
     def __init__(self, data, current_song, maximum=12):
         super().__init__()
         self.data = data
@@ -195,9 +195,9 @@ class Music(commands.Cog):
             logging.error(f"error: {traceback.format_exc()}")
             
     async def load_album(self,ctx:commands.Context,spotify:spotipy.Spotify,link,FFMPEG_OPTIONS,YDL_OPTIONS1, vc_client:discord.VoiceClient):
-        try:
-            guild_id = str(ctx.guild.id)
-            
+        guild_id = str(ctx.guild.id)
+        async with self.queue_lock:
+        
             album = spotify.album_tracks(link)
             tracks = album['items']
             
@@ -208,6 +208,20 @@ class Music(commands.Cog):
             
             if guild_id not in self.queues:
                 self.queues[guild_id] = []
+                
+            try:
+                first_track = tracks.pop(0)
+                search_query = f"{first_track['name']} {', '.join(first_track['artist']['name'] for first_track['artist'] in first_track['artists'])} Audio"
+                with YoutubeDL(YDL_OPTIONS1) as ydl:
+                    result = ydl.extract_info(f"ytsearch:{search_query}", download=False)
+                    if 'entries' in result and len(result['entries']) > 0:
+                        info = result['entries'][0]
+                        info['playedBy'] = ctx.author.name.replace('#0', '')
+                        self.queues[guild_id].append(info)
+                        await self.first_song(ctx,vc_client,FFMPEG_OPTIONS)
+            except Exception as e:
+                logging.error(f"ERROR FOUND!: {traceback.format_exc()}")
+                
             for batch in range(0, len(tracks), 10):    
                 for i,track in enumerate(tracks[batch:batch+10]):
                     search_query = f"{track['name']} {', '.join(track['artist']['name'] for track['artist'] in track['artists'])} Audio"
@@ -228,11 +242,9 @@ class Music(commands.Cog):
                             title=f":x: Could not add '{track['name']}' to the queue. Skipping...",
                             color=discord.Color.red()
                         ))
-        except Exception as e:
-            logging.error(f"error: {traceback.format_exc()}")
+                    
                 
-            
-    
+        
     async def after_song(self, ctx:commands.Context, vc_client, FFMPEG_OPTIONS):
         guild_id = str(ctx.guild.id)
         async with self.queue_lock:

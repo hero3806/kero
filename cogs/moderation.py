@@ -1,5 +1,7 @@
 import datetime
+import logging
 import os
+import traceback
 import discord
 from discord.ext import commands
 import json
@@ -20,7 +22,7 @@ class Moderation(commands.Cog):
         
     @commands.Cog.listener()
     async def on_guild_join(self, guild:discord.Guild):
-        path = "serverSetting/" + str(guild.id)
+        path = f"serverSetting/{str(guild.id)}({guild.name})"
         try:
             os.makedirs(path)
             print("Making dir:" + path)
@@ -114,21 +116,32 @@ class Moderation(commands.Cog):
         
     @commands.command()
     async def rules(self,ctx:commands.Context):
-        if ctx.author.id == 1278099905746964550 or ctx.author.id == 725371378517147668:
-            embed=discord.Embed(
-                title="Server Rules",
-            )
-            embed.add_field(name="Rule #1", value="Follow [Discord TOS](https://discord.com/terms)", inline=False)
-            embed.add_field(name="Rule #2", value="Don't keep coming back and rejoining the server (you're just plain annoying), **You can join back after 2 days**", inline=False)
-            embed.add_field(name="Rule #3", value="Have fun", inline=False)
-            embed.add_field(name="Rule #4", value="No porn or \"yiff\"", inline=False)
-            embed.add_field(name="Rule #5", value="No arguments whatsoever or cause arguments, **EVERYONE INVOLVED WILL BE WARNED**", inline=False)
-            
-            embed1=discord.Embed(
-                title="SPONSERED BY HERO"
-            )
-            await ctx.send(embed=embed)
-            await ctx.send(embed=embed1)
+        try:
+            if ctx.author.id == 1278099905746964550 or ctx.author.id == 725371378517147668:
+                embed=discord.Embed(
+                    title="Server Rules",
+                )
+                embed.add_field(name="Rule #1", value="Follow [Discord TOS](https://discord.com/terms)", inline=False)
+                embed.add_field(name="Rule #2", value="Don't keep coming back and rejoining the server (you're just plain annoying), **You can join back after 2 days**", inline=False)
+                embed.add_field(name="Rule #3", value="Have fun", inline=False)
+                embed.add_field(name="Rule #4", value="No porn or \"yiff\"", inline=False)
+                embed.add_field(name="Rule #5", value="No arguments whatsoever or cause arguments, **EVERYONE INVOLVED WILL BE WARNED**", inline=False)
+                
+                embed1 = discord.Embed(
+                    title="Moderation Process"
+                )
+                
+                embed1.add_field(name="- Anyone with over 3 Warns willl be *MUTED FOR AN HOUR**",value="",inline=False)
+                
+                embedCred=discord.Embed(
+                    title="SPONSORED BY HERO"
+                )
+                await ctx.send(embed=embed)
+                await ctx.send(embed=embed1)
+                await ctx.send(embed=embedCred)
+                
+        except Exception as e:
+            logging.error(traceback.format_exc())
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
         
