@@ -120,6 +120,7 @@ class Moderation(commands.Cog):
             if ctx.author.id == 1278099905746964550 or ctx.author.id == 725371378517147668:
                 embed=discord.Embed(
                     title="Server Rules",
+                    color=discord.Color.from_rgb(38, 40, 43)
                 )
                 embed.add_field(name="Rule #1", value="Follow [Discord TOS](https://discord.com/terms)", inline=False)
                 embed.add_field(name="Rule #2", value="Don't keep coming back and rejoining the server (you're just plain annoying), **You can join back after 2 days**", inline=False)
@@ -127,16 +128,27 @@ class Moderation(commands.Cog):
                 embed.add_field(name="Rule #4", value="No porn or \"yiff\"", inline=False)
                 embed.add_field(name="Rule #5", value="No arguments whatsoever or cause arguments, **EVERYONE INVOLVED WILL BE WARNED**", inline=False)
                 
+                embedKarma = discord.Embed(
+                    title="Karma System",
+                    description="The Karma system is a way to go up to leaderboards! If someone reacts to \":skull:\" or \":white_check_mark:\", you gain 1 karma point! However, if someone reacts to \":x:\", you LOSE a karma point.",
+                    color=discord.Color.from_rgb(38, 40, 43)
+                )
+                
+                embedKarma.add_field(name="Rule #1", value="Farming/gaining Karma through alt accounts is strictly banned and you will be reset back to 0.")
+                
                 embed1 = discord.Embed(
-                    title="Moderation Process"
+                    title="Moderation Process",
+                    color=discord.Color.from_rgb(38, 40, 43)
                 )
                 
                 embed1.add_field(name="- Anyone with over 3 Warns willl be *MUTED FOR AN HOUR**",value="",inline=False)
                 
                 embedCred=discord.Embed(
-                    title="SPONSORED BY HERO"
+                    title="SPONSORED BY HERO",
+                    color=discord.Color.from_rgb(38, 40, 43)
                 )
                 await ctx.send(embed=embed)
+                await ctx.send(embed=embedKarma)
                 await ctx.send(embed=embed1)
                 await ctx.send(embed=embedCred)
                 

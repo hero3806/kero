@@ -218,6 +218,18 @@ class Fun(commands.Cog):
         )
         await ctx.send(embed=embed)
         
+    @commands.command()
+    async def kill(self, ctx:commands.Context, user:discord.User):
+        embed = discord.Embed(
+            color=discord.Colour.from_rgb(54, 57, 63)
+        )
+        
+        gif= random.choice(["https://media1.tenor.com/m/b7UhYIWfmXEAAAAd/yumeko-mirai-nikki.gif", "https://media1.tenor.com/m/jrnH6CdNne0AAAAd/2s.gif"])
+        
+        embed.set_image(url=gif)
+        
+        await ctx.send(content=f"🔪**| {user.mention}*, you just got VIOLENTLY MURDERED by* {ctx.author.mention}**", embed=embed)
+        
             
 async def setup(bot):
     await bot.add_cog(Fun(bot))
