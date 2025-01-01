@@ -4,6 +4,7 @@ import json
 from discord.ext import commands
 
 class Karma(commands.Cog):
+    """Karma system, Skull emojis and tick emojis is +1 Karma and X emoji is -1 Karma."""
     def __init__(self, client: commands.Bot):
         self.client = client
         self.reacted_users = {}
@@ -25,6 +26,7 @@ class Karma(commands.Cog):
     @commands.Cog.listener()
     async def on_reaction_add(self, reaction: discord.Reaction, user: discord.User):
         message = reaction.message
+        if user.bot: return
         if message.author.bot: return
         if user == message.author:
             print("the author reacted to his own message, not very skibidi")
@@ -107,6 +109,7 @@ class Karma(commands.Cog):
             
     @commands.command()
     async def leaderboard(self, ctx:commands.Context):
+        """View Karma Leaderboard"""
         file = f"serverSetting/{str(ctx.guild.id)}({ctx.guild.name})/karma.json"
         
         embed = discord.Embed(
@@ -131,6 +134,19 @@ class Karma(commands.Cog):
             description += f"**{index}. {user}** > {karma_points} Karma\n"
             
         embed.description = description
+        await ctx.send(embed=embed)
+        
+    @commands.command()
+    async def karma(self, ctx:commands.Context, user:discord.User):
+        """View a user's karma"""
+        file = f"serverSetting/{str(ctx.guild.id)}({ctx.guild.name})/karma.json"
+        karma = self.load_json(file)
+        embed=discord.Embed(
+            title=f"Karma of {user.name}: ",
+            description=f"> {karma[str(user.id)]['karma'] if karma else "NAN"} Karma"
+        )
+        
+        embed.set_thumbnail(url=user.avatar.url)
         await ctx.send(embed=embed)
             
 async def setup(bot):

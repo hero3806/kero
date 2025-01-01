@@ -8,6 +8,7 @@ msgdel = {}
 wchannel = None
 
 class Fun(commands.Cog):
+    """Some Goofy commands that do ABSOLUTELY NOTHING!"""
     def __init__(self, client: commands.Bot):
         self.client = client
         
@@ -22,6 +23,7 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def bestbot(self,ctx:commands.Context):
+        """Kero's the best bot"""
         await ctx.send("Who has better aura?: KERO \n Who can looks max?: KERO \n Who can't do a command?: BORIS 2.0 \n Who uses python?: KERO \n **OVERALL AURA: KERO (ate and left no crumbs)**")
         
     """
@@ -31,6 +33,7 @@ class Fun(commands.Cog):
     """
     @commands.command()
     async def hardcoreCorn(self, ctx):
+        """Sends some hardcore corn (iykyk)"""
         img = "https://cdn.openart.ai/stable_diffusion/a702a995268af11ffafbd0477116123f88e98c04_2000x2000.webp"
         embed=discord.Embed(
             title="**get your mind outta the gutter**",
@@ -42,6 +45,7 @@ class Fun(commands.Cog):
 
     @commands.command()
     async def bigBanana(self, ctx):
+        """Sends some big \"bananas\" (iykyk)"""
         img = "https://i.imgur.com/XNUqTjj.jpeg"
         embed=discord.Embed(
             title="you ain't gettin shit",
@@ -53,6 +57,7 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def userPfp(self, ctx, member: discord.Member):
+        """Grabs someone's profile picture in the server."""
         pfpEmbed = discord.Embed(
             title=":white_check_mark: Profile Photo of " + str(member),
             color=discord.Colour.green()
@@ -62,6 +67,7 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def serverPfp(self, ctx:commands.Context):
+        """Grabs the current server's profile picture"""
         pfpEmbed = discord.Embed(
             title=":white_check_mark: Guild Photo",
             color=discord.Colour.green()
@@ -72,7 +78,7 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def dyk(self, ctx:commands.Context):
-        
+        """Use this command when someone doesn\'t know \"muting a channel\" means."""
         try:
             embed=discord.Embed(
                 title="**Did you know that you can mute a channel! CRAZY RIGHT???**",
@@ -85,6 +91,7 @@ class Fun(commands.Cog):
             
     @commands.command()
     async def snipe(self, ctx:commands.Context):
+        """doesnt work lol"""
         try:
             if msgdel[ctx.guild.id]["msg"] and msgdel[ctx.guild.id]["author"]:
                 await ctx.send(f"`get snipped idiot` \n {msgdel[ctx.guild.id]['author']}: {msgdel[ctx.guild.id]['msg']}")
@@ -101,6 +108,7 @@ class Fun(commands.Cog):
 
     @commands.command()
     async def ooc(self, ctx):
+        """Picks a random message out of context."""
         now = datetime.datetime.now(datetime.UTC)
 
         msgs = []
@@ -118,6 +126,7 @@ class Fun(commands.Cog):
             
     @commands.command()
     async def saychannel(self,ctx,channel):
+        """Deprecated."""
         global wchannel
         wchannel = int(channel)
         await ctx.message.delete()
@@ -129,11 +138,13 @@ class Fun(commands.Cog):
     
     @commands.command()
     async def say(self, ctx:commands.Context,*, msg):
+        """(personal favourite) make the bot say something"""
         await ctx.message.delete()
         await ctx.send(msg)
         
     @commands.command()
     async def ball8(self,ctx:commands.Context,*,msg):
+        """Absolutely completely not rigged 8 ball command which sends yes or no"""
         if "good" in msg:
             await ctx.send(f"{msg}? :8ball: | nope not at all")
         else:
@@ -141,6 +152,7 @@ class Fun(commands.Cog):
             
     @commands.command()
     async def userbanner(self,ctx:commands.Context,user:discord.Member):
+        """Grab someone's user banner (if any)"""
         try:
             if user == None:
                 user = ctx.author
@@ -159,6 +171,7 @@ class Fun(commands.Cog):
             
     @commands.command()
     async def gay(self,ctx:commands.Context,user:discord.Member):
+        """Sends really accurate gay percentage of a user (not rigged)"""
         perc = random.randint(0,200)
         embed = discord.Embed(
             title="gay r8 machine",
@@ -169,6 +182,7 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def simp(self,ctx:commands.Context,user:discord.Member):
+        """Sends really accurate simp percentage of a user (not rigged)"""
         perc = random.randint(0,5000)
         embed = discord.Embed(
             title="simp r8 machine",
@@ -180,6 +194,7 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def waifu(self,ctx:commands.Context,user:discord.Member):
+        """Sends really accurate waifu percentage of a user (not rigged)"""
         perc = random.randint(0,5000)
         embed = discord.Embed(
             title="waifu r8 machine",
@@ -191,6 +206,7 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def knife(self,ctx:commands.Context,user:discord.Member):
+        """Sends the amount of knife eaten"""
         perc = random.randint(0,10000)
         embed = discord.Embed(
             title="knife eaten r8 machine",
@@ -202,6 +218,7 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def bna(self,ctx:commands.Context,user:discord.Member,*, reason):
+        """BAN SOMEONE OUT OF THE SERVER (any1 can use it)"""
         embed=discord.Embed(
             title=f":white_check_mark: Succesfully Banned {user.name.replace('#0', '')}",
             description=f"`Duration:` Permanent\n `Reason:` {str(reason)}",
@@ -211,6 +228,7 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def delchannel(self,ctx:commands.Context,channel, reason):
+        """idek why this is here (fake deletes a channel)"""
         embed=discord.Embed(
             title=f":white_check_mark: Succesfully Removed the Channel {channel}",
             description=f"`Reason:` {str(reason)}",
@@ -220,6 +238,7 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def kill(self, ctx:commands.Context, user:discord.User):
+        """KILL SOMEONE (for legal reasons this is a joke)"""
         embed = discord.Embed(
             color=discord.Colour.from_rgb(54, 57, 63)
         )

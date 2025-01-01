@@ -7,6 +7,7 @@ from discord.ext import commands
 import json
 
 class Moderation(commands.Cog):
+    """Moderation that is half-assed."""
     def __init__(self, client: commands.Bot):
         self.client = client
         
@@ -33,6 +34,7 @@ class Moderation(commands.Cog):
             
     @commands.command()
     async def warnUser(self, ctx:commands.Context, user:discord.Member, reason):
+        """Warn a user"""
         if ctx.author.id == 725371378517147668:
             await ctx.message.delete()
             file = f'serverSetting/{ctx.guild.id}/warns.json'
@@ -66,6 +68,7 @@ class Moderation(commands.Cog):
             
     @commands.command()
     async def muteUser(self,ctx:commands.Context,user:discord.Member,time:int=0,*,reason:str):
+        """Mute a user for 'x' amount of duration"""
         try:
             duration = datetime.timedelta(seconds=time)
             if ctx.author.id == 725371378517147668:
@@ -79,6 +82,7 @@ class Moderation(commands.Cog):
             
     @commands.command()
     async def unmuteUser(self,ctx:commands.Context,user:discord.Member,time:int=0,*,reason:str):
+        """Unmute a user"""
         try:
             duration = datetime.timedelta(seconds=time)
             if ctx.author.id == 725371378517147668:
@@ -92,6 +96,7 @@ class Moderation(commands.Cog):
             
     @commands.command()
     async def cases(self, ctx:discord.Message, user:discord.Member):
+        """View moderation cases of a server"""
         file = f'serverSetting/{ctx.guild.id}/warns.json'
         if os.path.exists(file):
             with open(file, 'r', encoding='utf8') as f:
@@ -116,6 +121,7 @@ class Moderation(commands.Cog):
         
     @commands.command()
     async def rules(self,ctx:commands.Context):
+        """Rule template of the basement"""
         try:
             if ctx.author.id == 1278099905746964550 or ctx.author.id == 725371378517147668:
                 embed=discord.Embed(
@@ -135,6 +141,7 @@ class Moderation(commands.Cog):
                 )
                 
                 embedKarma.add_field(name="Rule #1", value="Farming/gaining Karma through alt accounts is strictly banned and you will be reset back to 0.")
+                embedKarma.add_field(name="Rule #2", value="Spamming :x:'s intentionally will lead to your karma being set to -10.")
                 
                 embed1 = discord.Embed(
                     title="Moderation Process",

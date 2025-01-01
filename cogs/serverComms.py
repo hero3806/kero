@@ -15,6 +15,7 @@ async def latestMsgFunc(self, channel: discord.TextChannel):
     return latestMsg
 
 class ServerComms(commands.Cog):
+    """Cross-server communication"""
     def __init__(self, client: commands.Bot):
         self.client = client
 
@@ -52,7 +53,7 @@ class ServerComms(commands.Cog):
             "pedophile", "underage sex", "underage",
             "rape", "kid", "diddy",
             "pedo", "drake", "boris",
-            "brios", "borsi"]):
+            "brios", "borsi", ""]) or int(message.content) < 15:
             chnl = self.client.get_channel(message.channel.id)
             await chnl.send("<@1271890618250956831> MENTIONED! CATCH THIS PEDOPHILE")
         '''
@@ -91,6 +92,7 @@ class ServerComms(commands.Cog):
         
     @commands.command()
     async def stopCom(self, ctx: discord.Message):
+        """Stop communication from the paired server"""
         try:
             await ctx.message.delete()
             await ctx.send(embed=discord.Embed(
@@ -127,6 +129,7 @@ class ServerComms(commands.Cog):
         
     @commands.command()
     async def queueCom(self, ctx:discord.Message):
+        """Queue up and find a server to talk to."""
         await ctx.message.delete()
         servers[str(ctx.guild.id)]["search"] = True
         msg = await ctx.send(embed=discord.Embed(

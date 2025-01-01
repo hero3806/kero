@@ -110,6 +110,7 @@ class PaginationView(View):
         
         
 class Music(commands.Cog):
+    """Play Music in voice channels!"""
     def __init__(self, client: commands.Bot):
         self.client = client
         self.currentSong = currentSong
@@ -275,6 +276,7 @@ class Music(commands.Cog):
         
     @commands.command()
     async def join(self, ctx:discord.Message):
+        """Joins a Voice Channel you are currently in"""
         try:
             if not discord.opus.is_loaded():
                 discord.opus.load_opus(opus_path)
@@ -284,8 +286,8 @@ class Music(commands.Cog):
                 await voice_ch.connect()
                 await ctx.send(embed=discord.Embed(
                     title="**Joined VC!**",
-                    description="**Use \"?Play\" to play music!**",
-                    color=discord.Colour.blurple()
+                    description="**Use \"$play\" to play music!**",
+                    color=discord.Colour.green()
                 ))
             else:
                 await ctx.send(embed=discord.Embed(
@@ -298,6 +300,7 @@ class Music(commands.Cog):
 
     @commands.command()
     async def play(self, ctx:commands.Context,*, link:str):
+        """Play music from source or search using keywords (supports spotify and youtube)"""
         try:
             guild_id = str(ctx.guild.id)
             vc_client = get(self.client.voice_clients, guild=ctx.guild)
@@ -457,6 +460,7 @@ class Music(commands.Cog):
             
     @commands.command()
     async def stop(self, ctx:commands.Context):
+        """Stop all songs playing"""
         vc_client = get(self.client.voice_clients, guild=ctx.guild)
         
         if vc_client.is_playing():
@@ -464,7 +468,7 @@ class Music(commands.Cog):
             self.currentSong = None
             vc_client.stop()
             await ctx.send(embed=discord.Embed(
-                title="Stopping Current Music!",
+                title="Stopping Music!",
                 description="**Use \"?play (url)\" to play music!**",
                 color=discord.Color.from_rgb(38, 40, 43)
             ))
@@ -477,6 +481,7 @@ class Music(commands.Cog):
             
     @commands.command()
     async def skip(self,ctx:commands.Context):
+        """Skips the current music"""
         try:
             vc_client = get(self.client.voice_clients, guild=ctx.guild)
             
@@ -497,6 +502,7 @@ class Music(commands.Cog):
             
     @commands.command()
     async def pause(self, ctx:commands.Context):
+        """Pauses the current music"""
         try:
             vc_client = get(self.client.voice_clients, guild=ctx.guild)
             
@@ -517,6 +523,7 @@ class Music(commands.Cog):
             
     @commands.command()
     async def unpause(self, ctx:commands.Context):
+        """Unpauses the current music"""
         try:
             vc_client = get(self.client.voice_clients, guild=ctx.guild)
             
@@ -537,8 +544,9 @@ class Music(commands.Cog):
             
     @commands.command()
     async def queue(self, ctx:commands.Context):
+        """View music queue"""
         guild_id = str(ctx.guild.id)
-        
+        '''
         async with self.queue_lock:
             data = self.queues.get(guild_id, []) 
             if not data and not self.currentSong:
@@ -550,7 +558,6 @@ class Music(commands.Cog):
             await pagination_view.send(ctx)
         
         '''
-        
         embed=discord.Embed(
             title="Current Queue:",
             color=discord.Color.green()
@@ -567,27 +574,21 @@ class Music(commands.Cog):
             value="",
             inline=False
         )
-        if guild_id in self.self.queues and self.currentSong!= None or len(self.self.queues[guild_id]) >0:
+        if guild_id in self.queues and (self.currentSong is not None or len(self.queues[guild_id]) >0):
             for i,info in enumerate(self.queues[guild_id], start=1):
                 try:
-                    if i==12:
-                        
-                        embed.add_field(name="",value=f"({i}). [{info.get('title', 'Unknown Title')}]({info['webpage_url']}) By {info['uploader']}", inline=False)
-                except KeyError:
+                    embed.add_field(name="",value=f"({i}). [{info.get('title', 'Unknown Title')}]({info['webpage_url']}) By {info['uploader']}", inline=False)
+                except Exception as e:
                     embed.add_field(name=f"({i}). **Unknown Title**", value="Details missing.", inline=False) 
-            embed.add_field(
-                value="**Page 1**",
-                inline=False
-            )
             await ctx.send(embed=embed)
         else:
             await ctx.send("Queue is Empty! Use the ?play command to add songs to the queue!")
-        '''
         
         
             
     @commands.command()
     async def disconnect(self,ctx:commands.Context):
+        """Disconnect from a Voice channel"""
         vc_client = get(self.client.voice_clients, guild=ctx.guild)
         vc_client.stop()
         await vc_client.disconnect()
