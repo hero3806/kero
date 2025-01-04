@@ -42,11 +42,6 @@ class ServerComms(commands.Cog):
             if message.author.id == 716390085896962058 and not message.channel.id == 1315041128549974177:
                 await message.delete()
             return
-        if message.author.bot or not message.guild:
-            if message.author.id == 1307610723987492876:
-                ctx = commands.Context(self.client.get_channel(message.channel.id))
-                await ctx.send("KERO IS BETTER RAHHHHH")
-            return
         
         '''
         if any(keyword in message.content.lower() for keyword in [

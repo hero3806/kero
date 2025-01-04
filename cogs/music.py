@@ -13,7 +13,6 @@ from discord.ui import View
 from spotipy.oauth2 import SpotifyClientCredentials
 
 
-queues = {}
 currentSong = None
 opus_path = "/opt/homebrew/Cellar/opus/1.5.2/lib/libopus.dylib"
     
@@ -173,32 +172,37 @@ class Music(commands.Cog):
             guild_id = str(ctx.guild.id)
             playlist = spotify.playlist_items(link)
             tracks = playlist['items']
+            
+            while playlist['next']:
+                playlist = spotify.next(playlist)
+                tracks.extend(playlist['items'])
+                
             await ctx.send(embed=discord.Embed(
                     title=f"Added **{len(tracks)}** Songs from the playlist.",
                     color=discord.Color.green()
             ))
+            
             if guild_id not in self.queues:
                 self.queues[guild_id] = []
                 
-            for batch in range(0, len(tracks), 10):  # Process in batches of 10
-                for i,item in enumerate(tracks[batch:batch+10]):
-                    track = item['track']
-                    search_query = f"{track['name']} {', '.join(track['artist']['name'] for track['artist'] in track['artists'])} Audio"
-                    with YoutubeDL(YDL_OPTIONS1) as ydl:
-                        result = ydl.extract_info(f"ytsearch:{search_query}", download=False)
-                        if 'entries' in result and len(result['entries']) > 0:
-                            info = result['entries'][0]
-                            info['playedBy'] = ctx.author.name.replace('#0', '')  # Custom metadata for the track
-                            self.queues[guild_id].append(info)
-                            if i==0 and not vc_client.is_playing():
-                                await self.first_song(ctx, vc_client, FFMPEG_OPTIONS)
+            for i,item in enumerate(tracks):
+                track = item['track']
+                search_query = f"{track['name']} {', '.join(track['artist']['name'] for track['artist'] in track['artists'])} Audio"
+                with YoutubeDL(YDL_OPTIONS1) as ydl:
+                    result = ydl.extract_info(f"ytsearch:{search_query}", download=False)
+                    if 'entries' in result and result['entries']:
+                        info = result['entries'][0]
+                        info['playedBy'] = ctx.author.name
+                        self.queues[guild_id].append(info)
+                        
+                        if i==0 and not vc_client.is_playing():
+                            await self.first_song(ctx, vc_client, FFMPEG_OPTIONS)
         except Exception as e:
             logging.error(f"error: {traceback.format_exc()}")
             
     async def load_album(self,ctx:commands.Context,spotify:spotipy.Spotify,link,FFMPEG_OPTIONS,YDL_OPTIONS1, vc_client:discord.VoiceClient):
-        guild_id = str(ctx.guild.id)
-        async with self.queue_lock:
-        
+        try:
+            guild_id = str(ctx.guild.id)
             album = spotify.album_tracks(link)
             tracks = album['items']
             
@@ -210,39 +214,21 @@ class Music(commands.Cog):
             if guild_id not in self.queues:
                 self.queues[guild_id] = []
                 
-            try:
-                first_track = tracks.pop(0)
-                search_query = f"{first_track['name']} {', '.join(first_track['artist']['name'] for first_track['artist'] in first_track['artists'])} Audio"
-                with YoutubeDL(YDL_OPTIONS1) as ydl:
-                    result = ydl.extract_info(f"ytsearch:{search_query}", download=False)
-                    if 'entries' in result and len(result['entries']) > 0:
-                        info = result['entries'][0]
-                        info['playedBy'] = ctx.author.name.replace('#0', '')
-                        self.queues[guild_id].append(info)
-                        await self.first_song(ctx,vc_client,FFMPEG_OPTIONS)
-            except Exception as e:
-                logging.error(f"ERROR FOUND!: {traceback.format_exc()}")
-                
             for batch in range(0, len(tracks), 10):    
                 for i,track in enumerate(tracks[batch:batch+10]):
                     search_query = f"{track['name']} {', '.join(track['artist']['name'] for track['artist'] in track['artists'])} Audio"
-                    try:
-                        with YoutubeDL(YDL_OPTIONS1) as ydl:
-                            result = ydl.extract_info(f"ytsearch:{search_query}", download=False)
-                            if 'entries' in result and len(result['entries']) > 0:
-                                info = result['entries'][0]
-                                info['playedBy'] = ctx.author.name.replace('#0', '')
-                                self.queues[guild_id].append(info)
-                                print(f"Is VC playing? {vc_client.is_playing()}")
-                                if i==0 and not vc_client.is_playing() and vc_client.is_connected():
-                                    print("Playing first song")
-                                    await self.first_song(ctx,vc_client,FFMPEG_OPTIONS)  # CAUSING PROBLEMS??
-                    except Exception as e:
-                        logging.error(f"Error loading track '{track['name']}': {e}")
-                        await ctx.send(embed=discord.Embed(
-                            title=f":x: Could not add '{track['name']}' to the queue. Skipping...",
-                            color=discord.Color.red()
-                        ))
+                    with YoutubeDL(YDL_OPTIONS1) as ydl:
+                        result = ydl.extract_info(f"ytsearch:{search_query}", download=False)
+                        if 'entries' in result and len(result['entries']) > 0:
+                            info = result['entries'][0]
+                            info['playedBy'] = ctx.author.name.replace('#0', '')
+                            self.queues[guild_id].append(info)
+                            print(f"Is VC playing? {vc_client.is_playing()}")
+                            if i==0 and not vc_client.is_playing() and vc_client.is_connected():
+                                print("Playing first song")
+                                await self.first_song(ctx,vc_client,FFMPEG_OPTIONS)
+        except Exception as e:
+            logging.error(f"error: {traceback.format_exc()}")
                     
                 
         
@@ -298,7 +284,7 @@ class Music(commands.Cog):
         except Exception as e:
             logging.error(f"error: {traceback.format_exc()}")
 
-    @commands.command()
+    @commands.command(name="play" or "p")
     async def play(self, ctx:commands.Context,*, link:str):
         """Play music from source or search using keywords (supports spotify and youtube)"""
         try:

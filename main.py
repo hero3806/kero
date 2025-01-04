@@ -16,6 +16,8 @@ intents = discord.Intents.all()                         ########################
 
 
 client=commands.Bot(command_prefix='$', intents=intents)
+client.description="An all-in-one bot with features such as Music, Karma, Grabbers[Profile Pics, etc.] and moderation!"
+client.help_command=None
 
 @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 @discord.app_commands.user_install()
@@ -60,6 +62,24 @@ async def translate(interaction:discord.Interaction, text:str):
         ))
     except Exception as e:
         print(f"ERROR FOUND!: {e}")
+        
+@discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+@discord.app_commands.user_install()
+@client.tree.command(
+    name="simp",
+    description="rate their simp meter (accurte)"
+)
+async def simp(interaction: discord.Interaction,user:discord.Member):
+    """Sends really accurate simp percentage of a user (not rigged)"""
+    perc = random.randint(0,5000)
+    embed = discord.Embed(
+        title="simp r8 machine",
+        description=f"{user.name.replace('#0', '')} is {str(perc)}% a simp.",
+        color=discord.Colour.from_rgb(47, 49, 54)
+    )
+    
+    await interaction.response.send_message(embed=embed)
+        
             
 @client.event
 async def on_ready():
@@ -73,11 +93,34 @@ async def sync(ctx:commands.Context):
         print(f"Synced {len(synced_commands)} commands.")
     except Exception as e:
         logging.error(f"ERROR FOUND!: {traceback.format_exc()}")
+        
+@client.command()
+@commands.is_owner()
+async def update(ctx:commands.Context):
+    """ur not gonna need to use this :/"""
+    
+    try:
+        for filename in os.listdir("./cogs"):
+            if filename.endswith(".py"):
+                await client.reload_extension(f"cogs.{filename[:-3]}")
+        await ctx.send(embed=discord.Embed(
+            title=":white_check_mark: Succesfully updated the bot!",
+            description="Updates applied from all the cogs.",
+            color=discord.Color.red()
+        ))
+    except:
+        logging.error(f"ERROR FOUND!: {traceback.format_exc()}")
+        await ctx.send(embed=discord.Embed(
+            title=":x: Fatal Error!",
+            description="Could not reload cogs, Check your terminal for more information.",
+            color=discord.Color.red()
+        ))
 
 async def load():   
     for filename in os.listdir("./cogs"):
         if filename.endswith(".py"):
             await client.load_extension(f"cogs.{filename[:-3]}")
+    
 
 async def main():
         async with client:
