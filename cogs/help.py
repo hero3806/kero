@@ -9,10 +9,10 @@ class Help(commands.HelpCommand):
         color = 0x0dd2ff
         
         def footer(self):
-            return f"{self.clean_prefix}{self.invoked_with} [commands] for more information"
+            return f"{self.context.clean_prefix}{self.invoked_with} [commands] for more information"
         
         def get_command_signature(self, command):
-            return f"``` {self.clean_prefix}{command.qualified_name} {command.signature}```"
+            return f"``` {self.context.clean_prefix}{command.qualified_name} {command.signature}```"
         
         async def send_cog_help(self, cog:commands.Cog):
             embed = discord.Embed(
@@ -55,7 +55,7 @@ class Help(commands.HelpCommand):
                     continue
                 filtered = await self.filter_commands(commands, sort=True)
                 if filtered:
-                    value = "\t".join(f"{i.name}" for i in commands)
+                    value = "\t".join(f"`{i.name}`" for i in commands)
                     embed.add_field(name=cog.qualified_name, value=value)
                 
             embed.set_footer(text=self.footer())

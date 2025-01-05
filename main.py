@@ -9,7 +9,7 @@ import discord
 from discord.ext import commands
 from googletrans import Translator
 
-load_dotenv('token.env')                                #############################################
+load_dotenv('.env')                                #############################################
 token = os.environ.get('TOKEN1')                        #                                           #
                                                         #            TOKEN INITIALIZATION           #
 intents = discord.Intents.all()                         #############################################
@@ -116,6 +116,13 @@ async def update(ctx:commands.Context):
             color=discord.Color.red()
         ))
 
+@client.command()
+async def ping(ctx:commands.Context):
+    try:
+        await ctx.send(f"Pong! {round(client.latency, 2)}ms") 
+    except Exception as e:
+        print(e)
+    
 async def load():   
     for filename in os.listdir("./cogs"):
         if filename.endswith(".py"):
