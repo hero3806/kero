@@ -79,7 +79,21 @@ async def simp(interaction: discord.Interaction,user:discord.Member):
     )
     
     await interaction.response.send_message(embed=embed)
-        
+    
+@discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+@discord.app_commands.user_install()
+@client.tree.command(
+    name="bna",
+    description="ban them (ITS FAKE)"
+)
+async def bna(interaction: discord.Interaction,user:discord.Member, reason:str):
+    """bans them for real fr fr"""
+    embed=discord.Embed(
+            title=f":white_check_mark: Succesfully Banned {user.name.replace('#0', '')}",
+            description=f"`Duration:` Permanent\n `Reason:` {str(reason)}",
+            color=discord.Colour.green()
+    )
+    await interaction.response.send_message(embed=embed)
             
 @client.event
 async def on_ready():

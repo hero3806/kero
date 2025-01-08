@@ -144,7 +144,7 @@ class Music(commands.Cog):
                     if vc_client.is_connected():
                         print(f"Playing song from URL: {URL}")
                         vc_client.play(
-                            FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
+                            FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
                             ,after=lambda e: asyncio.run_coroutine_threadsafe(
                                 self.after_song(ctx, vc_client, FFMPEG_OPTIONS), self.client.loop
                             )
@@ -169,7 +169,7 @@ class Music(commands.Cog):
                 
     async def add_track_to_queue(self, ctx:commands.Context, track, YDL_OPTIONS):
         guild_id = str(ctx.guild.id)
-        search_query = f"{track['name']} {", ".join(artist['name'] for artist in track['artists'])} Audio"
+        search_query = f"{track['name']} {", ".join(artist['name'] for artist in track['artists'])}"
         
         def fetch_track():
             with YoutubeDL(YDL_OPTIONS) as ydl:
@@ -257,7 +257,7 @@ class Music(commands.Cog):
                 URL = info['url']
                 try:
                     vc_client.play(
-                        FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
+                        FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
                         after=lambda e: asyncio.run_coroutine_threadsafe(
                             self.after_song(ctx, vc_client, FFMPEG_OPTIONS), self.client.loop
                         ).result()
@@ -379,7 +379,7 @@ class Music(commands.Cog):
                             print(URL)
                             self.currentSong = info
                             vc_client.play(
-                                FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
+                                FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
                                 ,after=lambda e: self.client.loop.create_task(self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
                             ))
                             embed = discord.Embed(
@@ -435,7 +435,7 @@ class Music(commands.Cog):
                     URL = info['url']
                     self.currentSong = info
                     vc_client.play(
-                        FFmpegPCMAudio(URL, executable="/Users/shivanshverma/audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
+                        FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
                         ,after=lambda e: self.client.loop.create_task(self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
                     ))
                     vc_client.is_playing()
