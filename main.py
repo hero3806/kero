@@ -9,7 +9,7 @@ import discord
 from discord.ext import commands
 from googletrans import Translator
 
-load_dotenv('.env')                                #############################################
+load_dotenv('.env')                                     #############################################
 token = os.environ.get('TOKEN1')                        #                                           #
                                                         #            TOKEN INITIALIZATION           #
 intents = discord.Intents.all()                         #############################################
@@ -144,8 +144,8 @@ async def load():
     
 
 async def main():
-        async with client:
-            await load()
-            await client.start(token)
+    async with client:
+        await load()
+        await client.start(token)
         
 asyncio.run(main())

@@ -1,4 +1,6 @@
 import datetime
+import json
+import os
 import random
 import discord
 from discord.ext import commands
@@ -12,13 +14,56 @@ class Fun(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
         
+    def load_json(self, file):
+        os.makedirs(os.path.dirname(file), exist_ok=True)
+        
+        try:
+            if os.path.exists(file):
+                with open(file, 'r', encoding='utf8') as f:
+                    counts = json.load(f)
+            else:
+                counts = {}
+        except json.JSONDecodeError:
+            counts = {}
+            
+        return counts
+        
     @commands.Cog.listener()
     async def on_message_delete(self, message:discord.Message):
         if message.author.bot: return
-        msgdel[message.guild.id]["msg"] = str(message)
-        msgdel[message.guild.id]["author"] = str(message.author.name).replace('#0', '')
-        print(msgdel[message.guild.id]["msg"])
-        print(msgdel[message.guild.id]["author"])
+        if message.content.startswith("%"): return
+        if message.content.startswith("$"): return
+        guild = message.guild
+        guild_id = str(guild.id)
+        file=f"serverSetting/{guild_id}({guild.name})/chatrevival.json"
+        channel = self.load_json(file)
+        if message.channel.id == channel[guild_id]: return
+        embed = discord.Embed(
+            description=message.content,
+            color=discord.Color.green()
+        )
+        embed.set_author(
+            name=message.author.name,
+            icon_url=message.author.avatar.url
+        )
+        embed.timestamp = discord.utils.utcnow()
+        await message.channel.send(embed=embed)
+        
+    @commands.Cog.listener()
+    async def on_message_edit(self, before:discord.Message, after:discord.Message):
+        embed = discord.Embed(
+            color=discord.Color.green()
+        )
+        
+        embed.add_field(name="Before:", value=before.content, inline=False)
+        embed.add_field(name="After:", value=after.content, inline=False)
+        
+        embed.set_author(
+            name=before.author.name,
+            icon_url=before.author.avatar.url
+        )
+        
+        await before.channel.send(embed=embed)
         
         
     @commands.command()

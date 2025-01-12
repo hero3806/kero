@@ -1,0 +1,7 @@
+python-dotenv;
+discord.py;
+yt-dlp;
+spotipy;
+googletrans;
+PyNaCL;
+discord.py[voice];

@@ -1,6 +1,9 @@
 import asyncio
 from builtins import anext
+from collections import defaultdict
+import json
 import logging
+import os
 import discord
 from discord.ext import commands
 
@@ -18,6 +21,25 @@ class ServerComms(commands.Cog):
     """Cross-server communication"""
     def __init__(self, client: commands.Bot):
         self.client = client
+        self.channel = defaultdict(list)
+        
+    def load_json(self, file):
+        os.makedirs(os.path.dirname(file), exist_ok=True)
+        
+        try:
+            if os.path.exists(file):
+                with open(file, 'r', encoding='utf8') as f:
+                    counts = json.load(f)
+            else:
+                counts = {}
+        except json.JSONDecodeError:
+            counts = {}
+            
+        return counts
+    
+    def dump_json(self, file, dict):
+        with open(file, "w", encoding="utf8") as f:
+            json.dump(dict, f, sort_keys=True, indent=4, ensure_ascii=False)
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -43,12 +65,21 @@ class ServerComms(commands.Cog):
                 await message.delete()
             return
         
+        guild = message.guild
+        guild_id = str(guild.id)
+        file=f"serverSetting/{guild_id}({guild.name})/chatrevival.json"
+        channel=self.load_json(file)
+        
+        if message.channel.id == channel[guild_id]:
+            if "<@&1291141108407210066>" not in message.content:
+                await message.delete()
+        
         '''
         if any(keyword in message.content.lower() for keyword in [
             "pedophile", "underage sex", "underage",
             "rape", "kid", "diddy",
             "pedo", "drake", "boris",
-            "brios", "borsi", ""]) or int(message.content) < 15:
+            "brios", "borsi", ""]) or int(message.content) < 15:                            # ENABLE THIS WHEN BORIS IS VERY ANNOYING
             chnl = self.client.get_channel(message.channel.id)
             await chnl.send("<@1271890618250956831> MENTIONED! CATCH THIS PEDOPHILE")
         '''
@@ -83,6 +114,23 @@ class ServerComms(commands.Cog):
             await message.delete()
             return
         '''
+        
+    @commands.command()
+    async def setchatrevival(self,ctx:commands.Context):
+        guild = ctx.guild
+        guild_id = str(guild.id)
+        channel_id = ctx.channel.id
+        
+        file=f"serverSetting/{guild_id}({guild.name})/chatrevival.json"
+        channel=self.load_json(file)
+        
+        channel={guild_id: channel_id}
+        self.dump_json(file,channel)
+        
+        await ctx.send(embed=discord.Embed(
+            description=":white_check_mark: Successfully set Chat Revival Channel!",
+            color=discord.Color.green()
+        ))
         
         
     @commands.command()

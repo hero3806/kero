@@ -1,6 +1,8 @@
 import asyncio
+from asyncio import subprocess
 from collections import defaultdict
 import logging
+import os
 import discord.opus
 import discord
 import traceback
@@ -134,42 +136,41 @@ class Music(commands.Cog):
     async def first_song(self,ctx:commands.Context,vc_client:discord.VoiceClient,FFMPEG_OPTIONS):
         guild_id = str(ctx.guild.id)
         print("Going to the async lock :D")
-        async with self.queue_lock:
-            if guild_id in self.queues and self.queues[guild_id]:
-                print("Queue is not empty, preparing to play the first song...")
-                info = self.queues[guild_id].pop(0)
-                print(f"Song info: {info}")
-                URL = info['url']
-                try:
-                    if vc_client.is_connected():
-                        print(f"Playing song from URL: {URL}")
-                        vc_client.play(
-                            FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
-                            ,after=lambda e: asyncio.run_coroutine_threadsafe(
-                                self.after_song(ctx, vc_client, FFMPEG_OPTIONS), self.client.loop
-                            )
+        if guild_id in self.queues and self.queues[guild_id]:
+            print("Queue is not empty, preparing to play the first song...")
+            info = self.queues[guild_id].pop(0)
+            print(f"Song info: {info}")
+            URL = info['url']
+            try:
+                if vc_client.is_connected():
+                    print(f"Playing song from URL: {URL}")
+                    vc_client.play(
+                        FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
+                        after=lambda e: asyncio.run_coroutine_threadsafe(
+                            self.after_song(ctx, vc_client, FFMPEG_OPTIONS), self.client.loop
                         )
-                        self.currentSong = info
-                        embed=discord.Embed(
-                            title=f"<:cdplay:1317455270913507348> **Now Playing:** {info.get('title', None)}",
-                            url=str(info.get('webpage_url', None)),
-                            description=f"Played by: {ctx.author.name.replace("#0", "")}",
-                            color=discord.Color.from_rgb(38, 40, 43)
-                        )
-                        await ctx.send(embed=embed)
-                    else:
-                        await ctx.send(embed=discord.Embed(
-                            description=":x: Not connect to Voice Channel!",
-                            color=discord.Color.red()
-                        ))
-                except Exception as e:
-                    print(f"ERROR FOUND! {e}")
-                    logging.error(traceback.format_exc())
-                    await self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
+                    )
+                    self.currentSong = info
+                    embed=discord.Embed(
+                        title=f"<:cdplay:1317455270913507348> **Now Playing:** {info.get('title', None)}",
+                        url=str(info.get('webpage_url', None)),
+                        description=f"Played by: {ctx.author.name.replace("#0", "")}",
+                        color=discord.Color.from_rgb(38, 40, 43)
+                    )
+                    await ctx.send(embed=embed)
+                else:
+                    await ctx.send(embed=discord.Embed(
+                        description=":x: Not connect to Voice Channel!",
+                        color=discord.Color.red()
+                    ))
+            except Exception as e:
+                print(f"ERROR FOUND! {e}")
+                logging.error(traceback.format_exc())
+                await self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
                 
     async def add_track_to_queue(self, ctx:commands.Context, track, YDL_OPTIONS):
         guild_id = str(ctx.guild.id)
-        search_query = f"{track['name']} {", ".join(artist['name'] for artist in track['artists'])}"
+        search_query = f"{track['name']} {", ".join(artist['name'] for artist in track['artists'])} Audio"
         
         def fetch_track():
             with YoutubeDL(YDL_OPTIONS) as ydl:
@@ -221,29 +222,37 @@ class Music(commands.Cog):
     async def load_album(self,ctx:commands.Context,spotify:spotipy.Spotify,link,FFMPEG_OPTIONS,YDL_OPTIONS1, vc_client:discord.VoiceClient):
         try:
             guild_id = str(ctx.guild.id)
-            album = spotify.album_tracks(link)
-            tracks = album['items']
+            playlist = spotify.album_tracks(link)
+            tracks = playlist['items']
             
+            while playlist['next']:
+                playlist = spotify.next(playlist)
+                tracks.extend(playlist['items'])
+                
             await ctx.send(embed=discord.Embed(
-                    title=f"Added **{len(tracks)}** Songs from the album.",
+                    title=f"Added **{len(tracks)}** Songs from the playlist.",
                     color=discord.Color.green()
             ))
             
             if guild_id not in self.queues:
-                self.queues[guild_id] = []
+                self.queues[guild_id] = defaultdict(list)
                 
-            for i,track in enumerate(tracks):
-                search_query = f"{track['name']} {', '.join(track['artist']['name'] for track['artist'] in track['artists'])} Audio"
-                with YoutubeDL(YDL_OPTIONS1) as ydl:
-                    result = ydl.extract_info(f"ytsearch:{search_query}", download=False)
-                    if 'entries' in result and len(result['entries']) > 0:
-                        info = result['entries'][0]
-                        info['playedBy'] = ctx.author.name.replace('#0', '')
-                        self.queues[guild_id].append(info)
-                        print(f"Is VC playing? {vc_client.is_playing()}")
-                        if i==0 and not vc_client.is_playing() and vc_client.is_connected():
-                            print("Playing first song")
-                            await self.first_song(ctx,vc_client,FFMPEG_OPTIONS)
+            print(tracks[0])
+            first_track = tracks.pop(0)
+            await self.add_track_to_queue(ctx,first_track, YDL_OPTIONS1)
+            if not vc_client.is_playing():
+                await self.first_song(ctx, vc_client, FFMPEG_OPTIONS)
+                
+            async def load_remaining_tracks():
+                for item in tracks:
+                    await self.add_track_to_queue(ctx,item,YDL_OPTIONS1)
+                    print("Sleeping...")
+                    await asyncio.sleep(0.5)
+                    print("Waking Up!")
+            
+            task = asyncio.create_task(load_remaining_tracks())
+            task.add_done_callback(lambda t: logging.info("Background task completed."))
+            
         except Exception as e:
             logging.error(f"error: {traceback.format_exc()}")
                     
@@ -251,38 +260,37 @@ class Music(commands.Cog):
         
     async def after_song(self, ctx:commands.Context, vc_client, FFMPEG_OPTIONS):
         guild_id = str(ctx.guild.id)
-        async with self.queue_lock:
-            if guild_id in self.queues and self.queues[guild_id]:
-                info = self.queues[guild_id].pop(0)
-                URL = info['url']
-                try:
-                    vc_client.play(
-                        FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
-                        after=lambda e: asyncio.run_coroutine_threadsafe(
-                            self.after_song(ctx, vc_client, FFMPEG_OPTIONS), self.client.loop
-                        ).result()
-                    )
-                    self.currentSong = info
-                    embed=discord.Embed(
-                        title=f"<:cdplay:1317455270913507348> **Now Playing:** {info.get('title', None)}",
-                        url=str(info.get('webpage_url', None)),
-                        description=f"Played by: {ctx.author.name.replace("#0", "")}",
-                        color=discord.Color.from_rgb(38, 40, 43)
-                    )
-                    await ctx.send(embed=embed)
-                    print(f"Now playing: {info.get('title')}")
-                except Exception as e:
-                    print(f"Error playing song: {e}")
-                    await self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
-            else:
-                print("Queue is empty...")
+        if guild_id in self.queues and self.queues[guild_id]:
+            info = self.queues[guild_id].pop(0)
+            URL = info['url']
+            try:
+                vc_client.play(
+                    FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
+                    after=lambda e: asyncio.run_coroutine_threadsafe(
+                        self.after_song(ctx, vc_client, FFMPEG_OPTIONS), self.client.loop
+                    ).result()
+                )
+                self.currentSong = info
+                embed=discord.Embed(
+                    title=f"<:cdplay:1317455270913507348> **Now Playing:** {info.get('title', None)}",
+                    url=str(info.get('webpage_url', None)),
+                    description=f"Played by: {ctx.author.name.replace("#0", "")}",
+                    color=discord.Color.from_rgb(38, 40, 43)
+                )
+                await ctx.send(embed=embed)
+                print(f"Now playing: {info.get('title')}")
+            except Exception as e:
+                print(f"Error playing song: {e}")
+                await self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
+        else:
+            print("Queue is empty...")
         
     @commands.command()
     async def join(self, ctx:discord.Message):
         """Joins a Voice Channel you are currently in"""
         try:
-            if not discord.opus.is_loaded():
-                discord.opus.load_opus(opus_path)
+            
+                
             voice_ch = ctx.author.voice.channel
 
             if voice_ch:
@@ -301,6 +309,14 @@ class Music(commands.Cog):
         except Exception as e:
             logging.error(f"error: {traceback.format_exc()}")
             
+    @commands.command()
+    async def check_ffmpeg(self, ctx:commands.Context):
+        path="audio-orchestrator-ffmpeg/bin/ffmpeg"
+        if os.path.exists(path):
+            print("FFmpeg is found!")
+        else:
+            print("FFmpeg doesn't exist.")
+            
     @commands.command(name="play", aliases=["p"])
     async def play(self, ctx:commands.Context,*, link:str):
         """Play music from source or search using keywords (supports spotify and youtube)"""
@@ -313,6 +329,7 @@ class Music(commands.Cog):
                 
             if not discord.opus.is_loaded():
                 discord.opus.load_opus(opus_path)
+            
                 
             if not vc_client or not self.is_connected(ctx):
                 vc_client = await vc_ch.connect()
@@ -326,6 +343,8 @@ class Music(commands.Cog):
                         color=discord.Color.red()
                     ))
                     return
+                
+                cookie_file = "cookies.txt"
                     
                 FFMPEG_OPTIONS = {
                     'before_options': '-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5',
@@ -341,6 +360,7 @@ class Music(commands.Cog):
                     'throttled-rate': None,
                     'socket_timeout': 5,
                     'source_address': '0.0.0.0',
+                    #'cookiefile': cookie_file
                 }
 
                 YDL_OPTIONS2 = {
@@ -355,6 +375,7 @@ class Music(commands.Cog):
                     'throttled-rate': None,
                     'socket_timeout': 5,
                     'source_address': '0.0.0.0',
+                    #'cookiefile': cookie_file
                 }
 
                 
@@ -379,8 +400,8 @@ class Music(commands.Cog):
                             print(URL)
                             self.currentSong = info
                             vc_client.play(
-                                FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
-                                ,after=lambda e: self.client.loop.create_task(self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
+                                FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
+                                after=lambda e: self.client.loop.create_task(self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
                             ))
                             embed = discord.Embed(
                                 title=f"Now Playing: {song['name']}",
@@ -435,8 +456,8 @@ class Music(commands.Cog):
                     URL = info['url']
                     self.currentSong = info
                     vc_client.play(
-                        FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS)
-                        ,after=lambda e: self.client.loop.create_task(self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
+                        FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
+                        after=lambda e: self.client.loop.create_task(self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
                     ))
                     vc_client.is_playing()
                     embed=discord.Embed(
