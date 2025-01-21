@@ -86,14 +86,17 @@ async def simp(interaction: discord.Interaction,user:discord.Member):
     name="bna",
     description="ban them (ITS FAKE)"
 )
-async def bna(interaction: discord.Interaction,user:discord.Member, reason:str):
+async def bna(interaction: discord.Interaction,user:discord.Member, reason:str = "No reason provided"):
     """bans them for real fr fr"""
-    embed=discord.Embed(
-            title=f":white_check_mark: Succesfully Banned {user.name.replace('#0', '')}",
-            description=f"`Duration:` Permanent\n `Reason:` {str(reason)}",
-            color=discord.Colour.green()
-    )
-    await interaction.response.send_message(embed=embed)
+    try:
+        embed=discord.Embed(
+                title=f":white_check_mark: Succesfully Banned {user.name.replace('#0', '')}",
+                description=f"`Duration:` Permanent\n `Reason:` {str(reason)}",
+                color=discord.Colour.green()
+        )
+        await interaction.response.send_message(embed=embed)
+    except Exception as e:
+        print(f"ERROR FOUND I COMMAND \'bna\': {e}")
             
 @client.event
 async def on_ready():

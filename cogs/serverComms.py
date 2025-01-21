@@ -61,7 +61,9 @@ class ServerComms(commands.Cog):
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         if message.author.bot or not message.guild:
-            if (message.author.id == 716390085896962058 or message.author.id == 557628352828014614) and not message.channel.id == 1315041128549974177:
+            TICKET_TOOL=557628352828014614
+            POKETWO=716390085896962058
+            if (message.author.id == POKETWO) and not message.channel.id == 1315041128549974177:
                 await message.delete()
             return
         

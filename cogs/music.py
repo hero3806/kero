@@ -598,15 +598,18 @@ class Music(commands.Cog):
             value="",
             inline=False
         )
+        printstatement = ""
         if guild_id in self.queues and (self.currentSong is not None or len(self.queues[guild_id]) >0):
             for i,info in enumerate(self.queues[guild_id], start=1):
                 try:
+                    printstatement+=f"({i}). [{info.get('title', 'Unknown Title')}]({info['webpage_url']}) By {info['uploader']} \n"
                     embed.add_field(name="",value=f"({i}). [{info.get('title', 'Unknown Title')}]({info['webpage_url']}) By {info['uploader']}", inline=False)
                 except Exception as e:
-                    embed.add_field(name=f"({i}). **Unknown Title**", value="Details missing.", inline=False) 
+                    embed.add_field(name=f"({i}). **Unknown Title**", value="Details missing.", inline=False)
+            print(printstatement)
             await ctx.send(embed=embed)
         else:
-            await ctx.send("Queue is Empty! Use the ?play command to add songs to the queue!")
+            await ctx.send("Queue is Empty! Use the ?play command to add songs to the queue!")  
         
         
             

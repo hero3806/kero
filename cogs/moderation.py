@@ -133,6 +133,7 @@ class Moderation(commands.Cog):
                 embed.add_field(name="Rule #3", value="Have fun", inline=False)
                 embed.add_field(name="Rule #4", value="No porn or \"yiff\"", inline=False)
                 embed.add_field(name="Rule #5", value="No arguments whatsoever or cause arguments, **EVERYONE INVOLVED WILL BE WARNED**", inline=False)
+                embed.add_field(name="Rule #6", value="No kink shaming (fake)", inline=False)
                 
                 embedKarma = discord.Embed(
                     title="Karma System",

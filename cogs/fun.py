@@ -1,3 +1,4 @@
+from collections import defaultdict, deque
 import datetime
 import json
 import os
@@ -6,13 +7,14 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 
-msgdel = {}
 wchannel = None
 
 class Fun(commands.Cog):
     """Some Goofy commands that do ABSOLUTELY NOTHING!"""
     def __init__(self, client: commands.Bot):
         self.client = client
+        self.msgdel = deque(maxlen=69)
+        self.edited_messages = defaultdict(list)
         
     def load_json(self, file):
         os.makedirs(os.path.dirname(file), exist_ok=True)
@@ -31,39 +33,14 @@ class Fun(commands.Cog):
     @commands.Cog.listener()
     async def on_message_delete(self, message:discord.Message):
         if message.author.bot: return
-        if message.content.startswith("%"): return
-        if message.content.startswith("$"): return
-        guild = message.guild
-        guild_id = str(guild.id)
-        file=f"serverSetting/{guild_id}({guild.name})/chatrevival.json"
-        channel = self.load_json(file)
-        if message.channel.id == channel[guild_id]: return
-        embed = discord.Embed(
-            description=message.content,
-            color=discord.Color.green()
-        )
-        embed.set_author(
-            name=message.author.name,
-            icon_url=message.author.avatar.url
-        )
-        embed.timestamp = discord.utils.utcnow()
-        await message.channel.send(embed=embed)
+        self.msgdel.append(message)
+
+        
         
     @commands.Cog.listener()
     async def on_message_edit(self, before:discord.Message, after:discord.Message):
-        embed = discord.Embed(
-            color=discord.Color.green()
-        )
-        
-        embed.add_field(name="Before:", value=before.content, inline=False)
-        embed.add_field(name="After:", value=after.content, inline=False)
-        
-        embed.set_author(
-            name=before.author.name,
-            icon_url=before.author.avatar.url
-        )
-        
-        await before.channel.send(embed=embed)
+        if before.author.bot or before.content == after.content: return
+        self.edited_messages[before.id].append(before.content)
         
         
     @commands.command()
@@ -71,11 +48,15 @@ class Fun(commands.Cog):
         """Kero's the best bot"""
         await ctx.send("Who has better aura?: KERO \n Who can looks max?: KERO \n Who can't do a command?: BORIS 2.0 \n Who uses python?: KERO \n **OVERALL AURA: KERO (ate and left no crumbs)**")
         
-    """
+    @commands.command()
+    async def displayname_test(self,ctx:commands.Context):
+        await ctx.send(ctx.author.display_name)
+        
+
     @commands.command()
     async def about(self,ctx:commands.Context):
         await ctx.send("my mother is kloudy and my father is hero (my name is \"Kero\" for a reason ffs)")
-    """
+
     @commands.command()
     async def hardcoreCorn(self, ctx):
         """Sends some hardcore corn (iykyk)"""
@@ -100,6 +81,14 @@ class Fun(commands.Cog):
         embed.set_image(url=img)
         await ctx.send(embed=embed)
         
+    @commands.command()
+    async def bestmcplayer(self, ctx:commands.Context):
+        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
+        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
+        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
+        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
+        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
+        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
     @commands.command()
     async def userPfp(self, ctx, member: discord.Member):
         """Grabs someone's profile picture in the server."""
@@ -137,20 +126,59 @@ class Fun(commands.Cog):
     @commands.command()
     async def snipe(self, ctx:commands.Context):
         """doesnt work lol"""
-        try:
-            if msgdel[ctx.guild.id]["msg"] and msgdel[ctx.guild.id]["author"]:
-                await ctx.send(f"`get snipped idiot` \n {msgdel[ctx.guild.id]['author']}: {msgdel[ctx.guild.id]['msg']}")
-                print(msgdel[ctx.guild.id]["msg"])
-                print(msgdel[ctx.guild.id]["author"])
-            else:
-                await ctx.send(":x: **No Message Deleted!**")
-                print(msgdel[ctx.guild.id]["msg"])
-                print(msgdel[ctx.guild.id]["author"])
-        except:
-            print(msgdel[ctx.guild.id]["msg"])
-            print(msgdel[ctx.guild.id]["author"])
+        if not self.msgdel:
+            await ctx.send(embed=discord.Embed(
+                description=":x: No deleted messages!",
+                color=discord.Color.red()
+            ))
+            return
+        embeds = []
+        for message in self.msgdel:
+            guild = message.guild
+            guild_id = str(guild.id)
             
+            file=f"serverSetting/{guild_id}({guild.name})/chatrevival.json"
+            channel = self.load_json(file)
+            
+            if message.channel.id == channel.get(guild_id): return
+            
+            edited_before = self.edited_messages.get(message.id, [])
+            edited_before.append(message.content)  
+            
+            embed = discord.Embed(
+                description=message.content,
+                color=discord.Color.green()
+            )
+            
+            if edited_before:
+                history = "\n".join([f"Edit #{i+1}: {content}" for i, content in enumerate(edited_before)])
+                embed.add_field(name="Edit History:", value=history, inline=False)
 
+            if message.attachments:
+                for attachment in message.attachments:
+                    if attachment.url.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp')):
+                        embed.set_image(url=attachment.url)
+                    else:
+                        # Add non-image attachments as clickable links
+                        embed.add_field(
+                            name="Attachment",
+                            value=f"[{attachment.filename}]({attachment.url})",
+                            inline=False
+                        )
+                        
+            embed.set_author(
+                name=message.author.name,
+                icon_url=message.author.avatar.url
+            )
+            embed.timestamp = message.created_at
+            embeds.append(embed)
+            
+        if len(embeds) >=10:
+            for embed in embeds:
+                await ctx.send(embed=embed)
+        else:
+            await ctx.send(embeds=embeds)
+        
     @commands.command()
     async def ooc(self, ctx):
         """Picks a random message out of context."""
@@ -168,18 +196,6 @@ class Fun(commands.Cog):
             await ctx.send(f"`Here's the OUT OF CONTEXT message: ` {random_msg.jump_url}")
         else:
             await ctx.end("NO MESSAGES")
-            
-    @commands.command()
-    async def saychannel(self,ctx,channel):
-        """Deprecated."""
-        global wchannel
-        wchannel = int(channel)
-        await ctx.message.delete()
-        await ctx.send(embed=discord.Embed(
-            title=":white_check_mark: Succesfully set Channel",
-            description=":bangbang: **ONLY FOR THE ?say COMMAND!**",
-            color=discord.Colour.green()
-        ))
     
     @commands.command()
     async def say(self, ctx:commands.Context,*, msg):

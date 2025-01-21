@@ -5,3 +5,4 @@ spotipy;
 googletrans;
 PyNaCL;
 discord.py[voice];
+pillow;
