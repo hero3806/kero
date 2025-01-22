@@ -1,0 +1,22 @@
+import json
+import os
+
+class JSON():
+    
+    def load_json(self, file):
+        os.makedirs(os.path.dirname(file), exist_ok=True)
+        
+        try:
+            if os.path.exists(file):
+                with open(file, 'r', encoding='utf8') as f:
+                    counts = json.load(f)
+            else:
+                counts = {}
+        except json.JSONDecodeError:
+            counts = {}
+            
+        return counts
+    
+    def dump_json(file, dict):
+        with open(file, "w", encoding="utf8") as f:
+            json.dump(dict, f, sort_keys=True, indent=4, ensure_ascii=False)
