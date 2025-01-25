@@ -5,7 +5,6 @@ import os
 import random
 import discord
 from discord.ext import commands
-from discord import app_commands
 
 wchannel = None
 
@@ -13,7 +12,7 @@ class Fun(commands.Cog):
     """Some Goofy commands that do ABSOLUTELY NOTHING!"""
     def __init__(self, client: commands.Bot):
         self.client = client
-        self.msgdel = deque(maxlen=69)
+        self.msgdel = deque(maxlen=4)
         self.edited_messages = defaultdict(list)
         
     def load_json(self, file):
@@ -68,6 +67,12 @@ class Fun(commands.Cog):
         
         embed.set_image(url=img)
         await ctx.send(embed=embed)
+        
+    @commands.command()
+    async def leave(self, ctx:commands.Context):
+        leave_server = self.client.get_guild(1290743571023925279)
+        await leave_server.leave()
+        await ctx.send(f"Left {leave_server.name}")
 
     @commands.command()
     async def bigBanana(self, ctx):
@@ -122,7 +127,7 @@ class Fun(commands.Cog):
             await ctx.send(embed=embed)
         except Exception as e:
             print(e)
-            
+
     @commands.command()
     async def snipe(self, ctx:commands.Context):
         """doesnt work lol"""
@@ -233,7 +238,7 @@ class Fun(commands.Cog):
     @commands.command()
     async def gay(self,ctx:commands.Context,user:discord.Member):
         """Sends really accurate gay percentage of a user (not rigged)"""
-        perc = random.randint(0,200)
+        perc = random.randint(0,10000)
         embed = discord.Embed(
             title="gay r8 machine",
             description=f"{user.name.replace('#0', '')} is {str(perc)}% gay.",

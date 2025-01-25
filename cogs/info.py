@@ -1,7 +1,7 @@
 from discord.ext import commands
 
 class Info(commands.Cog):
-    def __init__(self, client):
+    def __init__(self, client: commands.Bot):
         self.client = client
 
     @commands.command()
@@ -15,19 +15,17 @@ class Info(commands.Cog):
         """download skibidi clicker"""
         await ctx.message.delete()
         await ctx.send("<https://github.com/hero3806/skibidi-clicker>")
-        
+    
+    @commands.is_owner()
     @commands.command()
-    async def shutdown(self,ctx):
-        """Deprecated."""
-        if ctx.message.author.id == 725371378517147668: #replace OWNERID with your user id
-            print("shutdown")
+    async def shutdown(self,ctx:commands.Context):
+        """Shutsdown the bot"""
         try:
-            await self.bot.logout()
+            await self.client.close()
+            print("Shut down the bot.")
         except:
             print("EnvironmentError")
-            self.bot.clear()
-        else:
-            await ctx.send("You do not own this bot!")
+            self.client.clear()
         
 async def setup(bot):
     await bot.add_cog(Info(bot))

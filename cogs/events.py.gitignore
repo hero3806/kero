@@ -1,0 +1,148 @@
+import asyncio
+import random
+import discord
+from discord.ext import commands, tasks
+from custom_extensions.jsonloaders import JSON
+
+class Events(commands.Cog):
+    def __init__(self, client:commands.Bot):
+        self.client = client
+        self.questions = [ # Questions
+                ("What is Ant's real name? (Only the first name)", "anas"),
+                ("What is anon's fuck toy name?", "caoimhe"),
+                ("Who is the most blocked person in the server?", "ant"),
+                ("What does watcher hate the most?", "bot and ant"),
+                ("Who's the best bot?", "kero"),
+                ("During DRORB (Democratic Republic Of Rishy's Basement), who was the first president of the server?", "old substance"),
+                ("Who was the first furry to leave the basement?", "hickcy"),
+                ("According to the press of Rishy's Basement, who was the most controversial person with power in Rishy's Basement?", "anon"),
+                ("When was Kingdom of Rishy's Basement created? (Month only)", "october"),
+                ("How long did Foxgames and Foxy's relationship last? ('x' months)", "4 months")
+            ]
+        self.last_question = None
+        self.hourly_event.start()
+        
+    @commands.command()
+    async def set_event_channel(self, ctx:commands.Context):
+        guild = ctx.guild
+        guild_id = str(guild.id)
+        
+        channel_id = str(ctx.channel.id)
+        
+        file=f"serverSetting/{guild_id}({guild.name})/event.json"
+        
+        channel = {"channel": str(channel_id)}
+        
+        JSON.dump_json(file, channel)
+        
+        await ctx.send(":white_check_mark: Successfully set event channel!")
+        
+    
+    @tasks.loop(hours=1)
+    async def hourly_event(self):
+        try:
+            
+            question, answer = random.choice(self.questions)
+            
+            while question == self.last_question:
+                question, answer = random.choice(self.questions)
+                
+            embed = discord.Embed(
+                title="❓ Trivia Time!",
+                description="**YOU HAVE __20 SECONDS__TO GUESS THE ANSWER!**",
+                color=discord.Color.green()
+            )
+            
+            embed.set_footer(text=f"Simply type out the answer in chat and the bot will detect it! Answer is NOT case sensitive! \n **Questions: {len(self.questions)}")
+            
+            embed.add_field(name="Question:", value=f"> {question}")
+            
+            for guild in self.client.guilds:
+                guild_id = str(guild.id)
+                file = f"serverSetting/{guild_id}({guild.name})/event.json"
+                
+                channel_data = JSON.load_json(file)
+                if 'channel' in channel_data:
+                    channel_id = int(channel_data['channel'])
+                    self.question_channel = self.client.get_channel(channel_id)
+                    
+                    if self.question_channel:
+                        #await self.question_channel.send(content="<@&1291141108407210066>",embed=embed)
+                        await self.question_channel.send(embed=embed)
+                        self.answer = answer
+                        self.last_question = question
+                        print(f"DEBUG: Answer set to: {self.answer}")
+                        await self.answerfind()
+        except Exception as e:
+            print(f"ERROR FOUND!: {e}")
+                    
+                    
+    async def answerfind(self):
+        if not self.question_channel or not self.answer:
+            print("DEBUG: `self.question_channel` or `self.answer` is not set correctly.")
+            return
+        
+        def check(message: discord.Message):
+            return message.channel == self.question_channel and message.author != self.client.user and message.content.strip().lower() == self.answer.lower()
+        
+        try:
+            message = await self.client.wait_for('message', timeout=20.0, check=check)
+            await self.question_channel.send(f"{message.author.mention} has got the CORRECT ANSWER!")
+        except asyncio.TimeoutError:
+            await self.question_channel.send(f"**TIMES UP!** \n Answer: {self.answer}")
+            
+        finally:
+            self.answer = None
+            self.question_channel = None
+                    
+    @hourly_event.before_loop
+    async def before_hourly_message(self):
+        """Ensure the bot is ready before starting the task"""
+        await self.client.wait_until_ready()
+        
+    @commands.command()
+    async def trivia(self, ctx:commands.Context):
+        
+        guild = ctx.guild
+        guild_id = str(guild.id)
+        question, answer = random.choice(self.questions)
+        
+        embed = discord.Embed(
+                title="❓ Trivia Time!",
+                description="**YOU HAVE __10 SECONDS__TO GUESS THE ANSWER!**",
+                color=discord.Color.green()
+            )
+            
+        embed.set_footer(text=f"Simply type out the answer in chat and the bot will detect it! Answer is NOT case sensitive! \n **Questions: {len(self.questions)}")
+        
+        embed.add_field(name="Question:", value=f"> {question}")
+        
+        file=f"serverSetting/{guild_id}({guild.name})/event.json"
+        
+        channel = JSON.load_json(file)
+        
+        self.question_channel = self.client.get_channel(int(channel['channel']))
+        self.answer = answer
+        
+        await ctx.send(embed=embed)
+        
+        def check(message: discord.Message):
+            return message.channel == self.question_channel and message.author != self.client.user and message.content.strip().lower() == self.answer.lower()
+        
+        try:
+            message = await self.client.wait_for('message', timeout=10.0, check=check)
+            await self.question_channel.send(f"{message.author.mention} has got the CORRECT ANSWER!")
+                
+        except asyncio.TimeoutError:
+            await self.question_channel.send(f"**TIMES UP!** \n Answer: {self.answer}")
+            
+        finally:
+            self.answer = None
+            self.question_channel = None
+        
+        
+        
+        
+        
+async def setup(bot:commands.Bot):
+    await bot.add_cog(Events(bot))

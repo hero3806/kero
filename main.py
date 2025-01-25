@@ -1,23 +1,45 @@
 import asyncio
+import fcntl
 import logging
 import random
 import traceback
-from dotenv import load_dotenv
+from dotenv import load_dotenv # Error
 import os
 import asyncio
 import discord
 from discord.ext import commands
 from googletrans import Translator
 
-load_dotenv('.env')                                     #############################################
-token = os.environ.get('TOKEN1')                        #                                           #
-                                                        #            TOKEN INITIALIZATION           #
-intents = discord.Intents.all()                         #############################################
+load_dotenv('.env')             
+token = os.environ.get('TOKEN1')
+                                
+intents = discord.Intents.all() 
 
 
 client=commands.Bot(command_prefix='$', intents=intents)
 client.description="An all-in-one bot with features such as Music, Karma, Grabbers[Profile Pics, etc.] and moderation!"
 client.help_command=None
+
+LOCK_FILE = "bot.lock"
+lock_file = None
+
+def acquire_lock():
+    global lock_file
+    try:
+        lock_file = open(LOCK_FILE, "w")
+        fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("The bot is already running.")
+        exit(1)
+
+def release_lock():
+    global lock_file
+    if lock_file:
+        fcntl.flock(lock_file, fcntl.LOCK_UN)
+        lock_file.close()
+        os.remove(LOCK_FILE)
+        
+acquire_lock()
 
 @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 @discord.app_commands.user_install()
@@ -67,9 +89,9 @@ async def translate(interaction:discord.Interaction, text:str):
 @discord.app_commands.user_install()
 @client.tree.command(
     name="simp",
-    description="rate their simp meter (accurte)"
+    description="rate their simp meter (accurate)"
 )
-async def simp(interaction: discord.Interaction,user:discord.Member):
+async def simping(interaction: discord.Interaction,user:discord.User):
     """Sends really accurate simp percentage of a user (not rigged)"""
     perc = random.randint(0,5000)
     embed = discord.Embed(
@@ -86,7 +108,7 @@ async def simp(interaction: discord.Interaction,user:discord.Member):
     name="bna",
     description="ban them (ITS FAKE)"
 )
-async def bna(interaction: discord.Interaction,user:discord.Member, reason:str = "No reason provided"):
+async def bna(interaction: discord.Interaction,user:discord.User, reason:str = "No reason provided"):
     """bans them for real fr fr"""
     try:
         embed=discord.Embed(
@@ -97,7 +119,8 @@ async def bna(interaction: discord.Interaction,user:discord.Member, reason:str =
         await interaction.response.send_message(embed=embed)
     except Exception as e:
         print(f"ERROR FOUND I COMMAND \'bna\': {e}")
-            
+    
+
 @client.event
 async def on_ready():
     print(f"Logged in as: {client.user}")
@@ -139,7 +162,7 @@ async def ping(ctx:commands.Context):
         await ctx.send(f"Pong! {round(client.latency, 2)}ms") 
     except Exception as e:
         print(e)
-    
+        
 async def load():   
     for filename in os.listdir("./cogs"):
         if filename.endswith(".py"):
@@ -151,4 +174,7 @@ async def main():
         await load()
         await client.start(token)
         
-asyncio.run(main())
+try:
+    asyncio.run(main())
+finally:
+    release_lock()

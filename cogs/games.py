@@ -1,4 +1,3 @@
-import asyncio
 from io import BytesIO
 import json
 import os
@@ -316,7 +315,7 @@ class Games(commands.Cog):
             user_id = str(ctx.author.id)
             
             if user_id not in self.clicks_cache:
-                self.clicks_cache[user_id]["clicks"]=0
+                self.clicks_cache[user_id]={"clicks": 0, "x2clicks": False, "grimaceshake": False}
             
             author_id = ctx.author.id
             

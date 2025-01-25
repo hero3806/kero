@@ -8,7 +8,7 @@ import discord
 from discord.ext import commands
 
 server1notreal = 1307621290407886943 # BOT TEST
-server2notreal = 1307732370333372436 # RISHYS BASEMENT
+server2notreal = 1332215580580778047 # RISHYS BASEMENT
 media = 1290777908482412554
 
 servers = {}

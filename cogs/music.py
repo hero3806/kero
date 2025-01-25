@@ -26,6 +26,7 @@ class PaginationView(View):
         self.currentSong = current_song
         self.pg = 1
         self.maximum = maximum
+        
     async def send(self, ctx):
         self.message = await ctx.send(view=self)
         self.currentSong = self.currentSong  # Fix this line
@@ -145,7 +146,7 @@ class Music(commands.Cog):
                 if vc_client.is_connected():
                     print(f"Playing song from URL: {URL}")
                     vc_client.play(
-                        FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
+                        FFmpegPCMAudio(URL, executable="ffmpeg", **FFMPEG_OPTIONS),
                         after=lambda e: asyncio.run_coroutine_threadsafe(
                             self.after_song(ctx, vc_client, FFMPEG_OPTIONS), self.client.loop
                         )
@@ -265,7 +266,7 @@ class Music(commands.Cog):
             URL = info['url']
             try:
                 vc_client.play(
-                    FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
+                    FFmpegPCMAudio(URL, executable="ffmpeg", **FFMPEG_OPTIONS),
                     after=lambda e: asyncio.run_coroutine_threadsafe(
                         self.after_song(ctx, vc_client, FFMPEG_OPTIONS), self.client.loop
                     ).result()
@@ -311,7 +312,7 @@ class Music(commands.Cog):
             
     @commands.command()
     async def check_ffmpeg(self, ctx:commands.Context):
-        path="audio-orchestrator-ffmpeg/bin/ffmpeg"
+        path="ffmpeg"
         if os.path.exists(path):
             print("FFmpeg is found!")
         else:
@@ -400,7 +401,7 @@ class Music(commands.Cog):
                             print(URL)
                             self.currentSong = info
                             vc_client.play(
-                                FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
+                                FFmpegPCMAudio(URL, executable="ffmpeg", **FFMPEG_OPTIONS),
                                 after=lambda e: self.client.loop.create_task(self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
                             ))
                             embed = discord.Embed(
@@ -456,7 +457,7 @@ class Music(commands.Cog):
                     URL = info['url']
                     self.currentSong = info
                     vc_client.play(
-                        FFmpegPCMAudio(URL, executable="audio-orchestrator-ffmpeg/bin/ffmpeg", **FFMPEG_OPTIONS),
+                        FFmpegPCMAudio(URL, executable="ffmpeg", **FFMPEG_OPTIONS),
                         after=lambda e: self.client.loop.create_task(self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
                     ))
                     vc_client.is_playing()

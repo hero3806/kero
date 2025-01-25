@@ -3,7 +3,7 @@ import os
 
 class JSON():
     
-    def load_json(self, file):
+    def load_json(file):
         os.makedirs(os.path.dirname(file), exist_ok=True)
         
         try:

@@ -1,9 +1,6 @@
 import discord
 from discord.ext import commands
 
-import discord.ext
-import discord.ext.commands
-
 class Help(commands.HelpCommand):
     try:
         color = 0x0dd2ff
