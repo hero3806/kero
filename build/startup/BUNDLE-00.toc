@@ -1,3 +1,0 @@
-([('HeroLauncher',
-   '/Users/shivanshverma/bot/dist/HeroLauncher',
-   'EXECUTABLE')],)

@@ -6,4 +6,4 @@ class Resource():
         return f"resources/images/{IMG}.png"
 
     def get_font(font:str):
-        return f"resources/fonts/{font}.TTF"
+        return f"resources/fonts/{font}.ttf"

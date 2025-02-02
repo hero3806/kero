@@ -253,7 +253,7 @@ class Games(commands.Cog):
             overlay_image = overlay_image.resize((100,100))
             overlay_position = (img.width - overlay_image.width - 20, img.height - overlay_image.height - 20)
             
-            img.paste(overlay_image, overlay_position, overlay_image if overlay_image.mode == 'RGBA' else None) 
+            img.paste(overlay_image, overlay_position, overlay_image if overlay_image.mode == 'RGBA' else None)
             
             # User Name
             name=user.name

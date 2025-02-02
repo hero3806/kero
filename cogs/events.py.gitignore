@@ -16,8 +16,7 @@ class Events(commands.Cog):
                 ("During DRORB (Democratic Republic Of Rishy's Basement), who was the first president of the server?", "old substance"),
                 ("Who was the first furry to leave the basement?", "hickcy"),
                 ("According to the press of Rishy's Basement, who was the most controversial person with power in Rishy's Basement?", "anon"),
-                ("When was Kingdom of Rishy's Basement created? (Month only)", "october"),
-                ("How long did Foxgames and Foxy's relationship last? ('x' months)", "4 months")
+                ("When was Kingdom of Rishy's Basement created? (Month only)", "october "),
             ]
         self.last_question = None
         self.hourly_event.start()
