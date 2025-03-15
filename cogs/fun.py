@@ -52,6 +52,7 @@ class Fun(commands.Cog):
         await ctx.send(ctx.author.display_name)
         
 
+    @commands.is_owner()
     @commands.command()
     async def about(self,ctx:commands.Context):
         await ctx.send("my mother is kloudy and my father is hero (my name is \"Kero\" for a reason ffs)")
@@ -202,6 +203,7 @@ class Fun(commands.Cog):
         else:
             await ctx.end("NO MESSAGES")
     
+    @commands.is_owner()
     @commands.command()
     async def say(self, ctx:commands.Context,*, msg):
         """(personal favourite) make the bot say something"""
@@ -269,6 +271,18 @@ class Fun(commands.Cog):
         )
         
         await ctx.send(embed=embed)
+    
+    @commands.command()
+    async def rape(self, ctx:commands.Context, user:discord.User):
+        """i misspelt \"rap\" i swear please dont arrest me-"""
+        embed = discord.Embed(
+            color=discord.Colour.from_rgb(54, 57, 63)
+        )
+        
+        gif = random.choice(["https://media1.tenor.com/m/JH5ELZvMg6gAAAAd/sex-erotic.gif", "https://media1.tenor.com/m/Zu93Ln0TiZMAAAAd/dudu-massage-bubu-ass-oh-yeah-baby.gif"])
+        embed.set_image(url=gif)
+        
+        await ctx.send(f"*** :eggplant: OH NO! __{user.display_name}__ has been RAPED!***", embed=embed)
         
     @commands.command()
     async def knife(self,ctx:commands.Context,user:discord.Member):

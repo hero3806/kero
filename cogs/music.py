@@ -7,12 +7,13 @@ import discord.opus
 import discord
 import traceback
 import spotipy
+import gdown
 from yt_dlp import YoutubeDL
 from discord.ext import commands
 from discord import FFmpegPCMAudio
 from discord.utils import get
-from discord.ui import View
 from spotipy.oauth2 import SpotifyClientCredentials
+from discord.ui import View
 
 
 currentSong = None
@@ -285,6 +286,27 @@ class Music(commands.Cog):
                 await self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
         else:
             print("Queue is empty...")
+            
+    @commands.command()
+    async def yt_download(self, ctx:commands.Context, url):
+        msg = await ctx.send("**downloading ur ass video 🗣️...**")
+        
+        download_dir = "downloads"
+        os.makedirs(download_dir,exist_ok=True)
+        
+        YDL_OPTIONS = {
+            'format': 'bestvideo+bestaudio/best',
+            'merge_output_format': 'mp4',
+            'outtmpl': f'{download_dir}/%(title)s.%(ext)s'
+        }
+        
+        with YoutubeDL(YDL_OPTIONS) as ydl:
+            info = ydl.extract_info(url, download=True)
+            filename = ydl.prepare_filename(info)
+            
+        msg.edit("**ur ass video is uploading to gdrive...**")
+        
+
         
     @commands.command()
     async def join(self, ctx:discord.Message):
@@ -620,7 +642,6 @@ class Music(commands.Cog):
         vc_client = get(self.client.voice_clients, guild=ctx.guild)
         vc_client.stop()
         await vc_client.disconnect()
-            
-            
+        
 async def setup(bot):
     await bot.add_cog(Music(bot))

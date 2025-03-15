@@ -5,6 +5,7 @@ import traceback
 import discord
 from discord.ext import commands
 import json
+from custom_extensions.jsonloaders import JSON
 
 class Moderation(commands.Cog):
     """Moderation that is half-assed."""
@@ -119,23 +120,89 @@ class Moderation(commands.Cog):
         await ctx.send(embed=embed)
         await ctx.message.delete()
         
+    
+        
+    @commands.command()
+    async def add_rule(self, ctx:commands.Context,*, rule:str):
+        """Adds a rule"""
+        try:
+            if ctx.author.id in [725371378517147668, 974348956010151976, 1049824457058955317, 706824237947682917, 1072157363345297448, 1271890618250956831]:
+                path = "serverSetting/1290743571023925279(Kingdom of Rishy's Basement)/rules.json"
+                guild_id = str(ctx.guild.id)
+                rules_data = JSON.load_json(path)
+            
+                guild_rules = rules_data.get(guild_id, {})
+                
+                existing_numbers = [int(k) for k in guild_rules.keys()] if guild_rules else [0]
+                new_rule_number = max(existing_numbers) +1
+                
+                guild_rules[str(new_rule_number)] = rule
+                rules_data[guild_id] = guild_rules
+                
+                JSON.dump_json(path, rules_data)
+                
+                await ctx.send(embed=discord.Embed(
+                    title=":white_check_mark: Successfully amended new rule!",
+                    description=f"Rule #{new_rule_number}: {rule}",
+                    color=discord.Color.green()
+                ))
+            else:
+                await ctx.send("You are not permitted to enter new rules.")
+        except:
+            await ctx.send("An error occured! Please try again later.")
+            logging.error(traceback.format_exc())
+            
+    @commands.command()
+    async def remove_rule(self, ctx:commands.Context,*, number: str):
+        """Removes a rule"""
+        try:
+            if ctx.author.id in [725371378517147668, 974348956010151976, 1049824457058955317, 706824237947682917, 1072157363345297448, 1271890618250956831]:
+                path = "serverSetting/1290743571023925279(Kingdom of Rishy's Basement)/rules.json"
+                guild_id = str(ctx.guild.id)
+                
+                rules_data = JSON.load_json(path)         
+                guild_rules = rules_data.get(guild_id, {})
+                
+                if number in guild_rules:
+                    del guild_rules[number]
+                    rules_data[guild_id] = guild_rules
+                    JSON.dump_json(path, rules_data)
+                
+                    await ctx.send(embed=discord.Embed(
+                        title=":white_check_mark: Successfully removed the rule!",
+                        color=discord.Color.green()
+                    ))
+                else:
+                    await ctx.send(embed=discord.Embed(
+                        title=":x: That rule number does not exist.",
+                        color=discord.Color.red()
+                    ))
+            else:
+                await ctx.send("You are not permitted to delete rules.")
+        except:
+            await ctx.send("An error occured! Please try again later.")
+            logging.error(traceback.format_exc())
+            
     @commands.command()
     async def rules(self,ctx:commands.Context):
         """Rule template of the basement"""
         try:
             if ctx.author.id == 1278099905746964550 or ctx.author.id == 725371378517147668:
+                path = "serverSetting/1290743571023925279(Kingdom of Rishy's Basement)/rules.json"
+                guild_id = str(ctx.guild.id)
+                
+                rules_data = JSON.load_json(file=path)
+                
+                rules = rules_data.get(guild_id, {})
+                    
                 embed=discord.Embed(
                     title="Server Rules",
                     color=discord.Color.from_rgb(38, 40, 43)
                 )
-                embed.add_field(name="Rule #1", value="Follow [Discord TOS](https://discord.com/terms)", inline=False)
-                embed.add_field(name="Rule #2", value="Don't keep coming back and rejoining the server (you're just plain annoying), **You can join back after 2 days**", inline=False)
-                embed.add_field(name="Rule #3", value="Have fun", inline=False)
-                embed.add_field(name="Rule #4", value="No porn or \"yiff\"", inline=False)
-                embed.add_field(name="Rule #5", value="No arguments whatsoever or cause arguments, **EVERYONE INVOLVED WILL BE WARNED**", inline=False)
-                embed.add_field(name="Rule #6", value="ABSOLUTELY NO SLURS", inline=False)
-                embed.add_field(name="Rule #7", value="No begging for mod, Mod applications will be made available soon.", inline=False)
                 
+                for rule_num, rule_txt in sorted(rules.items(), key=lambda x: int(x[0])):
+                    embed.add_field(name=f"Rule #{rule_num}", value=rule_txt, inline=False)
+                    
                 embedKarma = discord.Embed(
                     title="Karma System",
                     description="The Karma system is a way to go up to leaderboards! If someone reacts to \":skull:\" or \":white_check_mark:\", you gain 1 karma point! However, if someone reacts to \":x:\", you LOSE a karma point.",
@@ -150,7 +217,9 @@ class Moderation(commands.Cog):
                     color=discord.Color.from_rgb(38, 40, 43)
                 )
                 
-                embed1.add_field(name="- Anyone with over 3 Warns willl be *MUTED FOR AN HOUR**",value="",inline=False)
+                embed1.add_field(name="- Anyone with over 3 Warns will be *MUTED FOR AN HOUR**",value="",inline=False)
+                embed1.add_field(name="- Anyone with over 3 Mutes will be *KICKED FOR A DAY**",value="",inline=False)
+                embed1.add_field(name="- Anyone with over 3 Kicks will be *BANNED PERMANENTLY**",value="",inline=False)
                 
                 embedCred=discord.Embed(
                     title="SPONSORED BY HERO",
@@ -163,6 +232,54 @@ class Moderation(commands.Cog):
                 
         except Exception as e:
             logging.error(traceback.format_exc())
+    
+    @commands.command()
+    async def rbsay(self, ctx:commands.Context,*,msg:str):
+        channel = self.client.get_channel(1290743571594346509)
+        
+        await channel.send(msg)
+    @commands.command()
+    async def server_rules(self, ctx:commands.Context):
+        rulesEmbed = discord.Embed(
+            title=" GeneralRules",
+            description="Official Rules and Laws for the RB Minecraft server, **The Members always come first, so don't be afraid to give constructive criticism to Hero, Foxy, awstaples or Watcher.**",
+            color=discord.Color.from_rgb(38, 40, 43)
+        )
+        
+        rules= [
+            "No Stealing anything from any other player. [**32 Diamond Fine to the victim**]" ,
+            "No Griefing without prior permission. [**1 Day Ban**]",
+            "Don't go around killing people repeatedly without their consent. [**64 Diamond Fine to the victim (__If multiple times, 1 Day Ban__)**]",
+            "Don't destroy other players' builds or items without prior permission. If you, or a nearby creeper, destroys something that isn't yours then you have to fix it to the best of your ability or you will be punished with the crime if owner wants to press charges [**1 Day Ban**]",
+            "In case of public farms look for signs or book by the owner that says you are allowed to use the farm, if any questions, consult the staff",
+            "No Squatting. You are not allowed to move into someone else's base or builds without their permission. [**Seizure of items in the base**]",
+            "No killing player's pets (Tamed or not). [**32 Diamond Fine to the victim**]",
+            "Please do not set-up these traps or pranks that may or may not involve death. Do not place these in crowded areas. [**64 Diamond Fine to the victim (__If multiple times, 1 week Ban__)**]",
+            "Do not build farms, factories or shops in the housing district (spawn) or an authorized building that is not yours, you are free to build anything in your own land and plot [**Removal of plot and 5 Diamond Fine**]",
+            "Prank wars and Friendly grief battles are allowed ONLY if both parties are willingly agreeing to it"
+        ]
+
+        propertyRulesEmbed = discord.Embed(
+            title="Property Rules",
+            description="These rules are to protect both public properties (such as Iron Farms, Public farms, etc.) and private properties (such as bases, private farms, etc.)",
+            color=discord.Color.from_rgb(38, 40, 43)
+        )
+        
+        propertyRules = [
+            "All bases or plots need to be registered in <#1339259907802660915>, if not done so, your area will not be recognised as a base and any griefs (such as placing blocks, non-authorized entry, etc.) that have been caused on unclaimed land will NOT be taken action on.",
+            "Places that are recognised as public property (such as Iron Farms, Mob farms, etc.) are allowed in but no griefs that cause damage to the property is not allowed [**10 Diamond Fine to the property owner**]",
+            "Absolutely no griefs are allowed in other's bases unless the owner gives permission to cause grief or changes [**32 Diamond Fine**]",
+            "You are required to follow the rules that have been given by the property owner (ex: no going to \"x\" place without permission, etc), Any rules made by property owners need to have a definitive fine placed in and a sign board OR a book with the rules need to be put in outside the property to be recognised as a property rule. [**Owner's Descision**]",
+            "TNT is banned from being placed at Spawn Mountain. However, if the TNT is being used for a farm (such as tree farm) or netherite mining and is not destroying any other property outside that is claimed or unclaimed, then it is allowed [**1 Day ban**]"
+        ]
+
+        for i, v in enumerate(rules, start=1): rulesEmbed.add_field(name=f"Rule #{i}", value=v, inline=False)
+        for i, v in enumerate(propertyRules, start=1): propertyRulesEmbed.add_field(name=f"Rule #{i}", value=v, inline=False)
+        
+        await ctx.send(embed=rulesEmbed)
+        await ctx.send(embed=propertyRulesEmbed)
+            
+        
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
         

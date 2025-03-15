@@ -1,180 +1,76 @@
-import asyncio
 import fcntl
-import logging
-import random
-import traceback
-from dotenv import load_dotenv # Error
 import os
-import asyncio
-import discord
-from discord.ext import commands
-from googletrans import Translator
+import signal
+import subprocess
+import sys
+import threading
+from tkinter import *
+from tkinter import messagebox
 
-load_dotenv('.env')             
-token = os.environ.get('TOKEN1')
-                                
-intents = discord.Intents.all() 
+def resource_path(relative_path):
+    if hasattr(sys, '_MEIPASS'):
+        return os.path.join(sys._MEIPASS, relative_path)
+    return os.path.abspath(relative_path)
 
+LOCK_FILE = resource_path("bot.lock")
 
-client=commands.Bot(command_prefix='$', intents=intents)
-client.description="An all-in-one bot with features such as Music, Karma, Grabbers[Profile Pics, etc.] and moderation!"
-client.help_command=None
-
-LOCK_FILE = "bot.lock"
-lock_file = None
-
-def acquire_lock():
-    global lock_file
+def is_bot_running():
+    """
+    Checks if the bot is already running by attempting to acquire a lock.
+    """
     try:
-        lock_file = open(LOCK_FILE, "w")
-        fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with open(LOCK_FILE, "w") as lock_file:
+            fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return False
     except BlockingIOError:
-        print("The bot is already running.")
-        exit(1)
-
-def release_lock():
-    global lock_file
-    if lock_file:
-        fcntl.flock(lock_file, fcntl.LOCK_UN)
-        lock_file.close()
-        os.remove(LOCK_FILE)
-        
-acquire_lock()
-
-@discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
-@discord.app_commands.user_install()
-@client.tree.command(
-    name="say",
-    description="say stuff idfk"
-)
-async def sayChat(interaction:discord.Interaction, msg: str):
-    if not msg:
-        await interaction.response.send_message("on skibidi, it's giving sigma")
-    else:
-        await interaction.response.send_message(msg)
-        
-@discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
-@discord.app_commands.user_install()
-@client.tree.command(
-    name="gay",
-    description="r8 if they're gay or not"
-)
-async def gay(interaction:discord.Interaction, user: discord.User):
-    perc = random.randint(0,500)
-    embed = discord.Embed(
-        title="gay r8 machine",
-        description=f"{user.name.replace('#0', '')} is {str(perc)}% gay.",
-        color=discord.Colour.from_rgb(47, 49, 54)
-    )
-    await interaction.response.send_message(embed=embed)
+        return True
     
-@discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
-@discord.app_commands.user_install()
-@client.tree.command(
-    name="translate",
-    description="Translate Text!"
-)
-async def translate(interaction:discord.Interaction, text:str):
+def StopKero():
     try:
-        translator = Translator()
-        result = translator.translate(text)
-        await interaction.response.send_message(embed=discord.Embed(
-            title="Translater: ",
-            description=f"Original Text: {text} \n\n **Translated Text: ** {result.text}"
-        ))
+        with open("bot.pid", "r") as f:
+            pid = int(f.read().strip())
+
+        os.kill(pid, signal.SIGTERM)
+        os.remove("bot.pid")  # Remove PID file after stopping
+
+        messagebox.showinfo("Success", "Kero has been stopped successfully!")
+    except FileNotFoundError:
+        messagebox.showerror("Error", "Kero is not running or bot.pid is missing!")
+    except ProcessLookupError:
+        messagebox.showerror("Error", "Process not found. Removing stale PID file.")
+        os.remove("bot.pid")  # Clean up if process doesn't exist
+    except Exception as e:
+        messagebox.showerror("Error", f"Could not stop Kero: {e}")
+    
+def LaunchKero():
+    if is_bot_running():
+        messagebox.showerror("Error", "Kero bot is already launched!")
+        return
+    try:
+        main_path = resource_path("startup.py")
+        process = subprocess.Popen(["python3", main_path])
+        
+        with open("bot.pid", "w") as f:
+            f.write(str(process.pid))
+        messagebox.showinfo("Successfully Launched", "Kero has successfully launched!")
     except Exception as e:
         print(f"ERROR FOUND!: {e}")
         
-@discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
-@discord.app_commands.user_install()
-@client.tree.command(
-    name="simp",
-    description="rate their simp meter (accurate)"
-)
-async def simping(interaction: discord.Interaction,user:discord.User):
-    """Sends really accurate simp percentage of a user (not rigged)"""
-    perc = random.randint(0,5000)
-    embed = discord.Embed(
-        title="simp r8 machine",
-        description=f"{user.name.replace('#0', '')} is {str(perc)}% a simp.",
-        color=discord.Colour.from_rgb(47, 49, 54)
-    )
+def onKeroPress():
+    thread = threading.Thread(target=LaunchKero)
+    thread.daemon = True
+    thread.start()
     
-    await interaction.response.send_message(embed=embed)
-    
-@discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
-@discord.app_commands.user_install()
-@client.tree.command(
-    name="bna",
-    description="ban them (ITS FAKE)"
-)
-async def bna(interaction: discord.Interaction,user:discord.User, reason:str = "No reason provided"):
-    """bans them for real fr fr"""
-    try:
-        embed=discord.Embed(
-                title=f":white_check_mark: Succesfully Banned {user.name.replace('#0', '')}",
-                description=f"`Duration:` Permanent\n `Reason:` {str(reason)}",
-                color=discord.Colour.green()
-        )
-        await interaction.response.send_message(embed=embed)
-    except Exception as e:
-        print(f"ERROR FOUND I COMMAND \'bna\': {e}")
-    
+win = Tk()
+win.title("Hero Launcher")
 
-@client.event
-async def on_ready():
-    print(f"Logged in as: {client.user}")
-        
-@client.command()
-async def sync(ctx:commands.Context):
-    await client.tree.sync()
-    try:
-        synced_commands = await client.tree.sync()
-        print(f"Synced {len(synced_commands)} commands.")
-    except Exception as e:
-        logging.error(f"ERROR FOUND!: {traceback.format_exc()}")
-        
-@client.command()
-@commands.is_owner()
-async def update(ctx:commands.Context):
-    """ur not gonna need to use this :/"""
-    
-    try:
-        for filename in os.listdir("./cogs"):
-            if filename.endswith(".py"):
-                await client.reload_extension(f"cogs.{filename[:-3]}")
-        await ctx.send(embed=discord.Embed(
-            title=":white_check_mark: Succesfully updated the bot!",
-            description="Updates applied from all the cogs.",
-            color=discord.Color.red()
-        ))
-    except:
-        logging.error(f"ERROR FOUND!: {traceback.format_exc()}")
-        await ctx.send(embed=discord.Embed(
-            title=":x: Fatal Error!",
-            description="Could not reload cogs, Check your terminal for more information.",
-            color=discord.Color.red()
-        ))
+text = Label(win,text="Welcome to Hero Launcher!")
 
-@client.command()
-async def ping(ctx:commands.Context):
-    try:
-        await ctx.send(f"Pong! {round(client.latency, 2)}ms") 
-    except Exception as e:
-        print(e)
-        
-async def load():   
-    for filename in os.listdir("./cogs"):
-        if filename.endswith(".py"):
-            await client.load_extension(f"cogs.{filename[:-3]}")
-    
+kero = Button(win, text="Launch Kero", height=5, width=20, command=onKeroPress)
+stop = Button(win, text="Stop Kero", height=5, width=20, command=StopKero)
 
-async def main():
-    async with client:
-        await load()
-        await client.start(token)
-        
-try:
-    asyncio.run(main())
-finally:
-    release_lock()
+text.pack()
+kero.pack()
+stop.pack()
+
+win.mainloop()

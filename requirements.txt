@@ -6,3 +6,6 @@ googletrans
 PyNaCL
 discord.py[voice]
 pillow
+mcrcon
+requests
+aiohttp
