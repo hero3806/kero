@@ -4,12 +4,22 @@ import os
 import sys
 
 a = Analysis(
-    ['startup.py'],
+    ['main.py'],
     pathex=['/Users/shivanshverma/bot/.venv'],
     binaries=[('/opt/homebrew/bin/ffmpeg', 'ffmpeg')],
-    datas=[("cogs", "./cogs"), ("main.py", "./"), ('.env', './'), ("serverSetting", "./")],
+    datas=[("cogs", "./cogs"),
+        ("main.py", "./"),
+        ('.env', './'),
+        ("serverSetting", "./"),
+        ('startup.py', './'),
+        ("/Users/shivanshverma/bot/.venv/lib/python3.12/site-packages/dotenv", "dotenv"),
+        ("/Users/shivanshverma/bot/.venv/lib/python3.12/site-packages/PyNaCl-1.5.0.dist-info", "PyNaCl"),
+        ("/Users/shivanshverma/bot/.venv/lib/python3.12/site-packages/PIL", "PIL"),
+        ("/Users/shivanshverma/bot/.venv/lib/python3.12/site-packages/discord", "discord"),
+    ],
     hiddenimports = [
         'dotenv',
+        'python-dotenv',
         'discord.py',
         'yt_dlp',
         'spotipy',
