@@ -6,9 +6,10 @@ import logging
 import os
 import discord
 from discord.ext import commands
+from discord.ext import tasks
 
 server1notreal = 1307621290407886943 # BOT TEST
-server2notreal = 1332215580580778047 # RISHYS BASEMENT
+server2notreal = 1307732370333372436 # RISHYS BASEMENT
 media = 1290777908482412554
 
 servers = {}
@@ -76,15 +77,17 @@ class ServerComms(commands.Cog):
             if "<@&1291141108407210066>" not in message.content:
                 await message.delete()
         
-        '''
-        if any(keyword in message.content.lower() for keyword in [
-            "pedophile", "underage sex", "underage",
-            "rape", "kid", "diddy",
-            "pedo", "drake", "boris",
-            "brios", "borsi", ""]) or int(message.content) < 15:                            # ENABLE THIS WHEN BORIS IS VERY ANNOYING
-            chnl = self.client.get_channel(message.channel.id)
-            await chnl.send("<@1271890618250956831> MENTIONED! CATCH THIS PEDOPHILE")
-        '''
+        try:
+            if any(keyword in message.content.lower() for keyword in [
+                "pedophile", "underage sex", "underage",
+                "rape", "kid", "diddy",
+                "pedo", "drake", "boris",
+                "brios", "borsi", ""]) or int(message.content) < 15:                            # ENABLE THIS WHEN BORIS IS VERY ANNOYING
+                chnl = self.client.get_channel(message.channel.id)
+                await chnl.send("<@1271890618250956831> MENTIONED! CATCH THIS PEDOPHILE")
+        except Exception as e:
+            print(e)
+
         guild_id = str(message.guild.id)
 
         if guild_id in servers and servers[guild_id]["server"]:

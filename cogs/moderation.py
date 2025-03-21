@@ -156,16 +156,22 @@ class Moderation(commands.Cog):
     async def remove_rule(self, ctx:commands.Context,*, number: str):
         """Removes a rule"""
         try:
-            if ctx.author.id in [725371378517147668, 974348956010151976, 1049824457058955317, 706824237947682917, 1072157363345297448, 1271890618250956831]:
+            if ctx.author.get_role(1291345321867083807):
                 path = "serverSetting/1290743571023925279(Kingdom of Rishy's Basement)/rules.json"
                 guild_id = str(ctx.guild.id)
                 
                 rules_data = JSON.load_json(path)         
                 guild_rules = rules_data.get(guild_id, {})
                 
+                rule_keys = sorted(map(int, guild_rules.keys()))
+                
                 if number in guild_rules:
                     del guild_rules[number]
-                    rules_data[guild_id] = guild_rules
+                    
+                    sorted_rules = sorted((int(k), v) for k, v in guild_rules.items())
+                    renumbered_rules = {str(i+1): rule for i, (_, rule) in enumerate(sorted_rules)}
+                    
+                    rules_data[guild_id] = renumbered_rules
                     JSON.dump_json(path, rules_data)
                 
                     await ctx.send(embed=discord.Embed(
@@ -217,18 +223,12 @@ class Moderation(commands.Cog):
                     color=discord.Color.from_rgb(38, 40, 43)
                 )
                 
-                embed1.add_field(name="- Anyone with over 3 Warns will be *MUTED FOR AN HOUR**",value="",inline=False)
-                embed1.add_field(name="- Anyone with over 3 Mutes will be *KICKED FOR A DAY**",value="",inline=False)
-                embed1.add_field(name="- Anyone with over 3 Kicks will be *BANNED PERMANENTLY**",value="",inline=False)
-                
-                embedCred=discord.Embed(
-                    title="SPONSORED BY HERO",
-                    color=discord.Color.from_rgb(38, 40, 43)
-                )
+                embed1.add_field(name="Muting",value="Anyone with over 3 Warns will be **Muted for 10 Minutes**. Any warns that our moderation team forgot (such as 6 warns but no mute) to take action on, that will count to as 1 mute and not count to another mute",inline=False)
+                embed1.add_field(name="Banning",value="Anyone with over **3 mutes or 9 warns will be banned for one singular day**, if you get more than 3 mutes after the ban, it will be **extended to a 1 week mute and so on.**",inline=False)
+                embed1.add_field(name="[ADMIN ONLY] 3 Strike System for Admins",value="Any admin that breaks serious rules (such as nazism, porn, slurs or unfair banning/kicking/muting/warning) will be **taken action on and the server owner (Watcher) and few admins** will decide whether it was a fair strike or not. Anyone that reaches **3 Strikes will be removed from the admin team** and a new admin will be chosen",inline=False)
                 await ctx.send(embed=embed)
                 await ctx.send(embed=embedKarma)
                 await ctx.send(embed=embed1)
-                await ctx.send(embed=embedCred)
                 
         except Exception as e:
             logging.error(traceback.format_exc())
