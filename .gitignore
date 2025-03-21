@@ -1,3 +1,6 @@
 .env
 serverSetting
 discloud
+.venv
+.vscode
+startup.spec
