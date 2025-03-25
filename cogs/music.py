@@ -7,7 +7,6 @@ import discord.opus
 import discord
 import traceback
 import spotipy
-import gdown
 from yt_dlp import YoutubeDL
 from discord.ext import commands
 from discord import FFmpegPCMAudio
@@ -193,25 +192,6 @@ class Music(commands.Cog):
                 await self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
         else:
             print("Queue is empty...")
-            
-    @commands.command()
-    async def yt_download(self, ctx:commands.Context, url):
-        msg = await ctx.send("**downloading ur ass video 🗣️...**")
-        
-        download_dir = "downloads"
-        os.makedirs(download_dir,exist_ok=True)
-        
-        YDL_OPTIONS = {
-            'format': 'bestvideo+bestaudio/best',
-            'merge_output_format': 'mp4',
-            'outtmpl': f'{download_dir}/%(title)s.%(ext)s'
-        }
-        
-        with YoutubeDL(YDL_OPTIONS) as ydl:
-            info = ydl.extract_info(url, download=True)
-            filename = ydl.prepare_filename(info)
-            
-        msg.edit("**ur ass video is uploading to gdrive...**")
         
 
         
@@ -268,7 +248,7 @@ class Music(commands.Cog):
                 
                 if vc_client is None:
                     await ctx.send(embed=discord.Embed(
-                        title=":x: Unable to join voice channel!",
+                        title="<:x1:1352897564625862656> Unable to join voice channel!",
                         description="Please try again or check bot permissions.",
                         color=discord.Color.red()
                     ))
@@ -280,26 +260,11 @@ class Music(commands.Cog):
                     'before_options': '-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5',
                     'options': '-vn',
                 }
-                YDL_OPTIONS1 = {
+                YDL_OPTIONS = {
                     'format': 'bestaudio[filesize<50M]/bestaudio/best',
                     'noplaylist': False,
                     'concurrent-fragments': 16,
                     'extractaudio': True,
-                    'keepvideo': False,
-                    'geo_bypass': True,
-                    'throttled-rate': None,
-                    'socket_timeout': 5,
-                    'source_address': '0.0.0.0',
-                    #'cookiefile': cookie_file
-                }
-
-                YDL_OPTIONS2 = {
-                    'format': 'bestaudio[filesize<50M]/bestaudio/best',
-                    'noplaylist': True,
-                    'concurrent-fragments': 16,
-                    'extractaudio': True,
-                    'audioformat': 'mp3',
-                    'nocheckcertificate': True,
                     'keepvideo': False,
                     'geo_bypass': True,
                     'throttled-rate': None,
@@ -323,7 +288,7 @@ class Music(commands.Cog):
                             ))
                             return
                         search_query = f"{song['name']} {', '.join(song['artist']['name'] for song['artist'] in song['artists'])} Audio"
-                        with YoutubeDL(YDL_OPTIONS1) as ydl:
+                        with YoutubeDL(YDL_OPTIONS) as ydl:
                             info = ydl.extract_info(f"ytsearch:{search_query}", download=False)['entries'][0]
                             URL = info['url']
                         if not vc_client.is_playing():
@@ -357,26 +322,26 @@ class Music(commands.Cog):
                     elif "playlist" in link:
                         playlist_id = link.split("playlist/")[1].split("?")[0]
                         print(f"Extracted playlist_id: {playlist_id}")
-                        asyncio.create_task(self.load_playlist(ctx,spotify,playlist_id,FFMPEG_OPTIONS,YDL_OPTIONS1,vc_client))
+                        asyncio.create_task(self.load_playlist(ctx,spotify,playlist_id,FFMPEG_OPTIONS,YDL_OPTIONS,vc_client))
                         return
                     elif "album" in link:
                         album_id = link.split("album/")[1].split("?")[0]
-                        asyncio.create_task(self.load_album(ctx,spotify,album_id,FFMPEG_OPTIONS,YDL_OPTIONS1,vc_client))
+                        asyncio.create_task(self.load_album(ctx,spotify,album_id,FFMPEG_OPTIONS,YDL_OPTIONS,vc_client))
                                 
                         if not vc_client.is_playing():
                             self.currentSong = self.queues[guild_id]#[0]
                             await self.after_song(ctx, vc_client, FFMPEG_OPTIONS)
                         return
-                with YoutubeDL(YDL_OPTIONS2) as ydl:
+                with YoutubeDL(YDL_OPTIONS) as ydl:
                     if "youtube.com/watch?v=" in link or "youtu.be/" in link or "https://www.youtube.com/shorts" in link:
                         info = ydl.extract_info(link, download=False)
                     else:
-                        search_results = await self.search_yt(link, YDL_OPTIONS2)
+                        search_results = await self.search_yt(link, YDL_OPTIONS)
                         if search_results and len(search_results) > 0:
                             info = search_results[0]
                         else:
                             await ctx.send(embed=discord.Embed(
-                                title=":x: No results found!",
+                                title="<:x1:1352897564625862656> No results found!",
                                 description=f"Could not find any results for '{link}'.",
                                 color=discord.Color.red()
                             ))
@@ -391,7 +356,7 @@ class Music(commands.Cog):
                     ))
                     vc_client.is_playing()
                     embed=discord.Embed(
-                        title=f"<:cdplay:1317455270913507348> **Now Playing:** {info.get('title', None)}",
+                        title=f":cd: **Now Playing:** {info.get('title', None)}",
                         url=str(info.get('webpage_url', None)),
                         description=f"Played by: {ctx.author.name.replace("#0", "")}",
                         color=discord.Color.from_rgb(38, 40, 43)

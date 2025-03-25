@@ -144,15 +144,15 @@ async def update(ctx:commands.Context):
             if filename.endswith(".py"):
                 await client.reload_extension(f"cogs.{filename[:-3]}")
         await ctx.send(embed=discord.Embed(
-            title=":white_check_mark: Succesfully updated the bot!",
-            description="Updates applied from all the cogs.",
-            color=discord.Color.red()
+            title="<:tick:1352674451099095180> Succesfully updated the bot!",
+            description="Updates applied from all the cogs! <:silly:1352921704376045638>",
+            color=discord.Color.green()
         ))
     except:
         logging.error(f"ERROR FOUND!: {traceback.format_exc()}")
         await ctx.send(embed=discord.Embed(
-            title=":x: Fatal Error!",
-            description="Could not reload cogs, Check your terminal for more information.",
+            title="<:x1:1352897564625862656> Fatal Error!",
+            description="<:scream:1352674468878614548> Could not reload cogs, Check your terminal for more information.",
             color=discord.Color.red()
         ))
 

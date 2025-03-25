@@ -1,6 +1,7 @@
 import asyncio
 from builtins import anext
 from collections import defaultdict
+import datetime
 import json
 import logging
 import os
@@ -8,8 +9,8 @@ import discord
 from discord.ext import commands
 from discord.ext import tasks
 
-server1notreal = 1307621290407886943 # BOT TEST
-server2notreal = 1307732370333372436 # RISHYS BASEMENT
+
+rishysbasement = 1307732370333372436 # RISHYS BASEMENT
 media = 1290777908482412554
 
 servers = {}
@@ -45,24 +46,24 @@ class ServerComms(commands.Cog):
     @commands.Cog.listener()
     async def on_ready(self):
         await self.client.change_presence(activity=discord.Game(name="| $help, $play (url/name)"), status=discord.Status.dnd)
-
-        channel1 = self.client.get_channel(server1notreal)
-        channel2 = self.client.get_channel(server2notreal)
+        
+        channel = self.client.get_channel(rishysbasement)
+        
         for guild in self.client.guilds:
             servers[str(guild.id)] = {"search": False, "channel": None, "server": None}
             
         embed=discord.Embed(
-            title=":white_check_mark: **Kero** has started!",
-            description="**MY PREFIX IS \"$\" FFS**",
-            color=discord.Colour.green()
+            title="<:tick:1352674451099095180> Kero has started!",
+            description="My Prefix is \"`$`\"!\nUse the \"`$help`\" command for a command list!",
+            color=discord.Colour.from_rgb(224, 200, 255)
         )
-        await channel1.send(embed=embed)
-        await channel2.send(embed=embed)
+        embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+        
+        await channel.send(embed=embed)
         
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         if message.author.bot or not message.guild:
-            TICKET_TOOL=557628352828014614
             POKETWO=716390085896962058
             if (message.author.id == POKETWO) and not message.channel.id == 1315041128549974177:
                 await message.delete()
