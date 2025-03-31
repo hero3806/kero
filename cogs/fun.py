@@ -202,7 +202,7 @@ class Fun(commands.Cog):
             await ctx.send(f"`Here's the OUT OF CONTEXT message: ` {random_msg.jump_url}")
         else:
             await ctx.end("NO MESSAGES")
-    
+
     @commands.is_owner()
     @commands.command()
     async def say(self, ctx:commands.Context,*, msg):

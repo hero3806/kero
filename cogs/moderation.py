@@ -106,7 +106,6 @@ class Moderation(commands.Cog):
     
         
     @commands.command()
-    @commands.has_permissions(ban_members=True)
     async def add_rule(self, ctx:commands.Context,*, rule:str):
         """Adds a rule"""
         try:
@@ -177,6 +176,7 @@ class Moderation(commands.Cog):
             ))
             
     @commands.command()
+    @commands.has_permissions(ban_members=True)
     async def unban(self, ctx:commands.Context, user:str, reason:str = "No reason provided"):
         if not ctx.author.get_role(1291345321867083807) or ctx.author.get_role(1291203849138344029):
             await ctx.send(embed=discord.Embed(
@@ -249,8 +249,6 @@ class Moderation(commands.Cog):
                 rules_data = JSON.load_json(path)         
                 guild_rules = rules_data.get(guild_id, {})
                 
-                rule_keys = sorted(map(int, guild_rules.keys()))
-                
                 if number in guild_rules:
                     del guild_rules[number]
                     
@@ -290,24 +288,19 @@ class Moderation(commands.Cog):
                 embed=discord.Embed(
                     title="Server Rules",
                     description="You are obligated to follow these rules and you are absolutely not allowed to bypass or find loopholes in these, if you disagree on a rule, please let server staff be known of your concerns. Have a good time!",
-                    color=discord.Color.from_rgb(38, 40, 43)
+                    color=discord.Color.from_rgb(35, 36, 37)
                 )
                 
                 
                 rules_image_path = Resource.get_image("kerorules")
-                moderation_image_path = Resource.get_image("keromoderation")
-                
-                with open(rules_image_path, "rb") as img_file:
-                    rules_discord_file = discord.File(img_file, filename="image.png")
-                    embed.set_image(url="attachment://image.png")
-                    
+                moderation_image_path = Resource.get_image("keromoderation")          
                 
                 for rule_num, rule_txt in sorted(rules.items(), key=lambda x: int(x[0])):
                     embed.add_field(name=f"<:star:1352674534733385749> Rule #{rule_num}", value=rule_txt, inline=False)
                 
                 embed1 = discord.Embed(
                     title="Moderation Process",
-                    color=discord.Color.from_rgb(38, 40, 43)
+                    color=discord.Color.from_rgb(35, 36, 39)
                 )
                 
                 embed1.add_field(name="<:star:1352674534733385749> Muting",value="Anyone with over 3 Warns will be **Muted for 10 Minutes**. Any warns that our moderation team forgot (such as 6 warns but no mute) to take action on, that will count to as 1 mute and not count to another mute",inline=False)
@@ -315,13 +308,18 @@ class Moderation(commands.Cog):
                 embed1.add_field(name="<:star:1352674534733385749> [ADMIN ONLY] 3 Strike System for Admins",value="Any admin that breaks serious rules (such as nazism, porn, slurs or unfair banning/kicking/muting/warning) will be **taken action on and the server owner (Watcher) and few admins** will decide whether it was a fair strike or not. Anyone that reaches **3 Strikes will be removed from the admin team** and a new admin will be chosen",inline=False)
                 
                 embed1.set_footer(text="Have a safe and sound time in Rishy's Basement! :)")
-                with open(moderation_image_path, "rb") as img_file:
-                    moderation_discord_file = discord.File(img_file, filename="image.png")
-                    embed1.set_image(url="attachment://image.png")
-                    
-                    
-                await ctx.send(embed=embed, file=rules_discord_file)
-                await ctx.send(embed=embed1, file=moderation_discord_file)
+                
+                with open(rules_image_path, "rb") as rules_img, open(moderation_image_path, "rb") as mod_img:
+                    rules_discord_file = discord.File(rules_img, filename="rules.png")
+                    moderation_discord_file = discord.File(mod_img, filename="moderation.png")
+
+                    # Set unique attachment URLs
+                    embed.set_image(url="attachment://rules.png")
+                    embed1.set_image(url="attachment://moderation.png")
+
+                    # Send both embeds with correct images
+                    await ctx.send(embeds=[embed, embed1], files=[rules_discord_file, moderation_discord_file])
+
                 
         except Exception as e:
             logging.error(traceback.format_exc())
@@ -394,6 +392,7 @@ class Moderation(commands.Cog):
         except Exception as e:
             print(e)
             
+    @commands.is_owner()
     @commands.command()
     async def rbsay(self, ctx:commands.Context,*,msg:str):
         channel = self.client.get_channel(1290743571594346509)

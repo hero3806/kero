@@ -25,7 +25,7 @@ lock_file = None
 
 def acquire_lock():
     global lock_file
-    try:
+    try:    
         lock_file = open(LOCK_FILE, "w")
         fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
