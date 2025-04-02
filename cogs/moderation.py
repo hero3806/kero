@@ -324,7 +324,7 @@ class Moderation(commands.Cog):
             await ctx.interaction.response.send_message(embed=embed)
     
         
-    @commands.command()
+    @commands.hybrid_command(name="addrule", description="Amend or Add a rule")
     async def add_rule(self, ctx:commands.Context,*, rule:str):
         """Adds a rule"""
         try:
@@ -355,7 +355,7 @@ class Moderation(commands.Cog):
             logging.error(traceback.format_exc())
             
     @commands.has_permissions(ban_members=True)
-    @commands.command()
+    @commands.hybrid_command(name="ban", description="Ban a user.")
     async def ban(self, ctx:commands.Context,user:discord.Member,*,reason:str = "No reason provided"):
         try:
             allowed_roles = {1291203849138344029, 1291345321867083807, 1290744543544741889, 1356513248480071750}
@@ -411,22 +411,35 @@ class Moderation(commands.Cog):
             embed.add_field (name="Ban Details:", value=f"Name: `{user.name}`\nBans: `{user_bans}`\nUser ID: `{user_id}`\nReason: `{reason}`")
             embed.timestamp = datetime.now(timezone.utc)
             
-            await ctx.send(embed=embed)
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed)
         except discord.Forbidden:
-            await ctx.send(embed=discord.Embed(
+            embed = discord.Embed(
                 title="<:x1:1352897564625862656> Oh No!",
                 description="I do not have enough permissions to ban this user! <:sob:1352674358962683986>",
                 color=discord.Color.red()
-            ))
+            )
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed)
         except discord.HTTPException as e:
-            await ctx.send(embed=discord.Embed(
+            embed=discord.Embed(
                 title="<:x1:1352897564625862656> Uh oh! An error occured.",
                 description="Please try again later!! <:silly:1352921704376045638>",
                 color=discord.Color.red()
-            ))
+            )
+            
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed)
+            
             
     @commands.has_permissions(ban_members=True)
-    @commands.command()
+    @commands.hybrid_command(name="unban", description="Unban a user.")
     async def unban(self, ctx:commands.Context, user:str, reason:str = "No reason provided"):
         if not ctx.author.get_role(1291345321867083807) or ctx.author.get_role(1291203849138344029):
             await ctx.send(embed=discord.Embed(
@@ -465,30 +478,45 @@ class Moderation(commands.Cog):
             embed.timestamp = datetime.now(timezone.utc)
 
             await ctx.message.remove_reaction("<a:loading:1353023297700368464>", ctx.bot)
-            
-            await ctx.send(embed=embed)
+
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed)
             
         except discord.NotFound:
-            await ctx.send(embed=discord.Embed(
+            embed=discord.Embed(
                 title="<:x1:1352897564625862656> Oh No!",
                 description="This user has not been banned!",
                 color=discord.Color.red()
-            ))
+            )
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed)
         except discord.Forbidden:
-            await ctx.send(embed=discord.Embed(
+            embed=discord.Embed(
                 title="<:x1:1352897564625862656> Oh No!",
                 description="I do not have enough permissions to unban this user! <:sob:1352674358962683986>",
                 color=discord.Color.red()
-            ))
+            )
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed)
         except discord.HTTPException as e:
-            await ctx.send(embed=discord.Embed(
+            embed=discord.Embed(
                 title="<:x1:1352897564625862656> Uh oh! An error occured.",
                 description="Please try again later!! <:silly:1352921704376045638>",
                 color=discord.Color.red()
-            ))
+            )
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed)
         
             
-    @commands.command()
+    @commands.hybrid_command(name="removerule", description="Removes a rule.")
     async def remove_rule(self, ctx:commands.Context,*, number: str):
         """Removes a rule"""
         try:
@@ -508,22 +536,34 @@ class Moderation(commands.Cog):
                     rules_data[guild_id] = renumbered_rules
                     JSON.dump_json(path, rules_data)
                 
-                    await ctx.send(embed=discord.Embed(
+                    embed=discord.Embed(
                         title=":white_check_mark: Successfully removed the rule!",
                         color=discord.Color.green()
-                    ))
+                    )
+                    
+                    if isinstance(ctx, commands.Context):  # Prefix Command
+                        await ctx.send(embed=embed)
+                    else:  # Slash Command (Interaction)
+                        await ctx.interaction.response.send_message(embed=embed)
                 else:
-                    await ctx.send(embed=discord.Embed(
+                    embed=discord.Embed(
                         title=":x: That rule number does not exist.",
                         color=discord.Color.red()
-                    ))
+                    )
+                    if isinstance(ctx, commands.Context):  # Prefix Command
+                        await ctx.send(embed=embed)
+                    else:  # Slash Command (Interaction)
+                        await ctx.interaction.response.send_message(embed=embed)
             else:
-                await ctx.send("You are not permitted to delete rules.")
+                if isinstance(ctx, commands.Context):  # Prefix Command
+                    await ctx.send("You are not permitted to delete rules.")
+                else:  # Slash Command (Interaction)
+                    await ctx.interaction.response.send_message("You are not permitted to delete rules.")
         except:
             await ctx.send("An error occured! Please try again later.")
             logging.error(traceback.format_exc())
             
-    @commands.command()
+    @commands.hybrid_command(name="rules", description="Shows the current rule list.")
     async def rules(self,ctx:commands.Context):
         """Rule template of the basement"""
         try:
@@ -568,13 +608,16 @@ class Moderation(commands.Cog):
                     embed1.set_image(url="attachment://moderation.png")
 
                     # Send both embeds with correct images
-                    await ctx.send(embeds=[embed, embed1], files=[rules_discord_file, moderation_discord_file])
+                    if isinstance(ctx, commands.Context):  # Prefix Command
+                        await ctx.send(embeds=[embed, embed1], files=[rules_discord_file, moderation_discord_file])
+                    else:  # Slash Command (Interaction)
+                        await ctx.interaction.response.send_message(embeds=[embed, embed1], files=[rules_discord_file, moderation_discord_file])
 
                 
         except Exception as e:
             logging.error(traceback.format_exc())
             
-    @commands.command()
+    @commands.hybrid_command(name="changerule", description="Change a rule")
     async def change_rule(self, ctx:commands.Context):
         if ctx.author.get_role(1291345321867083807):
             rules_path = "serverSetting/1290743571023925279/rules.json"
@@ -584,20 +627,28 @@ class Moderation(commands.Cog):
             rules = rules_data.get(guild_id, {})
             
             if not rules:
-                await ctx.send(embed=discord.Embed(
-                        title="<:x1:1352897564625862656> No Rules on this server!",
-                        description="Add new rules using \"`$add_rule <rule>`\"!"
-                    ))
+                embed=discord.Embed(
+                    title="<:x1:1352897564625862656> No Rules on this server!",
+                    description="Add new rules using \"`$add_rule <rule>`\"!"
+                )
+                if isinstance(ctx, commands.Context):  # Prefix Command
+                    await ctx.send(embed=embed)
+                else:  # Slash Command (Interaction)
+                    await ctx.interaction.response.send_message(embed=embed)
                 return
             
             view = discord.ui.View()
             view.add_item(RuleSelect(rules,rules_path,guild_id))
             
-            await ctx.send(embed=discord.Embed(
+            embed=discord.Embed(
                 title="<:help:1352921220038922314> Select the rule you want to change!",
                 description="Undoing rule change is **IRREVERSABLE**! I recommend you to backup your old rule! <:silly:1352921704376045638>",
                 color=discord.Color.from_rgb(224, 200, 255)
-            ), view=view, ephemeral=True)
+            )
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed,view=view, ephemeral=True)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed,view=view, ephemeral=True)
         else:
             embed=discord.Embed(
                 title="<:x1:1352897564625862656> You are not an Admin!",
@@ -605,9 +656,12 @@ class Moderation(commands.Cog):
                 color=discord.Color.red()
             )
             embed.set_footer(text="P.S. Apply for admin/moderator")
-            await ctx.send(embed=embed)
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed)
             
-    @commands.command()
+    @commands.hybrid_command(name="rule", description="Preview a rule")
     async def rule(self, ctx:commands.Context, rule_no:str):
         try:
             rules_path = "serverSetting/1290743571023925279/rules.json"
@@ -618,11 +672,14 @@ class Moderation(commands.Cog):
             rules = rules_data.get(guild_id, {})
             
             if not rules:
-                await ctx.send(embed=discord.Embed(
+                embed=discord.Embed(
                     title="<:x1:1352897564625862656> No Rules on this server!",
                     description="Add new rules using \"`$add_rule <rule>`\"!"
-                ))
-                return
+                )
+                if isinstance(ctx, commands.Context):  # Prefix Command
+                    await ctx.send(embed=embed)
+                else:  # Slash Command (Interaction)
+                    await ctx.interaction.response.send_message(embed=embed)
                 
             
             if int(rule_no) <= len(rules):
@@ -632,13 +689,20 @@ class Moderation(commands.Cog):
                     color=discord.Color.from_rgb(38, 40, 43)
                 )
                 embed.timestamp = datetime.now(timezone.utc)
-                await ctx.send(embed=embed)
+                if isinstance(ctx, commands.Context):  # Prefix Command
+                    await ctx.send(embed=embed)
+                else:  # Slash Command (Interaction)
+                    await ctx.interaction.response.send_message(embed=embed)
             else:
-                await ctx.send(embed=discord.Embed(
+                embed=discord.Embed(
                     title="<:x1:1352897564625862656> Invalid rule number!",
                     description=f"Add a correct rule number! There are `{len(rules)}` in this server.",
                     color=discord.Color.red()
-                ))  
+                )
+                if isinstance(ctx, commands.Context):  # Prefix Command
+                    await ctx.send(embed=embed)
+                else:  # Slash Command (Interaction)
+                    await ctx.interaction.response.send_message(embed=embed)
         except Exception as e:
             print(e)
             
@@ -648,8 +712,16 @@ class Moderation(commands.Cog):
         channel = self.client.get_channel(1290743571594346509)
         
         await channel.send(msg)
-    @commands.command()
+        
+    @commands.hybrid_command(name="serverrules", description="Minecraft Server Rules")
     async def server_rules(self, ctx:commands.Context):
+        allowed_roles = {1291203849138344029, 1291345321867083807, 1290744543544741889, 1356513248480071750}
+        
+
+        if not any(role.id in allowed_roles for role in ctx.author.roles):
+            await ctx.send("You are not authorized for this command.")
+            return
+        
         rulesEmbed = discord.Embed(
             title=" GeneralRules",
             description="Official Rules and Laws for the RB Minecraft server, **The Members always come first, so don't be afraid to give constructive criticism to Hero, Foxy, awstaples or Watcher.**",
@@ -688,6 +760,13 @@ class Moderation(commands.Cog):
         
         await ctx.send(embed=rulesEmbed)
         await ctx.send(embed=propertyRulesEmbed)
+        
+        if isinstance(ctx, commands.Context):  # Prefix Command
+            await ctx.send(embed=rulesEmbed)
+            await ctx.send(embed=propertyRulesEmbed)
+        else:  # Slash Command (Interaction)
+            await ctx.interaction.response.send_message(embed=rulesEmbed)
+            await ctx.interaction.response.send_message(embed=propertyRulesEmbed)
             
         
 async def setup(bot):
