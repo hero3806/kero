@@ -36,8 +36,6 @@ class Fun(commands.Cog):
         if message.author.bot: return
         self.msgdel.append(message)
 
-        
-        
     @commands.Cog.listener()
     async def on_message_edit(self, before:discord.Message, after:discord.Message):
         if before.author.bot or before.content == after.content: return
@@ -215,10 +213,9 @@ class Fun(commands.Cog):
     @commands.command()
     async def ball8(self,ctx:commands.Context,*,msg):
         """Absolutely completely not rigged 8 ball command which sends yes or no"""
-        if "good" in msg:
-            await ctx.send(f"{msg}? :8ball: | nope not at all")
-        else:
-            await ctx.send(f"{msg}? :8ball: | YES ABSOLUTELY")
+        option = random.choice(["nope not at all", "YES ABSOLUTELY"])
+        
+        await ctx.send(f"{msg}? | :8ball: {option}")
             
     @commands.hybrid_command(name="search", description="shows the top image of google images")
     async def search(self, ctx:commands.Context,*,query:str):
