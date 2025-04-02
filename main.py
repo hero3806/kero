@@ -11,7 +11,7 @@ from discord.ext import commands
 from googletrans import Translator
 
 load_dotenv('.env')             
-token = os.environ.get('TOKEN1')
+token = os.environ.get('TOKEN2')
                                 
 intents = discord.Intents.all() 
 

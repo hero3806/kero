@@ -16,7 +16,6 @@ from discord.ui import View
 
 
 currentSong = None
-opus_path = "/opt/homebrew/Cellar/opus/1.5.2/lib/libopus.dylib"
         
 class Music(commands.Cog):
     """Play Music in voice channels!"""
@@ -236,9 +235,6 @@ class Music(commands.Cog):
             vc_ch = ctx.author.voice.channel
             if guild_id not in self.queues:
                 self.queues[guild_id] = []
-                
-            if not discord.opus.is_loaded():
-                discord.opus.load_opus(opus_path)
             
                 
             if not vc_client or not self.is_connected(ctx):
