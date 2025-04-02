@@ -3,6 +3,8 @@ import datetime
 import json
 import os
 import random
+import re
+import aiohttp
 import discord
 from discord.ext import commands
 
@@ -217,6 +219,34 @@ class Fun(commands.Cog):
             await ctx.send(f"{msg}? :8ball: | nope not at all")
         else:
             await ctx.send(f"{msg}? :8ball: | YES ABSOLUTELY")
+            
+    @commands.hybrid_command(name="search", description="shows the top image of google images")
+    async def search(self, ctx:commands.Context,*,query:str):
+        """Fetches the top image from DuckDuckGo"""
+        url = f"https://duckduckgo.com/?q={query}&t=h_&iar=images&iax=images&ia=images"
+
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Referer": "https://duckduckgo.com/",
+        }
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url, headers=headers) as response:
+                data = await response.text()
+                
+        image_urls = re.findall(r'"image":"(https://[^"]+)"', data)
+
+        if image_urls:
+            image_url = image_urls[0]
+            embed = discord.Embed(
+                title=f"<:tick:1352674451099095180> Here's the first result for `{query}`",
+                color=discord.Color.from_rgb(224, 200, 255)
+            )
+            
+            embed.set_image(url=image_url)
+            await ctx.send(embed=embed)
+        else:
+            await ctx.send("No images found!")
+        
             
     @commands.command()
     async def userbanner(self,ctx:commands.Context,user:discord.Member):

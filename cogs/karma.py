@@ -45,7 +45,7 @@ class Karma(commands.Cog):
             print("THE GUY ALREADY REACTED. NO MORE KARMA FARMING LMAOOO")
             return
         
-        file = f"serverSetting/{str(guild_id)}({guild.name})/karma.json"
+        file = f"serverSetting/{str(guild_id)}/karma.json"
         
         karma = self.load_json(file)
                 
@@ -86,7 +86,7 @@ class Karma(commands.Cog):
         user_id = str(message.author.id)
         reacter_id = str(user.id)
         
-        file = f"serverSetting/{str(guild_id)}({guild.name})/karma.json"
+        file = f"serverSetting/{str(guild_id)}/karma.json"
         
         karma = self.load_json(file)
         
@@ -110,7 +110,7 @@ class Karma(commands.Cog):
     @commands.command()
     async def leaderboard(self, ctx:commands.Context):
         """View Karma Leaderboard"""
-        file = f"serverSetting/{str(ctx.guild.id)}({ctx.guild.name})/karma.json"
+        file = f"serverSetting/{str(ctx.guild.id)}/karma.json"
         
         embed = discord.Embed(
             title="Server Leaderboard",
@@ -139,7 +139,7 @@ class Karma(commands.Cog):
     @commands.command()
     async def karma(self, ctx:commands.Context, user:discord.User):
         """View a user's karma"""
-        file = f"serverSetting/{str(ctx.guild.id)}({ctx.guild.name})/karma.json"
+        file = f"serverSetting/{str(ctx.guild.id)}  /karma.json"
         karma = self.load_json(file)
         embed=discord.Embed(
             title=f"Karma of {user.name}: ",

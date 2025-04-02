@@ -71,13 +71,14 @@ class ServerComms(commands.Cog):
         
         guild = message.guild
         guild_id = str(guild.id)
-        file=f"serverSetting/{guild_id}({guild.name})/chatrevival.json"
+        file=f"serverSetting/{guild_id}/chatrevival.json"
         channel=self.load_json(file)
         
         if message.channel.id == channel[guild_id]:
             if "<@&1291141108407210066>" not in message.content:
                 await message.delete()
         
+        """
         try:
             if any(keyword in message.content.lower() for keyword in [
                 "pedophile", "underage sex", "underage",
@@ -88,7 +89,7 @@ class ServerComms(commands.Cog):
                 await chnl.send("<@1271890618250956831> MENTIONED! CATCH THIS PEDOPHILE")
         except Exception as e:
             print(e)
-
+        """
         guild_id = str(message.guild.id)
 
         if guild_id in servers and servers[guild_id]["server"]:
@@ -127,7 +128,7 @@ class ServerComms(commands.Cog):
         guild_id = str(guild.id)
         channel_id = ctx.channel.id
         
-        file=f"serverSetting/{guild_id}({guild.name})/chatrevival.json"
+        file=f"serverSetting/{guild_id}/chatrevival.json"
         channel=self.load_json(file)
         
         channel={guild_id: channel_id}

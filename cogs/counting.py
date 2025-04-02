@@ -35,7 +35,7 @@ class Counting(commands.Cog):
         guild = message.guild
         guild_id = str(guild.id)
         channel_id = message.channel.id
-        file=f"serverSetting/{guild_id}({guild.name})/counts.json"
+        file=f"serverSetting/{guild_id}/counts.json"
         
         count = self.load_json(file)
         if guild_id in count and channel_id == count[guild_id].get("channel_id"):
@@ -75,7 +75,7 @@ class Counting(commands.Cog):
         """Sets a channel up for counting."""
         guild_id = str(ctx.guild.id)
         channel_id = ctx.channel.id
-        file=f"serverSetting/{guild_id}({ctx.guild.name})/counts.json"
+        file=f"serverSetting/{guild_id}/counts.json"
         
         counts = self.load_json(file)
         

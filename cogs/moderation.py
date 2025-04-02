@@ -1,4 +1,4 @@
-import datetime
+from datetime import datetime, timedelta, timezone
 import logging
 import os
 import traceback
@@ -38,7 +38,7 @@ class RuleEditModal(discord.ui.Modal, title="Edit Rule"):
             description=rules[self.rule_no],
             color=discord.Color.green()
         )
-        embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+        embed.timestamp = datetime.now(timezone.utc)
         
         await interaction.response.send_message(embed=embed, ephemeral=True)
     
@@ -69,7 +69,7 @@ class Moderation(commands.Cog):
         
     @commands.Cog.listener()
     async def on_guild_join(self, guild:discord.Guild):
-        path = f"serverSetting/{str(guild.id)}({guild.name})"
+        path = f"serverSetting/{str(guild.id)}"
         try:
             os.makedirs(path)
             print("Making dir:" + path)
@@ -77,32 +77,251 @@ class Moderation(commands.Cog):
             with open('warns.json', 'f', encoding='utf8') as f:
                 json.load(f)
             print("Dir exists! " + path)
-            
-    @commands.command()
-    async def cases(self, ctx:discord.Message, user:discord.Member):
-        """View moderation cases of a server"""
-        file = f'serverSetting/{ctx.guild.id}/warns.json'
-        if os.path.exists(file):
-            with open(file, 'r', encoding='utf8') as f:
-                warns = json.load(f)
-        else:
-            warns = {}
-            
-        if str(user.id) not in warns:
-            embed=discord.Embed(
-                title=f"**Cases Of {user.name.replace('#0', '')}**",
-                description='<:moderation:1310219707017855066> **Warns:** 0',
-                color=discord.Colour.dark_green()
-            )
-        else:
-            embed=discord.Embed(
-                title=f'**Cases Of {user.name.replace('#0', '')}**',
-                description=f"<:moderation:1310219707017855066> **Warns:** {warns[str(user.id)]['warns']}"
-            )
-            
-        await ctx.send(embed=embed)
-        await ctx.message.delete()
+    
+    @commands.has_permissions(moderate_members=True)
+    @commands.hybrid_command(name="warn", description="Warns a user")
+    async def warn(self, ctx:commands.Context, user:discord.User,*, reason:str = "No reason provided"):
+        try:
+            allowed_roles = {1291203849138344029, 1291345321867083807, 1290744543544741889, 1356513248480071750}
         
+            # Check if the user has any of the roles
+            if not any(role.id in allowed_roles for role in ctx.author.roles):
+                await ctx.send("You are not authorized for this command.")
+                return
+            
+            guild = ctx.guild
+            guild_id = str(guild.id)
+            
+            user_id = str(user.id)
+            
+            file=f"serverSetting/{guild_id}/warns.json"
+            
+            warns_data = JSON.load_json(file)
+                    
+            if guild_id not in warns_data:
+                warns_data[guild_id] = {}
+
+            if user_id not in warns_data[guild_id]:
+                warns_data[guild_id][user_id] = {"warns": 0, "reasons": []}
+                
+            warns_data[guild_id][user_id]["warns"] += 1
+            warns_data[guild_id][user_id]["reasons"].append({"type": "warn", "reason": reason, "timestamp": datetime.now(timezone.utc).isoformat()})
+            user_warns = warns_data[guild_id][user_id]["warns"]
+            
+            JSON.dump_json(file, warns_data)
+                
+            embed = discord.Embed(
+                title=f"<:tick:1352674451099095180> Successfully warned `{user.name}`!",
+                description="You should use `$cases <userid/user>` to check out their entire case list! <:silly:1352921704376045638>",
+                color=discord.Color.green()
+            )
+            
+            embed.add_field (name="Warn Details:", value=f"Name: `{user.name}`\nWarns: `{user_warns}`\nUser ID: `{user_id}`\nReason: `{reason}`")
+            embed.timestamp = datetime.now(timezone.utc)
+            
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed)
+        except Exception as e:
+            print(logging.error(traceback.format_exc()))
+            
+    @commands.has_permissions(moderate_members=True)
+    @commands.hybrid_command(name="mute", description="Mutes a user")
+    async def mute(self, ctx:commands.Context, user:discord.Member, time:int,*, reason:str = "No reason provided"):
+        try:
+            allowed_roles = {1291203849138344029, 1291345321867083807, 1290744543544741889, 1356513248480071750}
+            
+            # Check if the user has any of the roles
+            if not any(role.id in allowed_roles for role in ctx.author.roles):
+                await ctx.send("You are not authorized for this command.")
+                return
+
+        # Check if the user is an admin or has a higher role
+            if user.guild_permissions.administrator:
+                await ctx.send("I cannot mute an administrator.")
+                return
+
+            # Check if the bot has permission to timeout members
+            if not ctx.guild.me.guild_permissions.moderate_members:
+                await ctx.send("I do not have permission to mute members.")
+                return
+            
+            time_delta = timedelta(seconds=time)
+            try:
+                await user.edit(timed_out_until=discord.utils.utcnow() + time_delta, reason=reason)
+            except discord.Forbidden:
+                await ctx.send("I do not have permission to mute this user.")
+                return
+            except discord.HTTPException:
+                await ctx.send("Failed to mute the user due to an API error.")
+                return
+            
+            guild_id = str(ctx.guild.id)
+            user_id = str(user.id)  
+            
+            file = f'serverSetting/{ctx.guild.id}/warns.json'
+            
+            warns_data = JSON.load_json(file)
+            
+            if guild_id not in warns_data:
+                warns_data[guild_id] = {}
+            
+            if user_id not in warns_data[guild_id]:
+                warns_data[guild_id][user_id] = {"mutes": 0, "reasons": []}
+                
+            user_mutes = warns_data[guild_id][user_id].get("mutes", 0)
+            user_reasons = warns_data[guild_id][user_id].get("reasons", [])
+            
+            
+            user_mutes +=1
+            user_reasons.append({
+                "type": "mute", 
+                "reason": reason, 
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            })
+            
+            warns_data[guild_id][user_id]["mutes"] = user_mutes
+            warns_data[guild_id][user_id]["reasons"] = user_reasons
+            warns_data[guild_id][user_id]["duration"] = time
+            
+            JSON.dump_json(file, warns_data)
+            
+            embed = discord.Embed(
+                title=f"<:tick:1352674451099095180> Successfully Muted `{user.name}`!",
+                description="You should use `$cases <userid/user>` to check out their entire case list! <:silly:1352921704376045638>",
+                color=discord.Color.green()
+            )
+                
+            embed.add_field (name="Mute Details:", value=f"Name: `{user.name}`\nMutes: `{user_mutes}`\nUser ID: `{user_id}`\nReason: `{reason}`")
+            embed.timestamp = datetime.now(timezone.utc)
+            
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed)
+        except Exception as e:
+            print(e)
+        
+    @commands.hybrid_command(name="cases", description="Shows a user's cases")
+    async def cases(self, ctx:commands.Context, user:discord.User):
+        """View moderation cases of a server"""
+        try:
+            allowed_roles = {1291203849138344029, 1291345321867083807, 1290744543544741889, 1356513248480071750}
+            
+            # Check if the user has any of the roles
+            if not any(role.id in allowed_roles for role in ctx.author.roles):
+                await ctx.send("You are not authorized for this command.")
+                return
+            
+            guild_id = str(ctx.guild.id)
+            user_id = str(user.id)
+            
+            file = f'serverSetting/{ctx.guild.id}/warns.json'
+            
+            warns_data = JSON.load_json(file)
+            
+            if guild_id not in warns_data or user_id not in warns_data[guild_id]:
+                await ctx.send(embed=discord.Embed(
+                    title="<:x1:1352897564625862656> No warns for this user!",
+                    description="This user is clean! If you want to warn someone however, you can do this by using `$warn <user> <reason(optional)>`! <:silly:1352921704376045638>",
+                    color=discord.Color.red()
+                ))
+                return
+                
+            
+            user_warns = warns_data[guild_id][user_id].get("warns", 0)
+            user_mutes = warns_data[guild_id][user_id].get("mutes", 0)
+            user_reasons = warns_data[guild_id][user_id].get("reasons", [])
+            
+            embed = discord.Embed(
+                title=f"<:help:1352921220038922314> `{user.name}`'s Cases",
+                description="This command shows all the cases of this users from warns to mutes! Use `$warn <user> <reason/optional>` to warn someone or `$removecase <user> <index>` to unwarn someone! <:silly:1352921704376045638>",
+                color=discord.Colour.from_rgb(224, 200, 255)
+            )
+            
+            now = datetime.now(timezone.utc)
+            
+            warnings_list = ""
+            
+            for index, warning in enumerate(user_reasons, start=1):
+                reason = warning["reason"]
+                type = warning["type"]
+                
+                emoji = "<:warning:1352674332928774144>" if type == "warn" else "<:mute:1356506728933621770>"
+                timestamp = datetime.fromisoformat(warning["timestamp"])
+                
+                if timestamp.date() == now.date():
+                    formatted_time = f"Today at {timestamp.strftime('%I:%M %p')}"
+                elif timestamp.date() == (now.date().replace(day=now.day - 1)):
+                    formatted_time = f"Yesterday at {timestamp.strftime('%I:%M %p')}"
+                else:
+                    formatted_time = timestamp.strftime('%d %B %Y at %I:%M %p')
+                
+                warnings_list += f"{index}. {emoji} **{reason}** - `{formatted_time}`\n"
+
+            if not warnings_list:
+                warnings_list = "No warnings found."
+                
+            embed.add_field(name="Cases", value=warnings_list, inline=False)
+            embed.add_field(name="Details", value=f"<:warning:1352674332928774144> Warns: `{user_warns}`\n<:mute:1356506728933621770> Mutes: `{user_mutes}`")
+            embed.set_thumbnail(url=ctx.guild.icon)
+            embed.timestamp = now
+            
+            if isinstance(ctx, commands.Context):  # Prefix Command
+                await ctx.send(embed=embed)
+            else:  # Slash Command (Interaction)
+                await ctx.interaction.response.send_message(embed=embed)
+        except Exception as e:
+            print(e)
+            print(logging.error(traceback.format_exc()))
+    
+    @commands.hybrid_command(name="removecase", description="Removes a Case")
+    async def removecase(self, ctx:commands.Context,user:discord.User, index:int):
+        allowed_roles = {1291203849138344029, 1291345321867083807, 1290744543544741889, 1356513248480071750}
+        
+        # Check if the user has any of the roles
+        if not any(role.id in allowed_roles for role in ctx.author.roles):
+            await ctx.send("You are not authorized for this command.")
+            return
+        
+        guild_id = str(ctx.guild.id)
+        user_id = str(user.id)
+        file = f'serverSetting/{ctx.guild.id}/warns.json'
+        
+        warns_data = JSON.load_json(file)
+        
+        user_warns = warns_data[guild_id][user_id].get("warns", 0)
+        user_mutes = warns_data[guild_id][user_id].get("mutes", 0)
+        user_reasons = warns_data[guild_id][user_id].get("reasons", [])
+    
+        if index < 1 or index > len(user_reasons):
+            await ctx.send("Please provide a valid index number!")
+            return
+
+        removed_warn = user_reasons.pop(index-1)
+        if removed_warn["type"] == "warn":
+            user_warns -= 1
+        else:
+            user_mutes -= 1
+        
+        warns_data[guild_id][user_id]["warns"] = user_warns
+        warns_data[guild_id][user_id]["reasons"] = user_reasons
+        
+        JSON.dump_json(file,warns_data)
+        
+        embed = discord.Embed(
+            title=f"<:tick:1352674451099095180> Successfully removed `Case #{index}`",
+            description=f"Reason: {removed_warn['reason']}",
+            color=discord.Color.green()
+        )
+        
+        embed.timestamp = datetime.now(timezone.utc)
+        
+        if isinstance(ctx, commands.Context):  # Prefix Command
+            await ctx.send(embed=embed)
+        else:  # Slash Command (Interaction)
+            await ctx.interaction.response.send_message(embed=embed)
     
         
     @commands.command()
@@ -110,7 +329,7 @@ class Moderation(commands.Cog):
         """Adds a rule"""
         try:
             if ctx.author.id in [725371378517147668, 974348956010151976, 1049824457058955317, 706824237947682917, 1072157363345297448, 1271890618250956831]:
-                path = "serverSetting/1290743571023925279(Kingdom of Rishy's Basement)/rules.json"
+                path = "serverSetting/1290743571023925279/rules.json"
                 guild_id = str(ctx.guild.id)
                 rules_data = JSON.load_json(path)
             
@@ -135,33 +354,64 @@ class Moderation(commands.Cog):
             await ctx.send("An error occured! Please try again later.")
             logging.error(traceback.format_exc())
             
-    @commands.command()
     @commands.has_permissions(ban_members=True)
-    async def ban(self, ctx:commands.Context,user:discord.User,*,reason:str = "No reason provided"):
+    @commands.command()
+    async def ban(self, ctx:commands.Context,user:discord.Member,*,reason:str = "No reason provided"):
         try:
-            if ctx.author.get_role(1291345321867083807) or ctx.author.get_role(1291203849138344029):
-                guild = ctx.guild
+            allowed_roles = {1291203849138344029, 1291345321867083807, 1290744543544741889, 1356513248480071750}
+        
+        # Check if the user has any of the roles
+            if not any(role.id in allowed_roles for role in ctx.author.roles):
+                await ctx.send("You are not authorized for this command.")
+                return
+            
+            guild = ctx.guild
+            guild_id = str(guild.id)
+            user_id = str(user.id)
+            file = f'serverSetting/{ctx.guild.id}/warns.json'
+            
+            warns_data = JSON.load_json(file)
+            
+            if guild_id not in warns_data:
+                warns_data[guild_id] = {}
+            
+            if user_id not in warns_data[guild_id]:
+                warns_data[guild_id][user_id] = {"bans": 0, "reasons": []}
                 
-                await guild.ban(user=user, reason=reason)
+            user_bans = warns_data[guild_id][user_id].get("bans", 0)
+            user_reasons = warns_data[guild_id][user_id].get("reasons", [])
+            
+            
+            user_bans +=1
+            user_reasons.append({
+                "type": "ban", 
+                "reason": reason, 
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            })
+            
+            if user.guild_permissions.administrator:
+                await ctx.send("I cannot mute an administrator.")
+                return
+
+            # Check if the bot has permission to timeout members
+            if not ctx.guild.me.guild_permissions.moderate_members:
+                await ctx.send("I do not have permission to mute members.")
+                return
+            
+            await guild.ban(user=user, reason=reason)
+            
+            
+            
+            embed = discord.Embed(
+                title=f"<:tick:1352674451099095180> Successfully Banned `{user.name}`!",
+                description="You should use `$cases <userid/user>` to check out their entire case list! <:silly:1352921704376045638>",
+                color=discord.Color.green()
+            )
                 
-                await ctx.message.add_reaction("<a:loading:1353023297700368464>")
-                
-                embed = discord.Embed(
-                    title=f"<:tick:1352674451099095180> Successfully banned {user.name}",
-                    description=f"Reason: {reason}",
-                    color=discord.Color.green()
-                )
-                embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
-                
-                await ctx.message.remove_reaction("<a:loading:1353023297700368464>", ctx.bot)
-                
-                await ctx.send(embed=embed)
-            else:
-                await ctx.send(embed=discord.Embed(
-                    title="<:x1:1352897564625862656> Oh No!",
-                    description="<:warning:1352674332928774144> You do not have permission to this command!",
-                    color=discord.Color.red()
-                ))
+            embed.add_field (name="Ban Details:", value=f"Name: `{user.name}`\nBans: `{user_bans}`\nUser ID: `{user_id}`\nReason: `{reason}`")
+            embed.timestamp = datetime.now(timezone.utc)
+            
+            await ctx.send(embed=embed)
         except discord.Forbidden:
             await ctx.send(embed=discord.Embed(
                 title="<:x1:1352897564625862656> Oh No!",
@@ -175,8 +425,8 @@ class Moderation(commands.Cog):
                 color=discord.Color.red()
             ))
             
-    @commands.command()
     @commands.has_permissions(ban_members=True)
+    @commands.command()
     async def unban(self, ctx:commands.Context, user:str, reason:str = "No reason provided"):
         if not ctx.author.get_role(1291345321867083807) or ctx.author.get_role(1291203849138344029):
             await ctx.send(embed=discord.Embed(
@@ -212,7 +462,7 @@ class Moderation(commands.Cog):
                 description=f"Reason: {reason}",
                 color=discord.Color.green()
             )
-            embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+            embed.timestamp = datetime.now(timezone.utc)
 
             await ctx.message.remove_reaction("<a:loading:1353023297700368464>", ctx.bot)
             
@@ -243,7 +493,7 @@ class Moderation(commands.Cog):
         """Removes a rule"""
         try:
             if ctx.author.get_role(1291345321867083807):
-                path = "serverSetting/1290743571023925279(Kingdom of Rishy's Basement)/rules.json"
+                path = "serverSetting/1290743571023925279/rules.json"
                 guild_id = str(ctx.guild.id)
                 
                 rules_data = JSON.load_json(path)         
@@ -278,7 +528,7 @@ class Moderation(commands.Cog):
         """Rule template of the basement"""
         try:
             if ctx.author.id == 1278099905746964550 or ctx.author.id == 725371378517147668:
-                path = "serverSetting/1290743571023925279(Kingdom of Rishy's Basement)/rules.json"
+                path = "serverSetting/1290743571023925279/rules.json"
                 guild_id = str(ctx.guild.id)
                 
                 rules_data = JSON.load_json(file=path)
@@ -327,7 +577,7 @@ class Moderation(commands.Cog):
     @commands.command()
     async def change_rule(self, ctx:commands.Context):
         if ctx.author.get_role(1291345321867083807):
-            rules_path = "serverSetting/1290743571023925279(Kingdom of Rishy's Basement)/rules.json"
+            rules_path = "serverSetting/1290743571023925279/rules.json"
             guild_id = str(ctx.guild.id)
             
             rules_data = JSON.load_json(rules_path)
@@ -360,7 +610,7 @@ class Moderation(commands.Cog):
     @commands.command()
     async def rule(self, ctx:commands.Context, rule_no:str):
         try:
-            rules_path = "serverSetting/1290743571023925279(Kingdom of Rishy's Basement)/rules.json"
+            rules_path = "serverSetting/1290743571023925279/rules.json"
             guild_id = str(ctx.guild.id)
             
             rules_data = JSON.load_json(rules_path)
@@ -381,7 +631,7 @@ class Moderation(commands.Cog):
                     description=rules[rule_no],
                     color=discord.Color.from_rgb(38, 40, 43)
                 )
-                embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+                embed.timestamp = datetime.now(timezone.utc)
                 await ctx.send(embed=embed)
             else:
                 await ctx.send(embed=discord.Embed(

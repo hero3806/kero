@@ -9,13 +9,13 @@ class JSON():
         try:
             if os.path.exists(file):
                 with open(file, 'r', encoding='utf8') as f:
-                    counts = json.load(f)
+                    dictionary = json.load(f)
             else:
-                counts = {}
+                dictionary = {}
         except json.JSONDecodeError:
-            counts = {}
+            dictionary = {}
             
-        return counts
+        return dictionary
     
     def dump_json(file, dict):
         with open(file, "w", encoding="utf8") as f:
