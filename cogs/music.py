@@ -16,6 +16,9 @@ from discord.ui import View
 
 
 currentSong = None
+
+
+"""CURRENTLY COMPLETEY BROKEN LIKE WHYADYASDYSADYDSAYSDAY"""
         
 class Music(commands.Cog):
     """Play Music in voice channels!"""
@@ -235,7 +238,6 @@ class Music(commands.Cog):
             vc_ch = ctx.author.voice.channel
             if guild_id not in self.queues:
                 self.queues[guild_id] = []
-            
                 
             if not vc_client or not self.is_connected(ctx):
                 vc_client = await vc_ch.connect()

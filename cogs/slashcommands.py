@@ -4,6 +4,7 @@ import aiohttp
 import discord
 from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont
+import requests
 from custom_extensions.resourcefinder import Resource
 
 class SlashCommands(commands.Cog):
@@ -19,6 +20,45 @@ class SlashCommands(commands.Cog):
                 return avatar_bytes
             else:
                 raise Exception(f"Failed to fetch avatar, status code: {response.status}")
+            
+    def get_meme(self, subreddit:str):
+        url = f"https://meme-api.com/gimme/{subreddit}"
+        response = requests.get(url).json()
+        
+        if "message" in response:
+            return None, None  # Subreddit doesn't exist or is private
+
+        if "title" not in response or "url" not in response:
+            return None, None
+        
+        return response["title"], response["url"]
+            
+    @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @discord.app_commands.user_install()
+    @discord.app_commands.command(
+        name="reddit",
+        description="shows a random reddit meme"
+    )
+    async def reddit(self, inter:discord.Interaction, subreddit:str):
+        await inter.response.defer(thinking=True)
+        
+        if "r/" in subreddit:
+            subreddit = subreddit[2:]
+            
+        title, image_url = self.get_meme(subreddit=subreddit)
+        
+        if image_url is None:  # ✅ Handle invalid subreddit
+            await inter.followup.send(f"<:x1:1352897564625862656> Subreddit `r/{subreddit}` doesn't exist or has no images!")
+            return
+        embed=discord.Embed(
+            title=title,
+            color=discord.Color.from_rgb(255, 52, 34)
+        )
+        
+        embed.set_image(url=image_url)
+        embed.set_footer(text=f"From `r/{subreddit}`")
+        
+        await inter.followup.send(embed=embed)
         
     @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     @discord.app_commands.user_install()

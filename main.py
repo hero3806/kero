@@ -11,7 +11,7 @@ from discord.ext import commands
 from googletrans import Translator
 
 load_dotenv('.env')             
-token = os.environ.get('TOKEN2')
+token = os.environ.get('TOKEN1')
                                 
 intents = discord.Intents.all() 
 
@@ -128,7 +128,9 @@ async def on_ready():
         
 @client.command()
 async def sync(ctx:commands.Context):
+    print("Syncing!")
     await client.tree.sync()
+    print("Syncing complete? i dont tink so")
     try:
         synced_commands = await client.tree.sync()
         print(f"Synced {len(synced_commands)} commands.")

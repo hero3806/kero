@@ -7,6 +7,8 @@ import re
 import aiohttp
 import discord
 from discord.ext import commands
+import praw
+import requests
 
 wchannel = None
 
@@ -16,6 +18,11 @@ class Fun(commands.Cog):
         self.client = client
         self.msgdel = deque(maxlen=4)
         self.edited_messages = defaultdict(list)
+        self.redditAPI = praw.Reddit(
+            client_id="I3ffB1_Ptra_a1xNms6Iug",
+            client_secret="62zJFUaYCJObRgkku1Ovp-Tt2OgOaw",
+            user_agent="keroREAL"
+        )
         
     def load_json(self, file):
         os.makedirs(os.path.dirname(file), exist_ok=True)
@@ -30,6 +37,11 @@ class Fun(commands.Cog):
             counts = {}
             
         return counts
+    
+    def get_meme(self, subreddit:str):
+        url = f"https://meme-api.com/gimme/{subreddit}"
+        response = requests.get(url).json()
+        return response["title"], response["url"]
         
     @commands.Cog.listener()
     async def on_message_delete(self, message:discord.Message):
@@ -216,33 +228,25 @@ class Fun(commands.Cog):
         option = random.choice(["nope not at all", "YES ABSOLUTELY"])
         
         await ctx.send(f"{msg}? | :8ball: {option}")
+        
+    @commands.command()
+    async def reddit(self, ctx:commands.Context,*,subreddit:str):
+        if "r/" in subreddit:
+            subreddit = subreddit[2:]
             
-    @commands.hybrid_command(name="search", description="shows the top image of google images")
-    async def search(self, ctx:commands.Context,*,query:str):
-        """Fetches the top image from DuckDuckGo"""
-        url = f"https://duckduckgo.com/?q={query}&t=h_&iar=images&iax=images&ia=images"
-
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Referer": "https://duckduckgo.com/",
-        }
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url, headers=headers) as response:
-                data = await response.text()
-                
-        image_urls = re.findall(r'"image":"(https://[^"]+)"', data)
-
-        if image_urls:
-            image_url = image_urls[0]
-            embed = discord.Embed(
-                title=f"<:tick:1352674451099095180> Here's the first result for `{query}`",
-                color=discord.Color.from_rgb(224, 200, 255)
-            )
-            
-            embed.set_image(url=image_url)
+        title, image_url = self.get_meme(subreddit=subreddit)
+        
+        embed=discord.Embed(
+            title=title,
+            color=discord.Color.from_rgb(255, 52, 34)
+        )
+        
+        embed.set_image(url=image_url)
+        
+        if isinstance(ctx.channel, discord.DMChannel):
             await ctx.send(embed=embed)
         else:
-            await ctx.send("No images found!")
+            await ctx.send(embed=embed)
         
             
     @commands.command()
