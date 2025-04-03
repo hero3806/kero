@@ -25,12 +25,6 @@ class SlashCommands(commands.Cog):
         url = f"https://meme-api.com/gimme/{subreddit}"
         response = requests.get(url).json()
         
-        if "message" in response:
-            return None, None  # Subreddit doesn't exist or is private
-
-        if "title" not in response or "url" not in response:
-            return None, None
-        
         return response["title"], response["url"]
             
     @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
@@ -46,10 +40,6 @@ class SlashCommands(commands.Cog):
             subreddit = subreddit[2:]
             
         title, image_url = self.get_meme(subreddit=subreddit)
-        
-        if image_url is None:  # ✅ Handle invalid subreddit
-            await inter.followup.send(f"<:x1:1352897564625862656> Subreddit `r/{subreddit}` doesn't exist or has no images!")
-            return
         embed=discord.Embed(
             title=title,
             color=discord.Color.from_rgb(255, 52, 34)
