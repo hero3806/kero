@@ -40,8 +40,20 @@ class Fun(commands.Cog):
     
     def get_meme(self, subreddit:str):
         url = f"https://meme-api.com/gimme/{subreddit}"
-        response = requests.get(url).json()
-        return response["title"], response["url"], response.get("selftext", "")
+        try:
+            response = requests.get(url, timeout=5).json()
+
+            if "message" in response:
+                return "Meme Not Found", None, "Error fetching meme: " + response["message"]    
+
+            title = response.get("title", "Unknown Meme")
+            image_url = response.get("url")
+            description = response.get("selftext", "")
+
+            return title, image_url, description
+        except Exception as e:
+            print(f"Error fetching meme: {e}")
+            return "Meme Not Found", None, "Error fetching meme"
         
     @commands.Cog.listener()
     async def on_message_delete(self, message:discord.Message):
@@ -231,30 +243,30 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def reddit(self, ctx:commands.Context,*,subreddit:str):
-        if "r/" in subreddit:
-            subreddit = subreddit[2:]
-            
-        title, image_url, description = self.get_meme(subreddit=subreddit)
-        
-            
-        embed=discord.Embed(
-            title=title,
-            color=discord.Color.from_rgb(255, 52, 34)
-        )
-        
-        if image_url and (image_url.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp"))):  
-            embed.set_image(url=image_url)  # ✅ Show image if available
-        elif description:  
-            embed.description = description[:4096]  # ✅ Show text if no image (Discord limits to 4096 characters)
-        else:  
-            embed.description = "No image or description available."
-        
-        embed.set_image(url=image_url)
-        
-        if isinstance(ctx.channel, discord.DMChannel):
+        try:
+            if "r/" in subreddit:
+                subreddit = subreddit[2:]
+
+            title, image_url, description = self.get_meme(subreddit=subreddit)
+
+            embed = discord.Embed(
+                title=title,
+                color=discord.Color.from_rgb(255, 52, 34)
+            )
+
+            if image_url and image_url.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp")):  
+                embed.set_image(url=image_url)  # ✅ Show image if available
+            elif description:  
+                embed.description = description[:4096]  # ✅ Show text if no image
+            else:  
+                embed.description = "No image or description available."
+
+            embed.set_footer(text=f"From r/{subreddit}")  # ✅ Fixed footer
+
             await ctx.send(embed=embed)
-        else:
-            await ctx.send(embed=embed)
+        except Exception as e:
+            print(f"Error in /reddit command: {e}")
+            await ctx.send("An error occurred while fetching the meme.")
         
             
     @commands.command()
