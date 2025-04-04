@@ -173,6 +173,7 @@ async def load():
 async def main():
     async with client:
         await load()
+        print(f"TOKEN1 value: {repr(os.getenv('TOKEN1'))}")
         await client.start(token)
         
 try:
