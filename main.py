@@ -188,7 +188,6 @@ async def load():
 async def main():
     async with client:
         await load()
-        await start_web_server()
         await client.start(token)
         
 try:
