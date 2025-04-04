@@ -9,9 +9,8 @@ import asyncio
 import discord
 from discord.ext import commands
 from googletrans import Translator
-
-load_dotenv('.env')             
-token = os.environ.get('TOKEN1')
+       
+token = os.getenv('TOKEN1')
                                 
 intents = discord.Intents.all() 
 
