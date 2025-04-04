@@ -268,7 +268,7 @@ class Music(commands.Cog):
                     'throttled-rate': None,
                     'socket_timeout': 5,
                     'source_address': '0.0.0.0',
-                    #'cookiefile': cookie_file
+                    'cookiefile': cookie_file
                 }
 
                 
