@@ -3,7 +3,6 @@ import fcntl
 import logging
 import random
 import traceback
-from dotenv.main import load_dotenv # Error
 import os
 import asyncio
 import discord
