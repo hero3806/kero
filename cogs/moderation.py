@@ -713,62 +713,6 @@ class Moderation(commands.Cog):
         
         await channel.send(msg)
         
-    @commands.hybrid_command(name="serverrules", description="Minecraft Server Rules")
-    async def server_rules(self, ctx:commands.Context):
-        allowed_roles = {1291203849138344029, 1291345321867083807, 1290744543544741889, 1356513248480071750}
-        
-
-        if not any(role.id in allowed_roles for role in ctx.author.roles):
-            await ctx.send("You are not authorized for this command.")
-            return
-        
-        rulesEmbed = discord.Embed(
-            title=" GeneralRules",
-            description="Official Rules and Laws for the RB Minecraft server, **The Members always come first, so don't be afraid to give constructive criticism to Hero, Foxy, awstaples or Watcher.**",
-            color=discord.Color.from_rgb(38, 40, 43)
-        )
-        
-        rules= [
-            "No Stealing anything from any other player. [**32 Diamond Fine to the victim**]" ,
-            "No Griefing without prior permission. [**1 Day Ban**]",
-            "Don't go around killing people repeatedly without their consent. [**64 Diamond Fine to the victim (__If multiple times, 1 Day Ban__)**]",
-            "Don't destroy other players' builds or items without prior permission. If you, or a nearby creeper, destroys something that isn't yours then you have to fix it to the best of your ability or you will be punished with the crime if owner wants to press charges [**1 Day Ban**]",
-            "In case of public farms look for signs or book by the owner that says you are allowed to use the farm, if any questions, consult the staff",
-            "No Squatting. You are not allowed to move into someone else's base or builds without their permission. [**Seizure of items in the base**]",
-            "No killing player's pets (Tamed or not). [**32 Diamond Fine to the victim**]",
-            "Please do not set-up these traps or pranks that may or may not involve death. Do not place these in crowded areas. [**64 Diamond Fine to the victim (__If multiple times, 1 week Ban__)**]",
-            "Do not build farms, factories or shops in the housing district (spawn) or an authorized building that is not yours, you are free to build anything in your own land and plot [**Removal of plot and 5 Diamond Fine**]",
-            "Prank wars and Friendly grief battles are allowed ONLY if both parties are willingly agreeing to it"
-        ]
-
-        propertyRulesEmbed = discord.Embed(
-            title="Property Rules",
-            description="These rules are to protect both public properties (such as Iron Farms, Public farms, etc.) and private properties (such as bases, private farms, etc.)",
-            color=discord.Color.from_rgb(38, 40, 43)
-        )
-        
-        propertyRules = [
-            "All bases or plots need to be registered in <#1339259907802660915>, if not done so, your area will not be recognised as a base and any griefs (such as placing blocks, non-authorized entry, etc.) that have been caused on unclaimed land will NOT be taken action on.",
-            "Places that are recognised as public property (such as Iron Farms, Mob farms, etc.) are allowed in but no griefs that cause damage to the property is not allowed [**10 Diamond Fine to the property owner**]",
-            "Absolutely no griefs are allowed in other's bases unless the owner gives permission to cause grief or changes [**32 Diamond Fine**]",
-            "You are required to follow the rules that have been given by the property owner (ex: no going to \"x\" place without permission, etc), Any rules made by property owners need to have a definitive fine placed in and a sign board OR a book with the rules need to be put in outside the property to be recognised as a property rule. [**Owner's Descision**]",
-            "TNT is banned from being placed at Spawn Mountain. However, if the TNT is being used for a farm (such as tree farm) or netherite mining and is not destroying any other property outside that is claimed or unclaimed, then it is allowed [**1 Day ban**]"
-        ]
-
-        for i, v in enumerate(rules, start=1): rulesEmbed.add_field(name=f"Rule #{i}", value=v, inline=False)
-        for i, v in enumerate(propertyRules, start=1): propertyRulesEmbed.add_field(name=f"Rule #{i}", value=v, inline=False)
-        
-        await ctx.send(embed=rulesEmbed)
-        await ctx.send(embed=propertyRulesEmbed)
-        
-        if isinstance(ctx, commands.Context):  # Prefix Command
-            await ctx.send(embed=rulesEmbed)
-            await ctx.send(embed=propertyRulesEmbed)
-        else:  # Slash Command (Interaction)
-            await ctx.interaction.response.send_message(embed=rulesEmbed)
-            await ctx.interaction.response.send_message(embed=propertyRulesEmbed)
-            
-        
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
         
