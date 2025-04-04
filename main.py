@@ -8,6 +8,7 @@ import asyncio
 import discord
 from discord.ext import commands
 from googletrans import Translator
+from custom_extensions.keep_alive import start_web_server
 from flask import Flask
 import threading
        
@@ -187,6 +188,7 @@ async def load():
 async def main():
     async with client:
         await load()
+        await start_web_server()
         await client.start(token)
         
 try:
