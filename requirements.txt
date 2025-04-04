@@ -9,3 +9,4 @@ pillow
 mcrcon
 requests
 aiohttp
+praw
