@@ -324,36 +324,34 @@ class Moderation(commands.Cog):
             await ctx.interaction.response.send_message(embed=embed)
     
         
+    @commands.has_permissions(manage_guild=True)
     @commands.hybrid_command(name="addrule", description="Amend or Add a rule")
-    async def add_rule(self, ctx:commands.Context,*, rule:str):
+    async def add_rule(self, ctx: commands.Context, *, rule: str):
         """Adds a rule"""
         try:
-            if ctx.author.id in [725371378517147668, 974348956010151976, 1049824457058955317, 706824237947682917, 1072157363345297448, 1271890618250956831]:
-                path = "serverSetting/1290743571023925279/rules.json"
-                guild_id = str(ctx.guild.id)
-                rules_data = JSON.load_json(path)
-            
-                guild_rules = rules_data.get(guild_id, {})
-                
-                existing_numbers = [int(k) for k in guild_rules.keys()] if guild_rules else [0]
-                new_rule_number = max(existing_numbers) +1
-                
-                guild_rules[str(new_rule_number)] = rule
-                rules_data[guild_id] = guild_rules
-                
-                JSON.dump_json(path, rules_data)
-                
-                await ctx.send(embed=discord.Embed(
-                    title=":white_check_mark: Successfully amended new rule!",
-                    description=f"Rule #{new_rule_number}: {rule}",
-                    color=discord.Color.green()
-                ))
-            else:
-                await ctx.send("You are not permitted to enter new rules.")
-        except:
-            await ctx.send("An error occured! Please try again later.")
+            guild_id = str(ctx.guild.id)
+            path = f"serverSetting/{guild_id}/rules.json"
+            rules_data = JSON.load_json(path)
+
+            guild_rules = rules_data.get(guild_id, {})
+            existing_numbers = [int(k) for k in guild_rules.keys()] if guild_rules else [0]
+            new_rule_number = max(existing_numbers) + 1
+
+            guild_rules[str(new_rule_number)] = rule
+            rules_data[guild_id] = guild_rules
+
+            JSON.dump_json(path, rules_data)
+
+            await ctx.send(embed=discord.Embed(
+                title=":white_check_mark: Successfully amended new rule!",
+                description=f"Rule #{new_rule_number}: {rule}",
+                color=discord.Color.green()
+            ))
+        except Exception as e:
+            await ctx.send("An error occurred! Please try again later.")
             logging.error(traceback.format_exc())
-            
+
+
     @commands.has_permissions(ban_members=True)
     @commands.hybrid_command(name="ban", description="Ban a user.")
     async def ban(self, ctx:commands.Context,user:discord.Member,*,reason:str = "No reason provided"):
@@ -516,59 +514,48 @@ class Moderation(commands.Cog):
                 await ctx.interaction.response.send_message(embed=embed)
         
             
+    @commands.has_permissions(manage_guild=True)
     @commands.hybrid_command(name="removerule", description="Removes a rule.")
-    async def remove_rule(self, ctx:commands.Context,*, number: str):
+    async def remove_rule(self, ctx: commands.Context, *, number: str):
         """Removes a rule"""
         try:
-            if ctx.author.get_role(1291345321867083807):
-                path = "serverSetting/1290743571023925279/rules.json"
-                guild_id = str(ctx.guild.id)
-                
-                rules_data = JSON.load_json(path)         
-                guild_rules = rules_data.get(guild_id, {})
-                
-                if number in guild_rules:
-                    del guild_rules[number]
-                    
-                    sorted_rules = sorted((int(k), v) for k, v in guild_rules.items())
-                    renumbered_rules = {str(i+1): rule for i, (_, rule) in enumerate(sorted_rules)}
-                    
-                    rules_data[guild_id] = renumbered_rules
-                    JSON.dump_json(path, rules_data)
-                
-                    embed=discord.Embed(
-                        title=":white_check_mark: Successfully removed the rule!",
-                        color=discord.Color.green()
-                    )
-                    
-                    if isinstance(ctx, commands.Context):  # Prefix Command
-                        await ctx.send(embed=embed)
-                    else:  # Slash Command (Interaction)
-                        await ctx.interaction.response.send_message(embed=embed)
-                else:
-                    embed=discord.Embed(
-                        title=":x: That rule number does not exist.",
-                        color=discord.Color.red()
-                    )
-                    if isinstance(ctx, commands.Context):  # Prefix Command
-                        await ctx.send(embed=embed)
-                    else:  # Slash Command (Interaction)
-                        await ctx.interaction.response.send_message(embed=embed)
+            guild_id = str(ctx.guild.id)
+            path = f'serverSetting/{guild_id}/rules.json'
+
+            rules_data = JSON.load_json(path)
+            guild_rules = rules_data.get(guild_id, {})
+
+            if number in guild_rules:
+                del guild_rules[number]
+
+                sorted_rules = sorted((int(k), v) for k, v in guild_rules.items())
+                renumbered_rules = {str(i + 1): rule for i, (_, rule) in enumerate(sorted_rules)}
+
+                rules_data[guild_id] = renumbered_rules
+                JSON.dump_json(path, rules_data)
+
+                embed = discord.Embed(
+                    title=":white_check_mark: Successfully removed the rule!",
+                    color=discord.Color.green()
+                )
+                await ctx.send(embed=embed)
             else:
-                if isinstance(ctx, commands.Context):  # Prefix Command
-                    await ctx.send("You are not permitted to delete rules.")
-                else:  # Slash Command (Interaction)
-                    await ctx.interaction.response.send_message("You are not permitted to delete rules.")
-        except:
-            await ctx.send("An error occured! Please try again later.")
+                embed = discord.Embed(
+                    title=":x: That rule number does not exist.",
+                    color=discord.Color.red()
+                )
+                await ctx.send(embed=embed)
+        except Exception as e:
+            await ctx.send("An error occurred! Please try again later.")
             logging.error(traceback.format_exc())
-            
+
+
     @commands.hybrid_command(name="rules", description="Shows the current rule list.")
     async def rules(self,ctx:commands.Context):
         """Rule template of the basement"""
         try:
             if ctx.author.id == 1278099905746964550 or ctx.author.id == 725371378517147668:
-                path = "serverSetting/1290743571023925279/rules.json"
+                path = f"serverSetting/{ctx.guild.id}/rules.json"
                 guild_id = str(ctx.guild.id)
                 
                 rules_data = JSON.load_json(file=path)
@@ -617,94 +604,71 @@ class Moderation(commands.Cog):
         except Exception as e:
             logging.error(traceback.format_exc())
             
+    @commands.has_permissions(manage_guild=True)
     @commands.hybrid_command(name="changerule", description="Change a rule")
-    async def change_rule(self, ctx:commands.Context):
-        if ctx.author.get_role(1291345321867083807):
-            rules_path = "serverSetting/1290743571023925279/rules.json"
-            guild_id = str(ctx.guild.id)
-            
-            rules_data = JSON.load_json(rules_path)
-            rules = rules_data.get(guild_id, {})
-            
-            if not rules:
-                embed=discord.Embed(
-                    title="<:x1:1352897564625862656> No Rules on this server!",
-                    description="Add new rules using \"`$add_rule <rule>`\"!"
-                )
-                if isinstance(ctx, commands.Context):  # Prefix Command
-                    await ctx.send(embed=embed)
-                else:  # Slash Command (Interaction)
-                    await ctx.interaction.response.send_message(embed=embed)
-                return
-            
-            view = discord.ui.View()
-            view.add_item(RuleSelect(rules,rules_path,guild_id))
-            
-            embed=discord.Embed(
-                title="<:help:1352921220038922314> Select the rule you want to change!",
-                description="Undoing rule change is **IRREVERSABLE**! I recommend you to backup your old rule! <:silly:1352921704376045638>",
-                color=discord.Color.from_rgb(224, 200, 255)
+    async def change_rule(self, ctx: commands.Context):
+        """Change an existing rule"""
+        rules_path = f"serverSetting/{ctx.guild.id}/rules.json"
+        guild_id = str(ctx.guild.id)
+
+        rules_data = JSON.load_json(rules_path)
+        rules = rules_data.get(guild_id, {})
+
+        if not rules:
+            embed = discord.Embed(
+                title="<:x1:1352897564625862656> No Rules on this server!",
+                description="Add new rules using \"`$add_rule <rule>`\"!"
             )
-            if isinstance(ctx, commands.Context):  # Prefix Command
-                await ctx.send(embed=embed,view=view, ephemeral=True)
-            else:  # Slash Command (Interaction)
-                await ctx.interaction.response.send_message(embed=embed,view=view, ephemeral=True)
-        else:
-            embed=discord.Embed(
-                title="<:x1:1352897564625862656> You are not an Admin!",
-                description="Better luck next time! <:silly:1352921704376045638>",
-                color=discord.Color.red()
-            )
-            embed.set_footer(text="P.S. Apply for admin/moderator")
-            if isinstance(ctx, commands.Context):  # Prefix Command
-                await ctx.send(embed=embed)
-            else:  # Slash Command (Interaction)
-                await ctx.interaction.response.send_message(embed=embed)
-            
+            await ctx.send(embed=embed)
+            return
+
+        view = discord.ui.View()
+        view.add_item(RuleSelect(rules, rules_path, guild_id))
+
+        embed = discord.Embed(
+            title="<:help:1352921220038922314> Select the rule you want to change!",
+            description="Undoing rule change is **IRREVERSIBLE**! I recommend you to back up your old rule! <:silly:1352921704376045638>",
+            color=discord.Color.from_rgb(224, 200, 255)
+        )
+        await ctx.send(embed=embed, view=view, ephemeral=True)
+
+
+    @commands.has_permissions(manage_guild=True)
     @commands.hybrid_command(name="rule", description="Preview a rule")
-    async def rule(self, ctx:commands.Context, rule_no:str):
+    async def rule(self, ctx: commands.Context, rule_no: str):
+        """Preview a specific rule"""
         try:
-            rules_path = "serverSetting/1290743571023925279/rules.json"
+            rules_path = f"serverSetting/{ctx.guild.id}/rules.json"
             guild_id = str(ctx.guild.id)
-            
+
             rules_data = JSON.load_json(rules_path)
-            
             rules = rules_data.get(guild_id, {})
-            
+
             if not rules:
-                embed=discord.Embed(
+                embed = discord.Embed(
                     title="<:x1:1352897564625862656> No Rules on this server!",
                     description="Add new rules using \"`$add_rule <rule>`\"!"
                 )
-                if isinstance(ctx, commands.Context):  # Prefix Command
-                    await ctx.send(embed=embed)
-                else:  # Slash Command (Interaction)
-                    await ctx.interaction.response.send_message(embed=embed)
-                
-            
+                await ctx.send(embed=embed)
+                return
+
             if int(rule_no) <= len(rules):
-                embed=discord.Embed(
+                embed = discord.Embed(
                     title=f"<:star:1352674534733385749> Rule #{rule_no}",
                     description=rules[rule_no],
                     color=discord.Color.from_rgb(38, 40, 43)
                 )
                 embed.timestamp = datetime.now(timezone.utc)
-                if isinstance(ctx, commands.Context):  # Prefix Command
-                    await ctx.send(embed=embed)
-                else:  # Slash Command (Interaction)
-                    await ctx.interaction.response.send_message(embed=embed)
+                await ctx.send(embed=embed)
             else:
-                embed=discord.Embed(
+                embed = discord.Embed(
                     title="<:x1:1352897564625862656> Invalid rule number!",
                     description=f"Add a correct rule number! There are `{len(rules)}` in this server.",
                     color=discord.Color.red()
                 )
-                if isinstance(ctx, commands.Context):  # Prefix Command
-                    await ctx.send(embed=embed)
-                else:  # Slash Command (Interaction)
-                    await ctx.interaction.response.send_message(embed=embed)
+                await ctx.send(embed=embed)
         except Exception as e:
-            print(e)
+            logging.error(traceback.format_exc())
             
     @commands.is_owner()
     @commands.command()
@@ -715,4 +679,4 @@ class Moderation(commands.Cog):
         
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
-        
+
