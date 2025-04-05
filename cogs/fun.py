@@ -23,6 +23,7 @@ class Fun(commands.Cog):
             client_secret="62zJFUaYCJObRgkku1Ovp-Tt2OgOaw",
             user_agent="keroREAL"
         )
+        self.afkpings = defaultdict(list)
         
     def load_json(self, file):
         os.makedirs(os.path.dirname(file), exist_ok=True)
@@ -54,6 +55,31 @@ class Fun(commands.Cog):
         except Exception as e:
             print(f"Error fetching meme: {e}")
             return "Meme Not Found", None, "Error fetching meme"
+        
+    @commands.Cog.listener()
+    async def on_message(self, message:discord.Message):
+        if message.author.bot: return
+        if self.afkpings and message.mentions:
+            for user_id in self.afkpings:
+                user = message.guild.get_member(user_id)
+                
+                if user in message.mentions:
+                    await message.channel.send(embed=discord.Embed(
+                        title="<:warning:1352674332928774144> This user is AFK!",
+                        description=f"{user.name} is AFK because: {self.afkpings[user.id]}",
+                        color=discord.Color.yellow()
+                    ))
+                    
+                if message.author.id in self.afkpings:
+                    await message.channel.send(embed=discord.Embed(
+                        title=f"<:star:1352674534733385749> Welcome Back, {message.author.id}",
+                        description=f"Reason `{self.afkpings[message.author.id]}`",
+                        color=discord.Color.green()
+                    ))
+            
+                
+                    
+
         
     @commands.Cog.listener()
     async def on_message_delete(self, message:discord.Message):
@@ -234,6 +260,19 @@ class Fun(commands.Cog):
         await ctx.send(msg)
         
     @commands.command()
+    async def afk(self, ctx:commands.Context,*, reason:str = "AFK"):
+        """Make the bot say something and then delete it"""
+        await ctx.message.delete()
+        await ctx.send(embed=discord.Embed(
+            title="<:tick:1352674451099095180> AFK set!",
+            description=f"AFK for: `{reason}`",    
+            color=discord.Colour.green()
+        ))
+        
+        self.afkpings[ctx.author.id] = reason
+        
+        
+    @commands.command()
     async def ball8(self,ctx:commands.Context,*,msg):
         """Absolutely completely not rigged 8 ball command which sends yes or no"""
         option = random.choice(["nope not at all", "YES ABSOLUTELY"])
@@ -321,30 +360,6 @@ class Fun(commands.Cog):
         )
         
         await ctx.send(embed=embed)
-    
-    @commands.command()
-    async def rape(self, ctx:commands.Context, user:discord.User):
-        """i misspelt \"rap\" i swear please dont arrest me-"""
-        embed = discord.Embed(
-            color=discord.Colour.from_rgb(54, 57, 63)
-        )
-        
-        gif = random.choice(["https://media1.tenor.com/m/JH5ELZvMg6gAAAAd/sex-erotic.gif", "https://media1.tenor.com/m/Zu93Ln0TiZMAAAAd/dudu-massage-bubu-ass-oh-yeah-baby.gif"])
-        embed.set_image(url=gif)
-        
-        await ctx.send(f"*** :eggplant: OH NO! __{user.display_name}__ has been RAPED!***", embed=embed)
-        
-    @commands.command()
-    async def knife(self,ctx:commands.Context,user:discord.Member):
-        """Sends the amount of knife eaten"""
-        perc = random.randint(0,10000)
-        embed = discord.Embed(
-            title="knife eaten r8 machine",
-            description=f"{user.name.replace('#0', '')} has eaten {str(perc)} metal knives.",
-            color=discord.Colour.from_rgb(54, 57, 63)
-        )
-        
-        await ctx.send(embed=embed)
         
     @commands.command()
     async def bna(self,ctx:commands.Context,user:discord.Member,*, reason):
@@ -355,29 +370,6 @@ class Fun(commands.Cog):
             color=discord.Colour.green()
         )
         await ctx.send(embed=embed)
-        
-    @commands.command()
-    async def delchannel(self,ctx:commands.Context,channel, reason):
-        """idek why this is here (fake deletes a channel)"""
-        embed=discord.Embed(
-            title=f":white_check_mark: Succesfully Removed the Channel {channel}",
-            description=f"`Reason:` {str(reason)}",
-            color=discord.Colour.green()
-        )
-        await ctx.send(embed=embed)
-        
-    @commands.command()
-    async def kill(self, ctx:commands.Context, user:discord.User):
-        """KILL SOMEONE (for legal reasons this is a joke)"""
-        embed = discord.Embed(
-            color=discord.Colour.from_rgb(54, 57, 63)
-        )
-        
-        gif= random.choice(["https://media1.tenor.com/m/b7UhYIWfmXEAAAAd/yumeko-mirai-nikki.gif", "https://media1.tenor.com/m/jrnH6CdNne0AAAAd/2s.gif"])
-        
-        embed.set_image(url=gif)
-        
-        await ctx.send(content=f"🔪**| {user.mention}*, you just got VIOLENTLY MURDERED by* {ctx.author.mention}**", embed=embed)
         
             
 async def setup(bot):
