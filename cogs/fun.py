@@ -59,14 +59,14 @@ class Fun(commands.Cog):
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
         if message.author.bot: return
-        if self.afkpings and message.mentions:
+        if self.afkpings:
             for user_id in self.afkpings:
                 user = message.guild.get_member(user_id)
                 
                 if user in message.mentions:
                     await message.channel.send(embed=discord.Embed(
                         title="<:warning:1352674332928774144> This user is AFK!",
-                        description=f"{user.name} is AFK because: {self.afkpings[user.id]}",
+                        description=f"{user.name} is AFK because: `{self.afkpings[user.id]}`",
                         color=discord.Color.yellow()
                     ))
                     
@@ -76,6 +76,8 @@ class Fun(commands.Cog):
                         description=f"Reason `{self.afkpings[message.author.id]}`",
                         color=discord.Color.green()
                     ))
+                    
+                    del self.afkpings[message.author.id]
             
                 
                     
