@@ -1,6 +1,6 @@
 .env
-serverSetting
 discloud
 .venv
 .vscode
 startup.spec
+cogs/keromons.py
