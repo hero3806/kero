@@ -70,9 +70,9 @@ class Fun(commands.Cog):
                         color=discord.Color.yellow()
                     ))
                     
-                if message.author.id in self.afkpings.keys():
+                if message.author.id in self.afkpings:
                     await message.channel.send(embed=discord.Embed(
-                        title=f"<:star:1352674534733385749> Welcome Back, {message.author.id}",
+                        title=f"<:star:1352674534733385749> Welcome Back, {message.author.name}",
                         description=f"Reason `{self.afkpings[message.author.id]}`",
                         color=discord.Color.green()
                     ))
