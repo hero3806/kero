@@ -9,5 +9,4 @@ mcrcon
 requests
 aiohttp
 praw
-Flask
 ffmpeg

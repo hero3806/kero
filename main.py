@@ -9,8 +9,6 @@ import discord
 from discord.ext import commands
 from googletrans import Translator
 from custom_extensions.keep_alive import start_web_server
-from flask import Flask
-import threading
        
 token = os.getenv('TOKEN1')
                                 
@@ -42,18 +40,6 @@ def release_lock():
         os.remove(LOCK_FILE)
         
 acquire_lock()
-
-app = Flask(__name__)
-
-@app.route("/")
-def home():
-    return "Bot is running"
-
-def run_webserver():
-    app.run(host="0.0.0.0", port=8000)
-
-# Run the web server in a separate thread
-threading.Thread(target=run_webserver, daemon=True).start()
 
 @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 @discord.app_commands.user_install()
@@ -186,6 +172,7 @@ async def load():
     
 
 async def main():
+    await start_web_server()
     async with client:
         await load()
         await client.start(token)
