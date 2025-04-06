@@ -23,6 +23,7 @@ class Fun(commands.Cog):
             client_secret="62zJFUaYCJObRgkku1Ovp-Tt2OgOaw",
             user_agent="keroREAL"
         )
+        self.messages = defaultdict(list)
         self.afkpings = defaultdict(list)
         
     def load_json(self, file):
@@ -59,28 +60,56 @@ class Fun(commands.Cog):
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
         if message.author.bot: return
-        if self.afkpings:
-            for user_id in self.afkpings:
-                user = message.guild.get_member(user_id)
-                
-                if user in message.mentions:
+        
+        if self.afkpings and message.mentions:
+            for mentioned_user in message.mentions:
+                if mentioned_user.id in self.afkpings:
+                    # Initialize the messages dictionary for the mentioned user if not present
+                    if mentioned_user.id not in self.messages:
+                        self.messages[mentioned_user.id] = {}
+
+                    # Store the message content and the user who pinged
+                    if message.author.id not in self.messages[mentioned_user.id]:
+                        self.messages[mentioned_user.id][message.author.id] = []
+                    self.messages[mentioned_user.id][message.author.id].append(message.content)
+
+                    # Notify that the mentioned user is AFK
                     await message.channel.send(embed=discord.Embed(
                         title="<:warning:1352674332928774144> This user is AFK!",
-                        description=f"{user.name} is AFK because: `{self.afkpings[user.id]}`",
+                        description=f"{mentioned_user.name} is AFK because: `{self.afkpings[mentioned_user.id]}`",
                         color=discord.Color.yellow()
                     ))
-                    
-                if message.author.id in self.afkpings:
-                    await message.channel.send(embed=discord.Embed(
-                        title=f"<:star:1352674534733385749> Welcome Back, {message.author.name}",
-                        description=f"Reason `{self.afkpings[message.author.id]}`",
-                        color=discord.Color.green()
-                    ))
-                    
-                    del self.afkpings[message.author.id]
-            
-                
-                    
+                        
+        if message.author.id in self.afkpings:
+            embed = discord.Embed(
+                title=f"<:star:1352674534733385749> Welcome Back, {message.author.name}!",
+                description=f"Reason: `{self.afkpings[message.author.id]}`",
+                color=discord.Color.green()
+            )
+
+            # Add a field showing the users who pinged them and their messages
+            if message.author.id in self.messages:
+                field_description = ""
+                for pinged_user_id, pinged_messages in self.messages[message.author.id].items():
+                    pinged_user = message.guild.get_member(pinged_user_id)
+                    if pinged_user:
+                        # Combine all messages from the same user
+                        for msg in pinged_messages:
+                            field_description += f"`{pinged_user.display_name}:`{msg}\n"
+
+                embed.add_field(
+                    name="Users who pinged you:",
+                    value=field_description if field_description else "No one has pinged you!",
+                    inline=False
+                )
+
+            # Remove the user from the AFK list and clear their messages
+            del self.afkpings[message.author.id]
+            if message.author.id in self.messages:
+                del self.messages[message.author.id]
+
+            # Send the "Welcome Back" embed
+            await message.channel.send(embed=embed)
 
         
     @commands.Cog.listener()
