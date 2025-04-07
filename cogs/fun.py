@@ -148,7 +148,7 @@ class Fun(commands.Cog):
         
     @commands.command()
     async def leave(self, ctx:commands.Context):
-        ctx.author.kick(reason="imagine")
+        await ctx.author.kick(reason="imagine")
         
         await ctx.author.dm_channel.send(embed=discord.Embed(
             title="NEVER USE MY $leave COMMAND EVER AGAIN",
