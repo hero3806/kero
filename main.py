@@ -10,12 +10,12 @@ from discord.ext import commands
 from googletrans import Translator
 from custom_extensions.keep_alive import start_web_server
        
-token = os.getenv('TOKEN1')
+token = os.getenv('TOKEN2')
                                 
 intents = discord.Intents.all() 
 
 
-client=commands.Bot(command_prefix='$', intents=intents)
+client=commands.Bot(command_prefix='%', intents=intents)
 
 client.description="An all-in-one bot with features such as Music, Karma, Grabbers[Profile Pics, etc.] and moderation!"
 client.help_command=None

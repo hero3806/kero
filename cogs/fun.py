@@ -166,12 +166,6 @@ class Fun(commands.Cog):
         
         embed.set_image(url=img)
         await ctx.send(embed=embed)
-        
-    @commands.command()
-    async def leave(self, ctx:commands.Context):
-        leave_server = self.client.get_guild(1290743571023925279)
-        await leave_server.leave()
-        await ctx.send(f"Left {leave_server.name}")
 
     @commands.command()
     async def bigBanana(self, ctx):
