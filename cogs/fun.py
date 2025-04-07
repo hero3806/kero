@@ -127,6 +127,7 @@ class Fun(commands.Cog):
                         description=f"{mentioned_user.display_name} is AFK because: `{self.afkpings[mentioned_user.id]}`",
                         color=discord.Color.yellow()
                     ))
+                    
 
         
     @commands.Cog.listener()
@@ -144,6 +145,16 @@ class Fun(commands.Cog):
     async def bestbot(self,ctx:commands.Context):
         """Kero's the best bot"""
         await ctx.send("Who has better aura?: KERO \n Who can looks max?: KERO \n Who can't do a command?: BORIS 2.0 \n Who uses python?: KERO \n **OVERALL AURA: KERO (ate and left no crumbs)**")
+        
+    @commands.command()
+    async def leave(self, ctx:commands.Context):
+        ctx.author.kick(reason="imagine")
+        
+        await ctx.author.dm_channel.send(embed=discord.Embed(
+            title="NEVER USE MY $leave COMMAND EVER AGAIN",
+            description="LLLLLLLLLL",
+            color=discord.Colour.red()
+        ))
         
     @commands.command()
     async def displayname_test(self,ctx:commands.Context):
