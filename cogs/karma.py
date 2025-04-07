@@ -35,7 +35,6 @@ class Karma(commands.Cog):
         message_id = message.id
         user_id = str(message.author.id)
         reacter_id = str(user.id)
-        guild = message.guild
         guild_id = message.guild.id
         
         if message_id not in self.reacted_users:
@@ -139,7 +138,7 @@ class Karma(commands.Cog):
     @commands.command()
     async def karma(self, ctx:commands.Context, user:discord.User):
         """View a user's karma"""
-        file = f"serverSetting/{str(ctx.guild.id)}  /karma.json"
+        file = f"serverSetting/{str(ctx.guild.id)}/karma.json"
         karma = self.load_json(file)
         embed=discord.Embed(
             title=f"Karma of {user.name}: ",

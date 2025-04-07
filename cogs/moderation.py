@@ -61,6 +61,71 @@ class RuleSelect(discord.ui.Select):
                 await interaction.response.send_modal(RuleEditModal(rule_no, rules[rule_no], self.rules_path, self.guild_id))
         else:
             interaction.response.send_message("You cannot use this feature!", ephemeral=True)
+            
+class ActionModal(discord.ui.Modal, title="New Report"):
+    def __init__(self, user_id: int, warns_path: str):
+        super().__init__()
+        self.user_id = user_id
+        self.warns_path = warns_path
+        
+        self.reason = discord.ui.TextInput(
+            label="Reason",
+            default="Enter a reason (optional)",
+            style=discord.TextStyle.paragraph,
+            required=False
+        )
+        
+        self.mute_time = discord.ui.TextInput(
+            label="Mute Time",
+            default="Enter a mute amount [IN SECONDS].",
+            style=discord.TextStyle.short,
+            required=True
+        )
+        
+        self.add_item(self.reason)
+        self.add_item(self.mute_time)
+        
+    async def on_submit(self, inter: discord.Interaction):
+        warns_data = JSON.load_json(file=self.warns_path)
+        guild_id = str(inter.guild.id)
+        user_id = str(self.user_id)
+        
+        if guild_id not in warns_data:
+            warns_data[guild_id] = {}
+            
+        if user_id not in warns_data[guild_id]:
+            warns_data[guild_id][user_id] = {"warns":0, "mutes":0, "reasons": []}
+        
+        reason = self.reason.value if self.reason.value else "No Reason Provided"
+        mute_time = int(self.mute_time.value)
+        
+        warns_data[guild_id][user_id]["mutes"] += 1
+        warns_data[guild_id][user_id]["reasons"].append({
+            "type": "mutes",
+            "reason": reason,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "duration": mute_time
+        })
+        
+        JSON.dump_json(self.warns_path, warns_data)
+        
+        user = inter.guild.get_member(self.user_id)
+        if user:
+            time_delta = timedelta(seconds=mute_time)
+            await user.edit(timed_out_until=discord.utils.utcnow() + time_delta, reason=reason)
+            
+        embed = discord.Embed(
+            title="<:tick:1352674451099095180> Successfully created report!",
+            description=""
+        )
+class ReportButtons(discord.ui.Button):
+    def __init__(self, user_id: int, warns_path: str, messaged_embed):
+        super().__init__(label="Create Report", style=discord.ButtonStyle.danger)
+        self.user_id = user_id
+        self.warns_path = warns_path
+        self.messaged_embed = messaged_embed
+    async def callback(self, inter:discord.Interaction):
+        await inter.response.send_modal(ActionModal(self.user_id, self.warns_path))
         
 class Moderation(commands.Cog):
     """Moderation that is half-assed."""
@@ -82,18 +147,12 @@ class Moderation(commands.Cog):
     @commands.hybrid_command(name="warn", description="Warns a user")
     async def warn(self, ctx:commands.Context, user:discord.User,*, reason:str = "No reason provided"):
         try:
-            allowed_roles = {1291203849138344029, 1291345321867083807, 1290744543544741889, 1356513248480071750}
-        
-            # Check if the user has any of the roles
-            if not any(role.id in allowed_roles for role in ctx.author.roles):
-                await ctx.send("You are not authorized for this command.")
-                return
             
             guild = ctx.guild
             guild_id = str(guild.id)
             
             user_id = str(user.id)
-            
+            reports_channel = guild.get_channel(1358436604741419220)
             file=f"serverSetting/{guild_id}/warns.json"
             
             warns_data = JSON.load_json(file)
@@ -121,6 +180,20 @@ class Moderation(commands.Cog):
             
             if isinstance(ctx, commands.Context):  # Prefix Command
                 await ctx.send(embed=embed)
+                if (user_warns%3) == 0:
+                    report_embed = discord.Embed(
+                        title="<:warning:1352674332928774144> New Report!",
+                        description="This User has reached a punishment!",
+                        color=discord.Color.yellow()
+                    )
+                    
+                    report_embed.add_field(
+                        name="User Details",
+                        value=f"> Name: `{user.name}`\n> Warns: `{user_warns}`\n> User ID: `{user_id}`",
+                        inline=False
+                    )
+                    
+                    message_embeded = reports_channel.send(embed=report_embed)
             else:  # Slash Command (Interaction)
                 await ctx.interaction.response.send_message(embed=embed)
         except Exception as e:
@@ -178,7 +251,8 @@ class Moderation(commands.Cog):
             user_reasons.append({
                 "type": "mute", 
                 "reason": reason, 
-                "timestamp": datetime.now(timezone.utc).isoformat()
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "duration": time
             })
             
             warns_data[guild_id][user_id]["mutes"] = user_mutes

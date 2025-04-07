@@ -43,16 +43,27 @@ class Fun(commands.Cog):
     def get_meme(self, subreddit:str):
         url = f"https://meme-api.com/gimme/{subreddit}"
         try:
-            response = requests.get(url, timeout=5).json()
+            response = requests.get(url, timeout=5)
+            
+            if response.status_code != 200:
+                return "Meme Not Found", None, f"Error fetching meme: HTTP {response.status_code}"
 
-            if "message" in response:
-                return "Meme Not Found", None, "Error fetching meme: " + response["message"]    
+            try:
+                data = response.json()
+            except ValueError:
+                return "Meme Not Found", None, "Error fetching meme: Invalid JSON returned"
 
-            title = response.get("title", "Unknown Meme")
-            image_url = response.get("url")
-            description = response.get("selftext", "")
+            # Check for API-specific error messages
+            if "message" in data:
+                return "Meme Not Found", None, "Error fetching meme: " + data["message"]
+
+            # Continue as normal
+            title = data.get("title", "Unknown Meme")
+            image_url = data.get("url")
+            description = data.get("selftext", "")
 
             return title, image_url, description
+
         except Exception as e:
             print(f"Error fetching meme: {e}")
             return "Meme Not Found", None, "Error fetching meme"
@@ -61,28 +72,9 @@ class Fun(commands.Cog):
     async def on_message(self, message:discord.Message):
         if message.author.bot: return
         
-        if self.afkpings and message.mentions:
-            for mentioned_user in message.mentions:
-                if mentioned_user.id in self.afkpings:
-                    # Initialize the messages dictionary for the mentioned user if not present
-                    if mentioned_user.id not in self.messages:
-                        self.messages[mentioned_user.id] = {}
-
-                    # Store the message content and the user who pinged
-                    if message.author.id not in self.messages[mentioned_user.id]:
-                        self.messages[mentioned_user.id][message.author.id] = []
-                    self.messages[mentioned_user.id][message.author.id].append(message.content)
-
-                    # Notify that the mentioned user is AFK
-                    await message.channel.send(embed=discord.Embed(
-                        title="<:warning:1352674332928774144> This user is AFK!",
-                        description=f"{mentioned_user.name} is AFK because: `{self.afkpings[mentioned_user.id]}`",
-                        color=discord.Color.yellow()
-                    ))
-                        
         if message.author.id in self.afkpings:
             embed = discord.Embed(
-                title=f"<:star:1352674534733385749> Welcome Back, {message.author.name}!",
+                title=f"<:star:1352674534733385749> Welcome Back, {message.author.display_name}!",
                 description=f"Reason: `{self.afkpings[message.author.id]}`",
                 color=discord.Color.green()
             )
@@ -95,7 +87,10 @@ class Fun(commands.Cog):
                     if pinged_user:
                         # Combine all messages from the same user
                         for msg in pinged_messages:
-                            field_description += f"`{pinged_user.display_name}:`{msg}\n"
+                            mention = f"<@{message.author.id}>"
+                            content_without_mention = msg["content"].replace(mention, "").strip()
+                            content = content_without_mention if content_without_mention else "Jump to message"
+                            field_description += f"`{pinged_user.display_name}:` {mention} -> [{content}]({msg["link"]})\n"
 
                 embed.add_field(
                     name="Users who pinged you:",
@@ -110,6 +105,28 @@ class Fun(commands.Cog):
 
             # Send the "Welcome Back" embed
             await message.channel.send(embed=embed)
+            
+        if self.afkpings and message.mentions:
+            for mentioned_user in message.mentions:
+                if mentioned_user.id in self.afkpings:
+                    # Initialize the messages dictionary for the mentioned user if not present
+                    if mentioned_user.id not in self.messages:
+                        self.messages[mentioned_user.id] = {}
+
+                    # Store the message content and the user who pinged
+                    if message.author.id not in self.messages[mentioned_user.id]:
+                        self.messages[mentioned_user.id][message.author.id] = []
+                    self.messages[mentioned_user.id][message.author.id].append({
+                        "content": message.content,
+                        "link": message.jump_url
+                    })
+
+                    # Notify that the mentioned user is AFK
+                    await message.channel.send(embed=discord.Embed(
+                        title="<:warning:1352674332928774144> This user is AFK!",
+                        description=f"{mentioned_user.display_name} is AFK because: `{self.afkpings[mentioned_user.id]}`",
+                        color=discord.Color.yellow()
+                    ))
 
         
     @commands.Cog.listener()
@@ -324,13 +341,13 @@ class Fun(commands.Cog):
             )
 
             if image_url and image_url.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp")):  
-                embed.set_image(url=image_url)  # ✅ Show image if available
+                embed.set_image(url=image_url)  
             elif description:  
-                embed.description = description[:4096]  # ✅ Show text if no image
+                embed.description = description[:4096] 
             else:  
                 embed.description = "No image or description available."
 
-            embed.set_footer(text=f"From r/{subreddit}")  # ✅ Fixed footer
+            embed.set_footer(text=f"From r/{subreddit}") 
 
             await ctx.send(embed=embed)
         except Exception as e:

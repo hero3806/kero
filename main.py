@@ -8,7 +8,6 @@ import asyncio
 import discord
 from discord.ext import commands
 from googletrans import Translator
-from custom_extensions.keep_alive import start_web_server
        
 token = os.getenv('TOKEN1')
                                 
@@ -172,7 +171,6 @@ async def load():
     
 
 async def main():
-    await start_web_server()
     async with client:
         await load()
         await client.start(token)
