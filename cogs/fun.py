@@ -15,6 +15,7 @@ class Fun(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
         self.msgdel = deque(maxlen=4)
+        self.msgreacted = deque(maxlen=4)
         self.edited_messages = defaultdict(list)
         self.redditAPI = praw.Reddit(
             client_id="I3ffB1_Ptra_a1xNms6Iug",
@@ -101,7 +102,7 @@ class Fun(commands.Cog):
         if message.author.id in self.afkpings:
             embed = discord.Embed(
                 title=f"<:star:1352674534733385749> Welcome Back, {message.author.display_name}!",
-                description=f"Reason: `{self.afkpings[message.author.id]}`",
+                description=f"Reason: `{self.afkpings[message.author.id]["reason"]}`",
                 color=discord.Color.green()
             )
 
@@ -150,7 +151,7 @@ class Fun(commands.Cog):
                     # Notify that the mentioned user is AFK
                     await message.channel.send(embed=discord.Embed(
                         title="<:warning:1352674332928774144> This user is AFK!",
-                        description=f"{mentioned_user.display_name} is AFK because: `{self.afkpings[mentioned_user.id]}`",
+                        description=f"{mentioned_user.display_name} is AFK because: `{self.afkpings[mentioned_user.id]["reason"]}`",
                         color=discord.Color.yellow()
                     ))
                     
@@ -165,6 +166,15 @@ class Fun(commands.Cog):
     async def on_message_edit(self, before:discord.Message, after:discord.Message):
         if before.author.bot or before.content == after.content: return
         self.edited_messages[before.id].append(before.content)
+        
+    @commands.Cog.listener()
+    async def on_reaction_remove(self, reaction: discord.Reaction, user: discord.User):
+        if user.bot: return
+        self.msgreacted.append({
+            "reaction": reaction,
+            "user": user,
+            "timestamp": datetime.datetime.now(datetime.timezone.utc)
+        })
         
         
     @commands.command()
@@ -250,7 +260,7 @@ class Fun(commands.Cog):
 
     @commands.command()
     async def snipe(self, ctx:commands.Context):
-        """doesnt work lol"""
+        """Snipe someone's ass."""
         if not self.msgdel:
             await ctx.send(embed=discord.Embed(
                 description=":x: No deleted messages!",
@@ -260,12 +270,6 @@ class Fun(commands.Cog):
         embeds = []
         for message in self.msgdel:
             guild = message.guild
-            guild_id = str(guild.id)
-            
-            file=f"serverSetting/{guild_id}({guild.name})/chatrevival.json"
-            channel = self.load_json(file)
-            
-            if message.channel.id == channel.get(guild_id): return
             
             edited_before = self.edited_messages.get(message.id, [])
             edited_before.append(message.content)  
@@ -303,6 +307,37 @@ class Fun(commands.Cog):
                 await ctx.send(embed=embed)
         else:
             await ctx.send(embeds=embeds)
+            
+    @commands.command()
+    async def reactionsnipe(self, ctx:commands.Context):
+        if not self.msgreacted:
+            await ctx.send(embed=discord.Embed(
+                title="<:x1:1352897564625862656> No Messages Reacted!"
+            ))
+            return
+        
+        embeds = []
+        for reaction_obj in self.msgreacted:
+            reaction = reaction_obj["reaction"]
+            user = reaction_obj["user"]
+            timestamp = reaction_obj["timestamp"]
+            
+            reaction
+            embed = discord.Embed(
+                description=f"`Reaction`: {reaction.emoji}",
+                color=discord.Color.green()
+            )
+            
+            embed.timestamp = timestamp
+            embed.set_author(
+                name=user.display_name,
+                icon_url=user.avatar.url
+            )
+            
+            embeds.append(embed)
+            
+        await ctx.send(embeds=embeds)
+        
         
     @commands.command()
     async def ooc(self, ctx):
@@ -338,7 +373,10 @@ class Fun(commands.Cog):
             color=discord.Colour.green()
         ))
         
-        self.afkpings[ctx.author.id] = reason
+        self.afkpings[ctx.author.id] = {
+            "reason": reason,
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
+        }
         
         
     @commands.command()
