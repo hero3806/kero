@@ -3,6 +3,7 @@ import datetime
 import json
 import os
 import random
+import re
 import discord
 from discord.ext import commands
 import praw
@@ -115,8 +116,16 @@ class Fun(commands.Cog):
                         # Combine all messages from the same user
                         for msg in pinged_messages:
                             mention = f"<@{message.author.id}>"
-                            content_without_mention = msg["content"].replace(mention, "").strip()
-                            content = content_without_mention if content_without_mention else "Jump to message"
+                            
+                            # Remove any Mentions
+                            content = msg["content"].replace(mention, "").strip()
+                            
+                            # Regex removal of https links.
+                            content = re.sub(r'https?://\S+', '', content).strip()
+                            
+                            # If message empty, fallback to "jump to message"
+                            content = content if content else "Jump to message"
+                            
                             field_description += f"`{pinged_user.display_name}:` {mention} -> [{content}]({msg["link"]})\n"
 
                 embed.add_field(
@@ -173,7 +182,8 @@ class Fun(commands.Cog):
         self.msgreacted.append({
             "reaction": reaction,
             "user": user,
-            "timestamp": datetime.datetime.now(datetime.timezone.utc)
+            "timestamp": datetime.datetime.now(datetime.timezone.utc),
+            "message": reaction.message
         })
         
         
@@ -322,10 +332,9 @@ class Fun(commands.Cog):
                 reaction = reaction_obj["reaction"]
                 user = reaction_obj["user"]
                 timestamp = reaction_obj["timestamp"]
-                
-                reaction
+                message = reaction_obj["message"]
                 embed = discord.Embed(
-                    description=f"`Reaction`: {reaction.emoji}",
+                    description=f"`Reaction:` {reaction.emoji}\n `Message:` {message.jump_url()}",
                     color=discord.Color.green()
                 )
                 
