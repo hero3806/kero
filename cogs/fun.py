@@ -183,7 +183,7 @@ class Fun(commands.Cog):
             "reaction": reaction,
             "user": user,
             "timestamp": datetime.datetime.now(datetime.timezone.utc),
-            "message": reaction.message
+            "url": reaction.message.jump_url
         })
         
         
@@ -332,9 +332,10 @@ class Fun(commands.Cog):
                 reaction = reaction_obj["reaction"]
                 user = reaction_obj["user"]
                 timestamp = reaction_obj["timestamp"]
-                message = reaction_obj["message"]
+                url = reaction_obj["url"]
+                
                 embed = discord.Embed(
-                    description=f"`Reaction:` {reaction.emoji}\n `Message:` {message.jump_url()}",
+                    description=f"`Reaction:` {reaction.emoji}\n `Message:` {url}",
                     color=discord.Color.green()
                 )
                 
