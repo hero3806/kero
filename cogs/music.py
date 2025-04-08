@@ -506,7 +506,7 @@ class Music(commands.Cog):
         
         
             
-    @commands.command()
+    @commands.command(name="disconnect", aliases=["leave"])
     async def disconnect(self,ctx:commands.Context):
         """Disconnect from a Voice channel"""
         vc_client = get(self.client.voice_clients, guild=ctx.guild)

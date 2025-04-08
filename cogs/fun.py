@@ -3,8 +3,6 @@ import datetime
 import json
 import os
 import random
-import re
-import aiohttp
 import discord
 from discord.ext import commands
 import praw
@@ -68,10 +66,24 @@ class Fun(commands.Cog):
             print(f"Error fetching meme: {e}")
             return "Meme Not Found", None, "Error fetching meme"
         
+        
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
         if message.author.bot: return
         
+        if message.author.id == 1006117381648695296:
+            sentences = [
+                "<@1006117381648695296> fuck you neon, all my homies hate neon.",
+                "<@1006117381648695296> you probably like kids like boris don't you",
+                "<@1006117381648695296> your afk feature is TERRIBLE, just use Kero's `$afk <reason/optional>` featuer fr",
+                "<@1006117381648695296> how can a bot be so bad like WHAT??? (still better than RB bot tho)",
+                "<@1006117381648695296> ,fm my ass"
+            ]
+            
+            chosen = random.choice(sentences)
+            
+            await message.channel.send(chosen)
+            
         if message.author.id in self.afkpings:
             embed = discord.Embed(
                 title=f"<:star:1352674534733385749> Welcome Back, {message.author.display_name}!",
@@ -145,16 +157,6 @@ class Fun(commands.Cog):
     async def bestbot(self,ctx:commands.Context):
         """Kero's the best bot"""
         await ctx.send("Who has better aura?: KERO \n Who can looks max?: KERO \n Who can't do a command?: BORIS 2.0 \n Who uses python?: KERO \n **OVERALL AURA: KERO (ate and left no crumbs)**")
-        
-    @commands.command()
-    async def leave(self, ctx:commands.Context):
-        await ctx.author.kick(reason="imagine")
-        
-        await ctx.author.dm_channel.send(embed=discord.Embed(
-            title="NEVER USE MY $leave COMMAND EVER AGAIN",
-            description="LLLLLLLLLL",
-            color=discord.Colour.red()
-        ))
         
     @commands.command()
     async def displayname_test(self,ctx:commands.Context):
