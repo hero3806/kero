@@ -15,7 +15,7 @@ class Fun(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
         self.msgdel = deque(maxlen=4)
-        self.msgreacted = deque(maxlen=4)
+        self.msgreacted = deque(maxlen=5)
         self.edited_messages = defaultdict(list)
         self.redditAPI = praw.Reddit(
             client_id="I3ffB1_Ptra_a1xNms6Iug",
