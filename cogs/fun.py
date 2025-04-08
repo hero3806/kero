@@ -310,33 +310,36 @@ class Fun(commands.Cog):
             
     @commands.command()
     async def reactionsnipe(self, ctx:commands.Context):
-        if not self.msgreacted:
-            await ctx.send(embed=discord.Embed(
-                title="<:x1:1352897564625862656> No Messages Reacted!"
-            ))
-            return
-        
-        embeds = []
-        for reaction_obj in self.msgreacted:
-            reaction = reaction_obj["reaction"]
-            user = reaction_obj["user"]
-            timestamp = reaction_obj["timestamp"]
+        try:
+            if not self.msgreacted:
+                await ctx.send(embed=discord.Embed(
+                    title="<:x1:1352897564625862656> No Messages Reacted!"
+                ))
+                return
             
-            reaction
-            embed = discord.Embed(
-                description=f"`Reaction`: {reaction.emoji}",
-                color=discord.Color.green()
-            )
-            
-            embed.timestamp = timestamp
-            embed.set_author(
-                name=user.display_name,
-                icon_url=user.avatar.url
-            )
-            
-            embeds.append(embed)
-            
-        await ctx.send(embeds=embeds)
+            embeds = []
+            for reaction_obj in self.msgreacted:
+                reaction = reaction_obj["reaction"]
+                user = reaction_obj["user"]
+                timestamp = reaction_obj["timestamp"]
+                
+                reaction
+                embed = discord.Embed(
+                    description=f"`Reaction`: {reaction.emoji}",
+                    color=discord.Color.green()
+                )
+                
+                embed.timestamp = timestamp
+                embed.set_author(
+                    name=user.display_name,
+                    icon_url=user.avatar.url
+                )
+                
+                embeds.append(embed)
+                
+            await ctx.send(embeds=embeds)
+        except Exception as e:
+            print("Error in reactionsnipe command:", e)
         
         
     @commands.command()
