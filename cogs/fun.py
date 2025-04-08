@@ -82,6 +82,19 @@ class Fun(commands.Cog):
             
             await message.channel.send(chosen)
             
+        if message.author.id == 1351223352236445738:
+            sentences = [
+                "<@1351223352236445738> you're such an ass bot, doesn't even have a built-in \\help command",
+                "<@1351223352236445738> bro's owner fell for the same prank 20 times :skull:",
+                "<@1351223352236445738> imagine now knowing JSON, couldn't be me",
+                "<@1351223352236445738> just put the fries in the bag at this point",
+                "<@1351223352236445738> this is just embarrasing :sob: "
+            ]
+            
+            chosen = random.choice(sentences)
+            
+            await message.reply(chosen)
+            
         if message.author.bot: return
         
             
