@@ -69,8 +69,6 @@ class Fun(commands.Cog):
         
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
-        if message.author.bot: return
-        
         if message.author.id == 1006117381648695296:
             sentences = [
                 "<@1006117381648695296> fuck you neon, all my homies hate neon.",
@@ -83,6 +81,9 @@ class Fun(commands.Cog):
             chosen = random.choice(sentences)
             
             await message.channel.send(chosen)
+            
+        if message.author.bot: return
+        
             
         if message.author.id in self.afkpings:
             embed = discord.Embed(
