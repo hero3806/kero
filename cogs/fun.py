@@ -26,7 +26,6 @@ class Fun(commands.Cog):
         )
         self.messages = defaultdict(list)
         self.afkpings = defaultdict(list)
-        self.cooked.start()
         
     def load_json(self, file):
         os.makedirs(os.path.dirname(file), exist_ok=True)
@@ -73,10 +72,6 @@ class Fun(commands.Cog):
         
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
-        
-        if message.author.id == 1351223352236445738:
-            await message.delete()
-            return
         if message.author.id == 1006117381648695296:
             sentences = [
                 "<@1006117381648695296> fuck you neon, all my homies hate neon.",
@@ -192,6 +187,7 @@ class Fun(commands.Cog):
             "url": reaction.message.jump_url
         })
         
+    """
     @tasks.loop(seconds=5)
     async def cooked(self):
         RBBOT_ID = 1351223352236445738
@@ -208,6 +204,8 @@ class Fun(commands.Cog):
             user.roles.remove(SERVER_BOT_ROLE_ID)
         except Exception as e:
             print(e)
+            
+    """
     @commands.is_owner()
     @commands.command()
     async def run(self, ctx:commands.Context,*,command:str):
