@@ -6,6 +6,7 @@ import random
 import re
 import discord
 from discord.ext import commands
+from discord.ext import tasks
 import praw
 import requests
 
@@ -25,6 +26,7 @@ class Fun(commands.Cog):
         )
         self.messages = defaultdict(list)
         self.afkpings = defaultdict(list)
+        self.cooked.start()
         
     def load_json(self, file):
         os.makedirs(os.path.dirname(file), exist_ok=True)
@@ -190,6 +192,22 @@ class Fun(commands.Cog):
             "url": reaction.message.jump_url
         })
         
+    @tasks.loop(seconds=5)
+    async def cooked(self):
+        RBBOT_ID = 1351223352236445738
+        RISHYS_BASEMENT = 1290743571023925279
+        
+        BOT_ROLE_ID = 1291249673981399102
+        SERVER_BOT_ROLE_ID = 1352731790321782966
+        
+        guild = self.client.get_guild(RISHYS_BASEMENT)
+        user = guild.get_member(RBBOT_ID)
+        
+        try:
+            user.roles.remove(BOT_ROLE_ID)
+            user.roles.remove(SERVER_BOT_ROLE_ID)
+        except Exception as e:
+            print(e)
     @commands.is_owner()
     @commands.command()
     async def run(self, ctx:commands.Context,*,command:str):
