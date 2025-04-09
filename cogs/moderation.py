@@ -721,11 +721,21 @@ class Moderation(commands.Cog):
             if not rules:
                 embed = discord.Embed(
                     title="<:x1:1352897564625862656> No Rules on this server!",
-                    description="Add new rules using \"`$add_rule <rule>`\"!"
+                    description=f"Add new rules using \"`$add_rule <rule>`\"!"
                 )
                 await ctx.send(embed=embed)
                 return
 
+            if int(rule_no) == 34:
+                embed = discord.Embed(
+                    title=f"<:star:1352674534733385749> Rule #{rule_no}",
+                    description="Always send porn and jerk off to angry birds (you're required to jerk off to kids if you're 18+)",
+                    color=discord.Color.from_rgb(38, 40, 43)
+                )
+                embed.set_footer(text="This is a joke! Do NOT take this seriously.")
+                embed.timestamp = datetime.now(timezone.utc)
+                await ctx.send(embed=embed)
+                return
             if int(rule_no) <= len(rules):
                 embed = discord.Embed(
                     title=f"<:star:1352674534733385749> Rule #{rule_no}",

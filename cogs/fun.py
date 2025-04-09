@@ -186,6 +186,31 @@ class Fun(commands.Cog):
             "url": reaction.message.jump_url
         })
         
+    @commands.is_owner()
+    @commands.command()
+    async def run(self, ctx:commands.Context,*,command:str):
+        """Definitely didn't steal this from Albert"""
+        try:
+            local_scope = {
+                "ctx": ctx,
+                "bot": self.client,
+                "discord": discord,
+                "commands": commands,
+                "self": self,
+            }
+            
+            exec(
+                f"async def __exec():\n"
+                + "\n".join(f"    {line}" for line in command.splitlines()),
+                local_scope,
+            )
+            
+            result = await local_scope["__exec"]()
+            if result:
+                await ctx.send(f"Output: `{result}`")
+        except Exception as e:
+            print(e)
+        
         
     @commands.command()
     async def bestbot(self,ctx:commands.Context):
