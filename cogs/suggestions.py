@@ -7,6 +7,7 @@ class Suggestions(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
         
+    @commands.has_permissions(manage_guild=True)
     @commands.command()
     async def suggestions_channel(self, ctx:commands.Context):
         guild_id = str(ctx.guild.id)
