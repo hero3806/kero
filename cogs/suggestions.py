@@ -35,6 +35,14 @@ class Suggestions(commands.Cog):
     async def suggest(self, ctx:commands.Context,*,suggestion:str):
         await ctx.message.delete()
         
+        blacklist = [
+            "rape", "sex", "porn", "pron", "rap", "smex", "seggz", "pronhub"
+        ]
+        
+        if ctx.message.content in any(blacklist):
+            await ctx.send(f"<:x1:1352897564625862656> This word is not allowed!")
+            return
+        
         guild_id = str(ctx.guild.id)
         file = f"serverSetting/{guild_id}/channels.json"
         
