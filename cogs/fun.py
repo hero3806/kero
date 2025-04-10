@@ -4,6 +4,7 @@ import json
 import os
 import random
 import re
+import traceback
 import discord
 from discord.ext import commands
 from discord.ext import tasks
@@ -230,7 +231,12 @@ class Fun(commands.Cog):
             if result:
                 await ctx.send(f"Output: `{result}`")
         except Exception as e:
+            error_text = "".join(traceback.format_exception(type(e), e, e.__traceback__))
+            error_text = re.sub(r"shivanshverma", "skibidi", error_text, flags=re.IGNORECASE)
             print(e)
+            if len(error_text) > 1990:
+                error_text = error_text[:1990] + "..."
+            await ctx.send(f"An error occurred:\n```py\n{error_text}```")
         
         
     @commands.command()
