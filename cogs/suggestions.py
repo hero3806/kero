@@ -39,7 +39,7 @@ class Suggestions(commands.Cog):
             "rape", "sex", "porn", "pron", "rap", "smex", "seggz", "pronhub"
         ]
         
-        if ctx.message.content in any(blacklist):
+        if any(word in ctx.message.content.lower() for word in blacklist):
             await ctx.send(f"<:x1:1352897564625862656> This word is not allowed!")
             return
         
@@ -75,7 +75,7 @@ class Suggestions(commands.Cog):
             text="React on the below emojis!"
         )
         
-        await ctx.send("Your Suggestion has been recorded", ephemeral=True)
+        await ctx.send("Your Suggestion has been recorded")
         
         channel = ctx.guild.get_channel(channel_id)
         
@@ -84,8 +84,10 @@ class Suggestions(commands.Cog):
         JSON.dump_json(file, channelJSON)
         
         try:
-            await msg.add_reaction(discord.utils.get(self.client.emojis, name="tick"))
-            await msg.add_reaction(discord.utils.get(self.client.emojis, name="x1"))
+            tick = discord.utils.get(self.client.emojis, name="tick")
+            x1 = discord.utils.get(self.client.emojis, name="x1")
+            await msg.add_reaction(tick if tick else "✅")
+            await msg.add_reaction(x1 if x1 else "❌")
         except Exception as e:
             print(e)
             await msg.add_reaction("✅")
