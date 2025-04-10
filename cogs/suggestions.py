@@ -1,0 +1,86 @@
+import datetime
+import discord
+from discord.ext import commands
+from custom_extensions.jsonloaders import JSON
+
+class Suggestions(commands.Cog):
+    def __init__(self, client: commands.Bot):
+        self.client = client
+        
+    @commands.command()
+    async def suggestions_channel(self, ctx:commands.Context):
+        guild_id = str(ctx.guild.id)
+        file = f"serverSetting/{guild_id}/channels.json"
+        
+        # Load Suggestions Channel JSON
+        channelJSON = JSON.load_json(file)
+        
+        if not channelJSON:
+            channelJSON[guild_id] = {"suggestions": ctx.channel.id, "suggestion_count": 0}
+        elif "suggestion_count" not in channelJSON[guild_id]:
+            channelJSON[guild_id]["suggestion_count"] = 0
+            
+        # Dump JSON
+        JSON.dump_json(file, channelJSON)
+            
+        embed = discord.Embed(
+            description=f"## <:tick:1352674451099095180> Successfully set Suggestions Channel!\n Channel: `#{ctx.channel.name}`",
+            color=discord.Color.green()
+        )
+        
+        await ctx.send(embed=embed)
+        
+    @commands.command(name="suggest", aliases=["sug"])
+    async def suggest(self, ctx:commands.Context,*,suggestion:str):
+        await ctx.message.delete()
+        
+        guild_id = str(ctx.guild.id)
+        file = f"serverSetting/{guild_id}/channels.json"
+        
+        # Load Suggestions Channel JSON
+        channelJSON = JSON.load_json(file)
+        
+        if not channelJSON[guild_id]["suggestions"]:
+            await ctx.send(f"<:x1:1352897564625862656> No Suggestions Channel set in `{ctx.guild.name}`")
+            return
+
+        channel_id = channelJSON[guild_id]["suggestions"]
+        index = channelJSON[guild_id]["suggestion_count"]
+        
+        index += 1
+        
+        channelJSON[guild_id]["suggestion_count"] = index
+        
+        embed = discord.Embed(
+            title=f"Suggestion #{index}",
+            description=suggestion,
+            color=discord.Color.from_rgb(224, 200, 255)
+        )
+        
+        embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+        embed.set_author(
+            name=ctx.author.name,
+            icon_url=ctx.author.avatar.url
+        )
+        embed.set_footer(
+            text="React on the below emojis!"
+        )
+        
+        await ctx.send("Your Suggestion has been recorded", ephemeral=True)
+        
+        channel = ctx.guild.get_channel(channel_id)
+        
+        msg = await channel.send(embed=embed)
+        
+        JSON.dump_json(file, channelJSON)
+        
+        try:
+            await msg.add_reaction(discord.utils.get(self.client.emojis, name="tick"))
+            await msg.add_reaction(discord.utils.get(self.client.emojis, name="x1"))
+        except Exception as e:
+            print(e)
+            await msg.add_reaction("✅")
+            await msg.add_reaction("❌")
+
+async def setup(bot):
+    await bot.add_cog(Suggestions(bot))

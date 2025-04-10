@@ -236,8 +236,7 @@ class Fun(commands.Cog):
             print(e)
             if len(error_text) > 1990:
                 error_text = error_text[:1990] + "..."
-            await ctx.send(f"An error occurred:\n```py\n{error_text}```")
-        
+            await ctx.send(f"An error occurred:\n```py\n{error_text}```")   
         
     @commands.command()
     async def bestbot(self,ctx:commands.Context):

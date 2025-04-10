@@ -30,7 +30,7 @@ class Starboard(commands.Cog):
                         
                         embed.set_author(
                             name=message.author.name,
-                            icon_url=user.avatar.url
+                            icon_url=message.author.avatar.url
                         )
                         embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
                         
