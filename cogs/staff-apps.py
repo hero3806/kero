@@ -66,7 +66,7 @@ class AcceptButton(discord.ui.Button):
         
     async def callback(self, interaction:discord.Interaction):
         
-        accept_view = discord.ui.View()
+        accept_view = discord.ui.View(timeout=86400)
         
         accept_view.add_item(GiveRole(user=self.user))
         await interaction.response.send_message("Select a role to be given.",view=accept_view, ephemeral=True)
@@ -137,7 +137,7 @@ class StaffAppModal(discord.ui.Modal):
         
         JSON.dump_json(file, users)
         
-        recorded_view = discord.ui.View()
+        recorded_view = discord.ui.View(timeout=86400)
         
         recorded_view.add_item(AcceptButton(user=inter.user))
         
@@ -185,7 +185,7 @@ class StaffApps(commands.Cog):
         
         embed.set_footer(text="Report any issues to Hero!")
         
-        view = discord.ui.View()
+        view = discord.ui.View(timeout=86400)
         
         view.add_item(StaffAppButton())
         
