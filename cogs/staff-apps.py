@@ -66,7 +66,7 @@ class AcceptButton(discord.ui.Button):
         
     async def callback(self, interaction:discord.Interaction):
         
-        accept_view = discord.ui.View(timeout=86400)
+        accept_view = discord.ui.View(timeout=None)
         
         accept_view.add_item(GiveRole(user=self.user))
         await interaction.response.send_message("Select a role to be given.",view=accept_view, ephemeral=True)
