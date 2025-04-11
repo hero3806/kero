@@ -179,7 +179,7 @@ class StaffApps(commands.Cog):
     async def modapp(self, ctx:commands.Context):
         embed = discord.Embed(
             title="<:help:1352921220038922314> Welcome! Staff Applications are OPEN!!!",
-            description="Good luck on the staff applications!\nTake it easy <:silly:1352921704376045638>\n-#(no long paragraphs please!)",
+            description="Good luck on the staff applications!\nTake it easy <:silly:1352921704376045638>\n-# (no long paragraphs please!)",
             color=discord.Color.from_rgb(224, 200, 255)
         )
         
