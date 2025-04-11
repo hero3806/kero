@@ -1,0 +1,196 @@
+import datetime
+import discord
+from discord.ext import commands
+from custom_extensions.jsonloaders import JSON
+    
+    
+
+class GiveRole(discord.ui.Select):
+    def __init__(self, user:discord.User|discord.Member):
+        super().__init__(
+            placeholder="Select Role",
+            options=[
+                discord.SelectOption(
+                    label="Admin",
+                    description="Give admin role",
+                    emoji="🛠️"
+                ),
+                discord.SelectOption(
+                    label="Moderator",
+                    description="Give Moderator role",
+                    emoji="🪖"
+                )
+            ]
+        )
+        
+        self.user = user
+        
+    async def callback(self, inter:discord.Interaction):
+        try:
+            guild = inter.guild
+            
+            ADMIN_ROLE = guild.get_role(1359870033786044516)
+            MOD_ROLE = guild.get_role(1359917572950331622)
+            
+            if self.values[0] == "Admin":
+                await self.user.add_roles(ADMIN_ROLE)
+                role = "Admin"
+            else:
+                await self.user.add_roles(MOD_ROLE)
+                role = "Moderator"
+                
+            await inter.response.send_message("<:tick:1352674451099095180> Successfully added Roles!", ephemeral=True)
+            
+            role = "Admin" if self.values[0] == "Admin" else "Moderator"
+            
+            embed = discord.Embed(
+                title="<:tick:1352674451099095180> Congrats!",
+                description=f"<:help:1352921220038922314> You've been SELECTED as `{role}`!\n# Let's hope you don't abuse your role though...",
+                color=discord.Color.from_rgb(224, 200, 255)
+            )
+            
+            embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+            self.disabled = True
+            
+            await self.user.send(embed=embed)
+        except Exception as e:
+            print(e)
+            
+class AcceptButton(discord.ui.Button):
+    def __init__(self, user):
+        super().__init__(
+            label="Accept!",
+            style=discord.ButtonStyle.green
+        )
+        self.user = user
+        
+    async def callback(self, interaction:discord.Interaction):
+        
+        accept_view = discord.ui.View()
+        
+        accept_view.add_item(GiveRole(user=self.user))
+        await interaction.response.send_message("Select a role to be given.",view=accept_view, ephemeral=True)
+        
+class StaffAppModal(discord.ui.Modal):
+    def __init__(self):
+        super().__init__(title="Apply for Staff")
+        
+        self.q1 = discord.ui.TextInput(
+            label="Enter your Timezone",
+            style=discord.TextStyle.short,
+            placeholder="(KST, IST, UTC, etc...)",
+            required=True
+        )
+        self.q2 = discord.ui.TextInput(
+            label="Do You have experience with discord bots?",
+            style= discord.TextStyle.long,
+            placeholder="If None, input \"None\"",
+            required=True
+        )
+        
+        self.q3 = discord.ui.TextInput(
+            label="Do you have any experience in moderation?",
+            style= discord.TextStyle.paragraph,
+            placeholder="If None, input \"None\"",
+            required=True
+        )
+        
+        self.q4 = discord.ui.TextInput(
+            label="How can you help in moderation?",
+            style= discord.TextStyle.paragraph,
+            required=True
+        )
+        
+        self.q5 = discord.ui.TextInput(
+            label="Anything else?",
+            style=discord.TextStyle.long,
+            required=False
+        )
+        
+        self.questions = [self.q1, self.q2, self.q3, self.q4, self.q5]
+        
+        for question in self.questions:
+            self.add_item(question)
+        
+    async def on_submit(self, inter:discord.Interaction):
+        channel = inter.guild.get_channel(1359886085479469169)
+        file = f"serverSetting/{inter.guild.id}/submitted.json"
+        users = JSON.load_json(file=file)
+        guild_id = str(inter.guild.id)
+        
+        if guild_id not in users:
+            users[guild_id] = []
+
+            
+        users[guild_id].append(inter.user.id)
+        
+        embed = discord.Embed(
+            title=f"Application: {inter.user.name}({inter.user.id})",
+            color=discord.Color.from_rgb(224, 200, 255)
+        )
+        
+        description = ""
+        for question in self.questions:
+            description += f"## {question.label}\n> {question.value}\n"
+            
+        embed.description = description
+        
+        JSON.dump_json(file, users)
+        
+        recorded_view = discord.ui.View()
+        
+        recorded_view.add_item(AcceptButton(user=inter.user))
+        
+        await inter.response.send_message("<:tick:1352674451099095180> Your application has been recorded successfully!", ephemeral=True)
+        await channel.send(embed=embed, view=recorded_view)
+        
+        
+        
+class StaffAppButton(discord.ui.Button):
+    def __init__(self):
+        super().__init__(
+            label="Apply!",
+            style=discord.ButtonStyle.blurple
+        )
+        
+    async def callback(self, inter:discord.Interaction):
+        guild_id = str(inter.guild.id)
+        file = f"serverSetting/{inter.guild.id}/submitted.json"
+        users = JSON.load_json(file=file)
+        
+        if guild_id not in users:
+            users[guild_id] = []
+
+        if inter.user.id in users[guild_id]:
+            await inter.response.send_message("<:x1:1352897564625862656> You have already applied for staff!", ephemeral=True)
+            return
+        
+        JSON.dump_json(file,users)
+        
+        await inter.response.send_modal(StaffAppModal())
+        
+class StaffApps(commands.Cog):
+    """Cog for handling staff applications."""
+
+    def __init__(self, client:commands.Bot):
+        self.client = client
+        
+    @commands.command()
+    async def modapp(self, ctx:commands.Context):
+        embed = discord.Embed(
+            title="<:help:1352921220038922314> Welcome! Staff Applications are OPEN!!!",
+            description="Good luck on the staff applications!\nTake it easy <:silly:1352921704376045638>\n-#(no long paragraphs please!)",
+            color=discord.Color.from_rgb(224, 200, 255)
+        )
+        
+        embed.set_footer(text="Report any issues to Hero!")
+        
+        view = discord.ui.View()
+        
+        view.add_item(StaffAppButton())
+        
+        await ctx.send(embed=embed, view=view)
+    
+
+async def setup(bot):
+    await bot.add_cog(StaffApps(bot))
