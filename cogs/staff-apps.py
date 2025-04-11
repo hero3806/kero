@@ -82,16 +82,16 @@ class StaffAppModal(discord.ui.Modal):
             required=True
         )
         self.q2 = discord.ui.TextInput(
-            label="Do You have experience with discord bots? (if yes,Tell us the bots you've used for moderation)",
+            label="Do You have experience with discord bots? ",
             style= discord.TextStyle.long,
-            placeholder="If None, input \"None\"",
+            placeholder="if yes,Tell us the bots you've used for moderation",
             required=True
         )
         
         self.q3 = discord.ui.TextInput(
-            label="Do you have any experience in moderation? (if yes,Tell us the server you've modded in)",
+            label="Do you have any experience in moderation?",
             style= discord.TextStyle.paragraph,
-            placeholder="If None, input \"None\"",
+            placeholder="if yes,Tell us the server you've modded in",
             required=True
         )
         
