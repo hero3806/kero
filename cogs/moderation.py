@@ -9,6 +9,7 @@ from custom_extensions.jsonloaders import JSON
 from custom_extensions.resourcefinder import Resource
 
 
+
 class RuleEditModal(discord.ui.Modal, title="Edit Rule"):
     def __init__(self, rule_no: str, old_text: str, rules_path: str, guild_id: str):
         super().__init__()
@@ -142,6 +143,7 @@ class Moderation(commands.Cog):
             with open('warns.json', 'f', encoding='utf8') as f:
                 json.load(f)
             print("Dir exists! " + path)
+            self.client.remove_listener()
     
     @commands.has_permissions(moderate_members=True)
     @commands.hybrid_command(name="warn", description="Warns a user")
@@ -754,7 +756,7 @@ class Moderation(commands.Cog):
         except Exception as e:
             logging.error(traceback.format_exc())
             
-    @commands.is_owner()
+    @commands.has_permissions(manage_guild=True)
     @commands.command()
     async def rbsay(self, ctx:commands.Context,*,msg:str):
         channel = self.client.get_channel(1290743571594346509)

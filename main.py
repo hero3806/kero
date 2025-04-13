@@ -22,7 +22,7 @@ client.help_command=None
 
 LOCK_FILE = "bot.lock"
 lock_file = None
-
+    
 def acquire_lock():
     global lock_file
     try:    

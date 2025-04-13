@@ -362,7 +362,6 @@ class Fun(commands.Cog):
             )
             embed.timestamp = message.created_at
             embeds.append(embed)
-            
         if len(embeds) >=10:
             for embed in embeds:
                 await ctx.send(embed=embed)
