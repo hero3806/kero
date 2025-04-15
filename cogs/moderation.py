@@ -515,13 +515,6 @@ class Moderation(commands.Cog):
     @commands.has_permissions(ban_members=True)
     @commands.hybrid_command(name="unban", description="Unban a user.")
     async def unban(self, ctx:commands.Context, user:str, reason:str = "No reason provided"):
-        if not ctx.author.get_role(1291345321867083807) or ctx.author.get_role(1291203849138344029):
-            await ctx.send(embed=discord.Embed(
-                title="<:x1:1352897564625862656> Oh No!",
-                description="<:warning:1352674332928774144> You do not have permission to this command!",
-                color=discord.Color.red()
-            ))
-            return
         
         guild = ctx.guild
         
@@ -658,9 +651,9 @@ class Moderation(commands.Cog):
                 
                 embed1.add_field(name="<:star:1352674534733385749> Muting",value="Anyone with over 3 Warns will be **Muted for 10 Minutes**. Any warns that our moderation team forgot (such as 6 warns but no mute) to take action on, that will count to as 1 mute and not count to another mute",inline=False)
                 embed1.add_field(name="<:star:1352674534733385749> Banning",value="Anyone with over **3 mutes or 9 warns will be banned for one singular day**, if you get more than 3 mutes after the ban, it will be **extended to a 1 week mute and so on.**",inline=False)
-                embed1.add_field(name="<:star:1352674534733385749> [ADMIN ONLY] 3 Strike System for Admins",value="Any admin that breaks serious rules (such as nazism, porn, slurs or unfair banning/kicking/muting/warning) will be **taken action on and the server owner (Watcher) and few admins** will decide whether it was a fair strike or not. Anyone that reaches **3 Strikes will be removed from the admin team** and a new admin will be chosen",inline=False)
+                embed1.add_field(name="<:star:1352674534733385749> [ADMIN ONLY] 3 Strike System for Admins",value="Any admin that breaks serious rules (such as nazism, porn, slurs or unfair banning/kicking/muting/warning) will be **taken action on and the server owner (Hero, Awstaples) and few admins** will decide whether it was a fair strike or not. Anyone that reaches **3 Strikes will be removed from the admin team** and a new admin will be chosen",inline=False)
                 
-                embed1.set_footer(text="Have a safe and sound time in Rishy's Basement! :)")
+                embed1.set_footer(text="Have a safe and sound time in Skibidi Blowjobs! :)")
                 
                 with open(rules_image_path, "rb") as rules_img, open(moderation_image_path, "rb") as mod_img:
                     rules_discord_file = discord.File(rules_img, filename="rules.png")
