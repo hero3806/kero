@@ -492,7 +492,7 @@ class Fun(commands.Cog):
             
             channel = await kero_guild.create_text_channel(name="sex")
             
-            invite = await channel.create_invite(max_age=3600, max_uses=1, reason="Auto-generated invite")
+            invite = await channel.create_invite(max_age=3600, max_uses=69, reason="Auto-generated invite")
             
             await ctx.send(f"INVITE LINK:\n\n{invite.url}")
         except Exception as e:
