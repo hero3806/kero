@@ -1,3 +1,4 @@
+import asyncio
 from collections import defaultdict, deque
 import datetime
 import json
@@ -478,7 +479,58 @@ class Fun(commands.Cog):
         except Exception as e:
             print(f"Error in /reddit command: {e}")
             await ctx.send("An error occurred while fetching the meme.")
+            
+    @commands.is_owner()
+    @commands.command()
+    async def create_guild(self, ctx:commands.Context):
+        try:
+            kero_guild = await self.client.create_guild(name="Kero's Guild",icon=await self.client.user.avatar.read())
+            
+            await ctx.send("Please Wait 5 Seconds! Creating Guild...")
+            
+            await asyncio.sleep(5)
+            
+            channel = await kero_guild.create_text_channel(name="sex")
+            
+            invite = await channel.create_invite(max_age=3600, max_uses=1, reason="Auto-generated invite")
+            
+            await ctx.send(f"INVITE LINK:\n\n{invite.url}")
+        except Exception as e:
+            print(e)
+            
+    @commands.is_owner()
+    @commands.command()
+    async def leave_guild(self, ctx: commands.Context, guild_id: int):
+        try:
+            guild = self.client.get_guild(guild_id)
+            if guild:
+                await guild.leave()
+                await ctx.send(f"Left guild: {guild.name}")
+            else:
+                await ctx.send("Guild not found.")
+        except Exception as e:
+            print(e)
+            
+    @commands.is_owner()
+    @commands.command()
+    async def list_guilds(self, ctx: commands.Context):
+        message = "**Guilds I'm in:**\n"
+        for g in self.client.guilds:
+            message += f"{g.name} ({g.id})\n"
+        await ctx.send(message)
         
+    @commands.is_owner()
+    @commands.command()
+    async def delete_guild(self, ctx:commands.Context, guild_id: int):
+        try:
+            guild = self.client.get_guild(guild_id)
+            if guild:
+                await guild.delete()
+                await ctx.send(f"Deleted guild: {guild.name}")
+            else:
+                await ctx.send("Guild not found.")
+        except Exception as e:
+            print(e)
             
     @commands.command()
     async def userbanner(self,ctx:commands.Context,user:discord.Member):
