@@ -65,8 +65,11 @@ class AcceptButton(discord.ui.Button):
         self.user = user
         
     async def callback(self, interaction:discord.Interaction):
+        if not interaction.user.get_role(1359919637562789908):
+            await interaction.response.send_message("nuh uh", ephemeral=True)
+            return
         
-        accept_view = discord.ui.View(timeout=None)
+        accept_view = discord.ui.View(timeout=86400)
         
         accept_view.add_item(GiveRole(user=self.user))
         await interaction.response.send_message("Select a role to be given.",view=accept_view, ephemeral=True)
@@ -176,7 +179,9 @@ class StaffApps(commands.Cog):
         self.client = client
         
     @commands.command()
+    @commands.has_permissions(administrator=True)
     async def modapp(self, ctx:commands.Context):
+        
         embed = discord.Embed(
             title="<:help:1352921220038922314> Welcome! Staff Applications are OPEN!!!",
             description="Good luck on the staff applications!\nTake it easy <:silly:1352921704376045638>\n-# (no long paragraphs please!)",
