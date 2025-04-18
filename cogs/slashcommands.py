@@ -11,6 +11,7 @@ class SlashCommands(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
         self.session = aiohttp.ClientSession()
+        self.webhook_cache = {}
         
     async def get_avatar_bytes(self, avatar_url: str) -> bytes:
         """Helper function to fetch the avatar as bytes."""
@@ -49,6 +50,42 @@ class SlashCommands(commands.Cog):
         embed.set_footer(text=f"From `r/{subreddit}`")
         
         await inter.followup.send(embed=embed)
+        
+    @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @discord.app_commands.user_install()
+    @discord.app_commands.command(
+        name="bannedsay",
+        description="say command for banned people"
+    )
+    async def bannedsay(self, inter:discord.Interaction, msg:str):
+        try:
+            await inter.response.defer(ephemeral=True)
+            
+            channel = inter.channel
+            
+            if isinstance(inter.channel, discord.DMChannel):
+                await channel.send(msg)  # fallback for DMs
+            else:
+                webhook = self.webhook_cache.get(channel.id)
+
+                if webhook is None:
+                    try:
+                        avatar_bytes = await inter.user.avatar.read() if inter.user.avatar else None
+                    except Exception:
+                        avatar_bytes = None
+
+                    webhook = await channel.create_webhook(
+                        name=f"bannedsay-{self.client.user.name}",  # static name for reuse
+                        avatar=avatar_bytes
+                    )
+                    self.webhook_cache[channel.id] = webhook
+
+                await webhook.send(msg, username=inter.user.display_name, avatar_url=inter.user.avatar.url if inter.user.avatar else None)
+
+            await inter.followup.send("this is yap ignore this", ephemeral=True)
+                
+        except Exception as e:
+            print(e)
         
     @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     @discord.app_commands.user_install()

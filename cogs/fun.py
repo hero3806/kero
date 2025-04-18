@@ -498,6 +498,8 @@ class Fun(commands.Cog):
         except Exception as e:
             print(e)
             
+    
+            
     @commands.is_owner()
     @commands.command()
     async def leave_guild(self, ctx: commands.Context, guild_id: int):
