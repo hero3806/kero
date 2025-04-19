@@ -4,4 +4,3 @@ discloud
 .vscode
 startup.spec
 cogs/keromons.py
-cogs/__pycache__
