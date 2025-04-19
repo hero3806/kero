@@ -1,3 +1,4 @@
+import traceback
 import discord
 import requests
 from discord.ext import commands
@@ -9,8 +10,14 @@ class Roblox(commands.Cog):
         
     @commands.command()
     async def roblox(ctx: commands.Context, action: str):
-        requests.post("https://racial-takin-skibidiorg-79711620.koyeb.app/roblox-action", json={"action": action})
-        await ctx.send(f"Sent `{action}` to the Roblox world!")
+        try:
+            requests.post("https://racial-takin-skibidiorg-79711620.koyeb.app/roblox-action", json={"action": action})
+            await ctx.send(f"Sent `{action}` to the Roblox world!")
+        except Exception as e:
+            print(e)
+            await ctx.author.dm_channel.send(e)
+            print(traceback.format_exc())
+            await ctx.author.dm_channel.send(traceback.format_exc())
         
 
     
