@@ -2,16 +2,19 @@ import traceback
 import discord
 import requests
 from discord.ext import commands
-import imports.rblx_action as rblx
+import os
+
+LINK = os.getenv('RBLX_API')
 
 class Roblox(commands.Cog):
     def __init__(self, client):
         self.client = client
+        self.LINK = LINK
         
     @commands.command()
-    async def roblox(ctx: commands.Context, action: str):
+    async def roblox(self, ctx: commands.Context, action: str):
         try:
-            requests.post("https://racial-takin-skibidiorg-79711620.koyeb.app/roblox-action", json={"action": action})
+            requests.post(f"{self.LINK}/roblox-action", json={"action": action})
             await ctx.send(f"Sent `{action}` to the Roblox world!")
         except Exception as e:
             print(e)
