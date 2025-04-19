@@ -13,3 +13,6 @@ def receive_command():
 def get_action():
     global latest_command
     return {'action': latest_command or ''}
+
+if __name__ == "__main__":
+    app.run()
