@@ -5,8 +5,8 @@ import traceback
 import discord
 from discord.ext import commands
 import json
-from custom_extensions.jsonloaders import JSON
-from custom_extensions.resourcefinder import Resource
+from imports.jsonloaders import JSON
+from imports.resourcefinder import Resource
 
 
 

@@ -5,7 +5,7 @@ import discord
 from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 import requests
-from custom_extensions.resourcefinder import Resource
+from imports.resourcefinder import Resource
 
 class SlashCommands(commands.Cog):
     def __init__(self, client: commands.Bot):

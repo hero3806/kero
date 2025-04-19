@@ -8,14 +8,13 @@ import asyncio
 import discord
 from discord.ext import commands
 from googletrans import Translator
-from custom_extensions.keep_alive import start_web_server
        
 token = os.getenv('TOKEN1')
                                 
 intents = discord.Intents.all() 
 
 
-client=commands.Bot(command_prefix='$', intents=intents)
+client=commands.Bot(command_prefix='%', intents=intents)
 
 client.description="An all-in-one bot with features such as Music, Karma, Grabbers[Profile Pics, etc.] and moderation!"
 client.help_command=None
@@ -24,7 +23,7 @@ LOCK_FILE = "bot.lock"
 lock_file = None
     
 def acquire_lock():
-    global lock_file
+    global lock_file    
     try:    
         lock_file = open(LOCK_FILE, "w")
         fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -173,7 +172,6 @@ async def load():
 
 async def main():
     async with client:
-        await start_web_server()
         await load()
         await client.start(token)
         
