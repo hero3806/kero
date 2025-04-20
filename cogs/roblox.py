@@ -19,7 +19,7 @@ class Roblox(commands.Cog):
             JSON = {
                 "values": {
                     "action": action,
-                    "user": str(ctx.author.display_name)
+                    "user": str(ctx.author.name)
                 }
             }
             
