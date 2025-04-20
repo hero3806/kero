@@ -13,7 +13,9 @@ class Roblox(commands.Cog):
         
     @commands.command()
     async def roblox(self, ctx: commands.Context, action: str):
+        print("im being called hopefully..")
         try:
+            print("Going to post the action!")
             requests.post(f"{self.LINK}/roblox-action", json={"action": action})
             await ctx.send(f"Sent `{action}` to the Roblox world!")
         except Exception as e:
