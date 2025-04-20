@@ -16,7 +16,14 @@ class Roblox(commands.Cog):
         print("im being called hopefully..")
         try:
             print("Going to post the action!")
-            requests.post(f"{self.LINK}/roblox-action", json={"action": action, "user": str(ctx.author.display_name)})
+            JSON = {
+                "values": {
+                    "action": action,
+                    "user": str(ctx.author.display_name)
+                }
+            }
+            
+            requests.post(f"{self.LINK}/roblox-action", json=JSON)
             await ctx.send(f"Sent `{action}` to the Roblox world!")
         except Exception as e:
             print(e)
