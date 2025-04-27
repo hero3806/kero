@@ -173,6 +173,20 @@ class Fun(commands.Cog):
     @commands.Cog.listener()
     async def on_message_delete(self, message:discord.Message):
         if message.author.bot: return
+        embed = discord.Embed(
+            description=message.content,
+            color=discord.Color.green()
+        )
+            
+        embed.set_author(
+            name=message.author.name,
+            icon_url=message.author.avatar.url
+        )
+        
+        embed.timestamp = message.created_at
+        
+        await message.channel.send(embed=embed)
+        
         self.msgdel.append(message)
 
     @commands.Cog.listener()
