@@ -10,9 +10,7 @@ from google.auth.transport.requests import Request
 
 class JSON():
     def __init__(self):
-        self.API_KEY = os.getenv("DRIVE")
-        self.CLIENT_ID = os.getenv("DRIVE_CLIENTID")
-        self.CLIENT_SECRET = os.getenv("DRIVE_CLIENT_SECRET")
+        self.credentialsjson = json.loads(os.getenv("CREDJSON"))
 
     def upload_to_drive(self, file_path):
         SCOPES = ['https://www.googleapis.com/auth/drive.file']
@@ -23,7 +21,7 @@ class JSON():
             if creds and creds.expired and creds.refresh_token:
                 creds.refresh(Request())
             else:
-                flow = InstalledAppFlow.from_client_secrets_file('credentials.json', SCOPES)
+                flow = InstalledAppFlow.from_client_secrets_file(self.credentialsjson, SCOPES)
                 creds = flow.run_local_server(port=0)
             with open('token.json', 'w') as token:
                 token.write(creds.to_json())

@@ -11,3 +11,6 @@ aiohttp
 praw
 ffmpeg
 flask
+google
+google-api-python-client
+google-auth-oauthlib
