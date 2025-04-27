@@ -1,6 +1,5 @@
 import json
 import os
-"""
 import io
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -8,9 +7,8 @@ from googleapiclient.http import MediaFileUpload
 from googleapiclient.http import MediaIoBaseDownload
 from google_auth_oauthlib.flow import InstalledAppFlow
 from google.auth.transport.requests import Request
-"""
+
 class JSON():
-    """
     def __init__(self):
         self.API_KEY = os.getenv("DRIVE")
         self.CLIENT_ID = os.getenv("DRIVE_CLIENTID")
@@ -71,9 +69,13 @@ class JSON():
 
         print(f"Downloaded {filename} to {local_path}")
     
-    """
-    def load_json(self, file) -> dict:
+
+    def load_json(self, file: str) -> dict:
+        filename = os.path.basename(file)
+
         os.makedirs(os.path.dirname(file), exist_ok=True)
+        
+        self.download_from_drive(filename, file)
         
         try:
             if os.path.exists(file):
@@ -89,4 +91,4 @@ class JSON():
     def dump_json(self, file, dict):
         with open(file, "w", encoding="utf8") as f:
             json.dump(dict, f, sort_keys=True, indent=4, ensure_ascii=False)
-            #self.upload_to_drive(file)
+            self.upload_to_drive(file)
