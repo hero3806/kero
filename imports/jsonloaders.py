@@ -1,6 +1,7 @@
 import json
 import os
 import io
+import tempfile
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
@@ -10,7 +11,14 @@ from google.auth.transport.requests import Request
 
 class JSON():
     def __init__(self):
-        self.credentialsjson = json.loads(os.getenv("CREDJSON"))
+        cred_str = os.getenv("CREDJSON")
+        if not cred_str:
+            raise ValueError("CREDJSON environment variable is not set.")
+        
+        # Write credentials to a temporary file
+        self.temp_cred_file = tempfile.NamedTemporaryFile(delete=False, suffix=".json")
+        self.temp_cred_file.write(cred_str.encode())
+        self.temp_cred_file.close()
 
     def upload_to_drive(self, file_path):
         SCOPES = ['https://www.googleapis.com/auth/drive.file']
@@ -21,7 +29,7 @@ class JSON():
             if creds and creds.expired and creds.refresh_token:
                 creds.refresh(Request())
             else:
-                flow = InstalledAppFlow.from_client_secrets_file(self.credentialsjson, SCOPES)
+                flow = InstalledAppFlow.from_client_secrets_file(self.temp_cred_file.name, SCOPES)
                 creds = flow.run_local_server(port=0)
             with open('token.json', 'w') as token:
                 token.write(creds.to_json())
@@ -33,7 +41,7 @@ class JSON():
         file = service.files().create(body=file_metadata, media_body=media, fields='id').execute()
         print(f"File uploaded to Drive with ID: {file.get('id')}")
         
-    def download_from_drive(self, filename, local_path):
+    def download_from_drive(cls, filename, local_path):
         SCOPES = ['https://www.googleapis.com/auth/drive.file']
         creds = None
         if os.path.exists('token.json'):
@@ -68,7 +76,9 @@ class JSON():
         print(f"Downloaded {filename} to {local_path}")
     
 
-    def load_json(self, file: str) -> dict:
+    @classmethod
+    def load_json(cls, file: str) -> dict:
+        self = cls()
         filename = os.path.basename(file)
 
         os.makedirs(os.path.dirname(file), exist_ok=True)
@@ -86,7 +96,11 @@ class JSON():
             
         return dictionary
     
-    def dump_json(self, file, dict):
+    @classmethod
+    def dump_json(cls, file, dict):
         with open(file, "w", encoding="utf8") as f:
             json.dump(dict, f, sort_keys=True, indent=4, ensure_ascii=False)
-            self.upload_to_drive(file)
+        
+        # Create a temporary instance just for uploading
+        instance = cls()
+        instance.upload_to_drive(file)

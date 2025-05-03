@@ -173,6 +173,7 @@ class Fun(commands.Cog):
     @commands.Cog.listener()
     async def on_message_delete(self, message:discord.Message):
         if message.author.bot: return
+        if message.content.startswith("$"): return
         embed = discord.Embed(
             description=message.content,
             color=discord.Color.green()
