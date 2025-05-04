@@ -19,6 +19,10 @@ class JSON():
         self.temp_cred_file = tempfile.NamedTemporaryFile(delete=False, suffix=".json")
         self.temp_cred_file.write(cred_str.encode())
         self.temp_cred_file.close()
+        
+    def __del__(self):
+        if hasattr(self, 'temp_cred_file') and os.path.exists(self.temp_cred_file.name):
+            os.remove(self.temp_cred_file.name)
 
     def upload_to_drive(self, file_path):
         SCOPES = ['https://www.googleapis.com/auth/drive.file']
@@ -41,13 +45,16 @@ class JSON():
         file = service.files().create(body=file_metadata, media_body=media, fields='id').execute()
         print(f"File uploaded to Drive with ID: {file.get('id')}")
         
-    def download_from_drive(cls, filename, local_path):
+    def download_from_drive(self, filename, local_path):
         SCOPES = ['https://www.googleapis.com/auth/drive.file']
         creds = None
         if os.path.exists('token.json'):
             creds = Credentials.from_authorized_user_file('token.json', SCOPES)
         else:
-            raise Exception("You must authenticate first to create token.json")
+            flow = InstalledAppFlow.from_client_secrets_file(self.temp_cred_file.name, SCOPES)
+            creds = flow.run_local_server(port=0)
+            with open('token.json', 'w') as token:
+                token.write(creds.to_json())
 
         service = build('drive', 'v3', credentials=creds)
 
@@ -78,12 +85,12 @@ class JSON():
 
     @classmethod
     def load_json(cls, file: str) -> dict:
-        self = cls()
+        instance = cls()
         filename = os.path.basename(file)
 
         os.makedirs(os.path.dirname(file), exist_ok=True)
         
-        self.download_from_drive(filename, file)
+        instance.download_from_drive(filename, file)
         
         try:
             if os.path.exists(file):
