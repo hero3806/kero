@@ -1,10 +1,28 @@
 import datetime
+import json
+import os
 import discord
 from discord.ext import commands
-from imports.jsonloaders import JSON
-    
-    
 
+def load_json(file):
+    try:
+        with open(file, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except json.JSONDecodeError as e:
+        print(f"Corrupted JSON Resetting file: {file}")
+        with open(file, "w", encoding="utf-8") as f:
+            f.write("{}")
+        return {}
+    except FileNotFoundError:
+        os.makedirs(os.path.dirname(file), exist_ok=True)
+        with open(file, "w", encoding="utf-8") as f:
+            f.write("{}")
+        return {}
+
+def dump_json(file, data):
+    with open(file, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4)
+        
 class GiveRole(discord.ui.Select):
     def __init__(self, user:discord.User|discord.Member):
         super().__init__(
@@ -118,7 +136,7 @@ class StaffAppModal(discord.ui.Modal):
     async def on_submit(self, inter:discord.Interaction):
         channel = inter.guild.get_channel(1359886085479469169)
         file = f"serverSetting/{inter.guild.id}/submitted.json"
-        users = JSON.load_json(file=file)
+        users = load_json(file=file)
         guild_id = str(inter.guild.id)
         
         if guild_id not in users:
@@ -138,7 +156,7 @@ class StaffAppModal(discord.ui.Modal):
             
         embed.description = description
         
-        JSON.dump_json(file, users)
+        dump_json(file, users)
         
         recorded_view = discord.ui.View(timeout=86400)
         
@@ -161,7 +179,16 @@ class StaffAppButton(discord.ui.Button):
             
             guild_id = str(inter.guild.id)
             file = f"serverSetting/{inter.guild.id}/submitted.json"
-            users = JSON.load_json(file=file)
+            
+            try:
+                users = load_json(file=file)
+            except Exception as json_error:
+                await inter.response.send_message("⚠️ Failed to load application data. Please contact staff.", ephemeral=True)
+                me = inter.guild.get_member(725371378517147668)
+                if me:
+                    dm = await me.create_dm()
+                    await dm.send(f"JSON Load Error:\n```py\n{str(json_error)}```")
+                return
             
             if guild_id not in users:
                 users[guild_id] = []
@@ -170,7 +197,7 @@ class StaffAppButton(discord.ui.Button):
                 await inter.response.send_message("<:x1:1352897564625862656> You have already applied for staff!", ephemeral=True)
                 return
             
-            JSON.dump_json(file,users)
+            dump_json(file,users)
             
             await inter.response.send_modal(StaffAppModal())
         except Exception as e:
@@ -182,6 +209,7 @@ class StaffAppButton(discord.ui.Button):
                 try:
                     dm = await me.create_dm()
                     await dm.send(f"```py\n{str(e)}```")  # Convert exception to string
+                    await dm.send(str(users))
                 except Exception as dm_error:
                     print(f"Failed to send DM: {dm_error}")
 

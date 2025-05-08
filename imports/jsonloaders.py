@@ -2,12 +2,9 @@ import json
 import os
 import io
 import tempfile
-from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 from googleapiclient.http import MediaIoBaseDownload
-from google_auth_oauthlib.flow import InstalledAppFlow
-from google.auth.transport.requests import Request
 from google.oauth2 import service_account
 
 class JSON():
@@ -34,6 +31,7 @@ class JSON():
         media = MediaFileUpload(file_path, mimetype='application/json')
         file = service.files().create(body=file_metadata, media_body=media, fields='id').execute()
         print(f"File uploaded to Drive with ID: {file.get('id')}")
+        print(f"Uploaded {file_path} to Google Drive as '{file_metadata['name']}' with ID: {file.get('id')}")
         
     def download_from_drive(self, filename, local_path):
         SCOPES = ['https://www.googleapis.com/auth/drive.file']
