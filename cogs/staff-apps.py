@@ -157,21 +157,34 @@ class StaffAppButton(discord.ui.Button):
         )
         
     async def callback(self, inter:discord.Interaction):
-        guild_id = str(inter.guild.id)
-        file = f"serverSetting/{inter.guild.id}/submitted.json"
-        users = JSON.load_json(file=file)
-        
-        if guild_id not in users:
-            users[guild_id] = []
+        try:
+            
+            guild_id = str(inter.guild.id)
+            file = f"serverSetting/{inter.guild.id}/submitted.json"
+            users = JSON.load_json(file=file)
+            
+            if guild_id not in users:
+                users[guild_id] = []
 
-        if inter.user.id in users[guild_id]:
-            await inter.response.send_message("<:x1:1352897564625862656> You have already applied for staff!", ephemeral=True)
-            return
-        
-        JSON.dump_json(file,users)
-        
-        await inter.response.send_modal(StaffAppModal())
-        
+            if inter.user.id in users[guild_id]:
+                await inter.response.send_message("<:x1:1352897564625862656> You have already applied for staff!", ephemeral=True)
+                return
+            
+            JSON.dump_json(file,users)
+            
+            await inter.response.send_modal(StaffAppModal())
+        except Exception as e:
+            print(e)
+            await inter.response.send_message("An error occured! Please try again later.")
+            me = inter.guild.get_member(725371378517147668)
+            
+            if me is not None:
+                try:
+                    dm = await me.create_dm()
+                    await dm.send(f"```py\n{str(e)}```")  # Convert exception to string
+                except Exception as dm_error:
+                    print(f"Failed to send DM: {dm_error}")
+
 class StaffApps(commands.Cog):
     """Cog for handling staff applications."""
 
