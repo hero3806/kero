@@ -151,13 +151,18 @@ class Moderation(commands.Cog):
         if message.author.bot:
             return
         
-        filtering=["nigga", "nigger", "niga", "nibba", "n!gga", "nickgurr", "nickgur", "knitter", "knigga"]
+        filtering=["nigga", "nigger", "niga", "nibba", "n!gga", "nickgurr", "nickgur", "knitter", "knigga", "reggin", "nigers", "niger", "negro", "reggin", "aggin"]
         
-        cleaned_content = re.sub(r"[\s\W_]+", "", message.content.lower())
+        def flexible_pattern(word):
+            return r"".join(f"{re.escape(c)}+" + r"[\W_]*" for c in word)
         
-        if any(word in cleaned_content for word in filtering):
+        regex_patterns = [flexible_pattern(slur) for slur in filtering]
+        combined_pattern = r"(?i)\b(" + "|".join(regex_patterns) + r")\b"
+        
+        if re.search(combined_pattern, message.content):
             await message.delete()
-            await message.channel.send(f"{message.author.mention} this man cannot stop being racist lmfao he should fr kill himself")
+            msg=f"{message.author.mention} this man cannot stop being racist lmfao he should fr kill himself" if message.author.id != 1360234940033404958 else  f"{message.author.mention} bro is NOT getting camille at this rate :pray:"
+            await message.channel.send(msg)
             await message.author.create_dm()
             await message.author.send("L")
     
