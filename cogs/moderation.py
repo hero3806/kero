@@ -151,7 +151,13 @@ class Moderation(commands.Cog):
         if message.author.bot:
             return
         
-        filtering=["nigga", "nigger", "niga", "nibba", "n!gga", "nickgurr", "nickgur", "knitter", "knigga", "reggin", "nigers", "niger", "negro", "reggin", "aggin", "几丨ᎶᎶ乇尺"]
+        filtering=[
+            "nigga", "nigger", "niga", "nibba", 
+            "n!gga", "nickgur", "nickgur", "knitter",
+            "knigga", "reggin", "nigers", "niger", 
+            "negro", "reggin", "aggin", "几丨ᎶᎶ乇尺",
+            "nikher"
+        ]
         
         def flexible_pattern(word):
             core = r"".join(f"{re.escape(c)}+" + r"[\W_]*" for c in word)
