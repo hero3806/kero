@@ -154,7 +154,8 @@ class Moderation(commands.Cog):
         filtering=["nigga", "nigger", "niga", "nibba", "n!gga", "nickgurr", "nickgur", "knitter", "knigga", "reggin", "nigers", "niger", "negro", "reggin", "aggin"]
         
         def flexible_pattern(word):
-            return r"".join(f"{re.escape(c)}+" + r"[\W_]*" for c in word)
+            core = r"".join(f"{re.escape(c)}+" + r"[\W_]*" for c in word)
+            return core + r"[a-z]*"
         
         regex_patterns = [flexible_pattern(slur) for slur in filtering]
         combined_pattern = r"(?i)\b(" + "|".join(regex_patterns) + r")\b"
