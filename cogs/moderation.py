@@ -153,12 +153,15 @@ class Moderation(commands.Cog):
         
         filtering=[
             "nigga", "nigger", "niga", "nibba", 
-            "n!gga", "nickgur", "nickgur", "knitter",
+            "n!gga", "knitters", "nickgur", "knitter",
             "knigga", "reggin", "nigers", "niger", 
             "negro", "reggin", "aggin", "几丨ᎶᎶ乇尺",
             "nikher", "negga", "negger", "nagga",
             "njgga", "nebba", "nebber", "nibber",
-            "nagger", "njgger"
+            "nagger", "njgger", "niggr", "nigg",
+            "niggers", "neggars", "niqqa", "niqqer",
+            "niqq", "niqqa", "n!qqa", "niqqers",
+            "nigro", "niqro"
         ]
         
         def flexible_pattern(word):
