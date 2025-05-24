@@ -151,6 +151,7 @@ class Moderation(commands.Cog):
         if message.author.bot:
             return
         
+        """
         filtering=[
             "nigga", "nigger", "niga", "nibba", 
             "n!gga", "knitters", "nickgur", "knitter",
@@ -166,15 +167,43 @@ class Moderation(commands.Cog):
             "naqqa", "naqqer", "naqer", "niqer",
             "niqq", "naqq", "neqq"
         ]
+        """
         
-        def flexible_pattern(word):
-            core = r"".join(f"{re.escape(c)}+" + r"[\W_]*" for c in word)
-            return core + r"[a-z]*"
+        def slur_to_pattern(word):
+            # Map of common character substitutions
+            substitutions = {
+                'a': '[a@4]+',
+                'b': '[b8]+',
+                'e': '[e3]+',
+                'g': '[gq96]+',
+                'i': '[i1!l|]+',
+                'k': '[k]+',
+                'n': '[n]+',
+                'o': '[o0]+',
+                'r': '[r]+',
+                's': '[s5$]+',
+                'u': '[u]+'
+            }
+
+            pattern = ''
+            for char in word:
+                if char.lower() in substitutions:
+                    pattern += substitutions[char.lower()] + r'[\W_]*'
+                else:
+                    pattern += re.escape(char) + r'+[\W_]*'
+            return pattern
         
-        regex_patterns = [flexible_pattern(slur) for slur in filtering]
+        root_slurs = [
+            "nigga", "nigger", "nibba", "niga",
+            "niba", "nagga", "nagger"
+        ]
+        
+        regex_patterns = [slur_to_pattern(word) for word in root_slurs]
         combined_pattern = r"(?i)\b(" + "|".join(regex_patterns) + r")\b"
+        compiled_pattern = re.compile(combined_pattern)
+
         
-        if re.search(combined_pattern, message.content):
+        if compiled_pattern.search(message.content):
             await message.delete()
             msg=f"{message.author.mention} this man cannot stop being racist lmfao he should fr kill himself" if message.author.id != 1360234940033404958 else  f"{message.author.mention} bro is NOT getting camille at this rate :pray:"
             await message.channel.send(msg)
