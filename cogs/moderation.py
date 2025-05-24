@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import logging
 import os
+import re
 import traceback
 import discord
 from discord.ext import commands
@@ -144,6 +145,21 @@ class Moderation(commands.Cog):
                 json.load(f)
             print("Dir exists! " + path)
             self.client.remove_listener()
+            
+    @commands.Cog.listener()
+    async def on_message(self, message:discord.Message):
+        if message.author.bot:
+            return
+        
+        filtering=["nigga", "nigger", "niga", "nibba", "n!gga"]
+        
+        cleaned_content = re.sub(r"[\s\W_]+", "", message.content.lower())
+        
+        if any(word in cleaned_content for word in filtering):
+            await message.delete()
+            await message.channel.send(f"{message.author.mention} this man cannot stop being racist lmfao he should fr kill himself")
+            await message.author.create_dm()
+            await message.author.send("L")
     
     @commands.has_permissions(moderate_members=True)
     @commands.hybrid_command(name="warn", description="Warns a user")

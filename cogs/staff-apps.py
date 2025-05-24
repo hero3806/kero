@@ -87,7 +87,7 @@ class AcceptButton(discord.ui.Button):
             await interaction.response.send_message("nuh uh", ephemeral=True)
             return
         
-        accept_view = discord.ui.View(timeout=86400)
+        accept_view = discord.ui.View(timeout=None)
         
         accept_view.add_item(GiveRole(user=self.user))
         await interaction.response.send_message("Select a role to be given.",view=accept_view, ephemeral=True)
@@ -158,7 +158,7 @@ class StaffAppModal(discord.ui.Modal):
         
         dump_json(file, users)
         
-        recorded_view = discord.ui.View(timeout=86400)
+        recorded_view = discord.ui.View(timeout=None)
         
         recorded_view.add_item(AcceptButton(user=inter.user))
         

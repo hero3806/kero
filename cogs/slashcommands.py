@@ -80,7 +80,7 @@ class SlashCommands(commands.Cog):
                     )
                     self.webhook_cache[channel.id] = webhook
 
-                await webhook.send(msg, username=inter.user.display_name, avatar_url=inter.user.avatar.url if inter.user.avatar else None)
+                await webhook.send(msg if "@everyone" not in msg else inter.message.author.mention + "is a fucking sore loser and should khs", username=inter.user.display_name, avatar_url=inter.user.avatar.url if inter.user.avatar else None)
 
             await inter.followup.send("this is yap ignore this", ephemeral=True)
                 
