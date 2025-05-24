@@ -151,7 +151,7 @@ class Moderation(commands.Cog):
         if message.author.bot:
             return
         
-        filtering=["nigga", "nigger", "niga", "nibba", "n!gga"]
+        filtering=["nigga", "nigger", "niga", "nibba", "n!gga", "nickgurr", "nickgur", "knitter", "knigga"]
         
         cleaned_content = re.sub(r"[\s\W_]+", "", message.content.lower())
         
