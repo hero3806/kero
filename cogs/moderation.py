@@ -54,7 +54,7 @@ class RuleSelect(discord.ui.Select):
         super().__init__(placeholder="Select a rule to view", options=options)
         
     async def callback(self, interaction:discord.Interaction):
-        if interaction.user.get_role(1291345321867083807):
+        if interaction.user.get_role(1368155985906237510):
             rule_no = self.values[0].split(" ")[1]
             rules_data = JSON.load_json(self.rules_path)
             rules = rules_data.get(self.guild_id, {})
@@ -62,7 +62,7 @@ class RuleSelect(discord.ui.Select):
             if rule_no in rules:
                 await interaction.response.send_modal(RuleEditModal(rule_no, rules[rule_no], self.rules_path, self.guild_id))
         else:
-            interaction.response.send_message("You cannot use this feature!", ephemeral=True)
+            await interaction.response.send_message("You cannot use this feature!", ephemeral=True)
             
 class ActionModal(discord.ui.Modal, title="New Report"):
     def __init__(self, user_id: int, warns_path: str):
@@ -195,7 +195,7 @@ class Moderation(commands.Cog):
         
         root_slurs = [
             "nigga", "nigger", "nibba", "niga",
-            "niba", "nagga", "nagger"
+            "niba", "nagga", "nagger", "nickher"
         ]
         
         regex_patterns = [slur_to_pattern(word) for word in root_slurs]
@@ -689,6 +689,7 @@ class Moderation(commands.Cog):
         """Rule template of the basement"""
         try:
             if ctx.author.id == 1278099905746964550 or ctx.author.id == 725371378517147668:
+                await ctx.send("")
                 path = f"serverSetting/{ctx.guild.id}/rules.json"
                 guild_id = str(ctx.guild.id)
                 

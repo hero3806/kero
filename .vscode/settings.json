@@ -1,5 +1,5 @@
 {
-    "explorer.expandSingleFolderWorkspaces": true,
-    "explorer.compactFolders": false,
-    "discord.enabled": true
+  "explorer.expandSingleFolderWorkspaces": true,
+  "explorer.compactFolders": false,
+  "discord.enabled": true
 }
