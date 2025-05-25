@@ -689,7 +689,6 @@ class Moderation(commands.Cog):
         """Rule template of the basement"""
         try:
             if ctx.author.id == 1278099905746964550 or ctx.author.id == 725371378517147668:
-                await ctx.send("")
                 path = f"serverSetting/{ctx.guild.id}/rules.json"
                 guild_id = str(ctx.guild.id)
                 
