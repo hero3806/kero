@@ -426,7 +426,7 @@ class Fun(commands.Cog):
     async def say(self, ctx:commands.Context,*, msg):
         """(personal favourite) make the bot say something"""
         await ctx.message.delete()
-        if "@everyone" in msg:
+        if "@everyone" in msg or "@here" in msg:
             await ctx.send(f"{ctx.author.mention} is a sore loser and i hate this man")
             return
         await ctx.send(msg)

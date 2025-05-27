@@ -4,5 +4,5 @@ discloud
 .vscode
 startup.spec
 cogs/keromons.py
-cogs/notifs.py
 credentials.json
+cogs/notifs.py

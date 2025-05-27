@@ -9,8 +9,6 @@ import discord
 from discord.ext import commands
 from discord.ext import tasks
 
-
-rishysbasement = 1307732370333372436 # RISHYS BASEMENT
 media = 1290777908482412554
 
 servers = {}
@@ -47,7 +45,7 @@ class ServerComms(commands.Cog):
     async def on_ready(self):
         await self.client.change_presence(activity=discord.Game(name="| $help, $play (url/name)"), status=discord.Status.dnd)
         
-        channel = self.client.get_channel(rishysbasement)
+        channel = self.client.get_channel(1359873242642518168)
         
         for guild in self.client.guilds:
             servers[str(guild.id)] = {"search": False, "channel": None, "server": None}
