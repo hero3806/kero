@@ -681,56 +681,56 @@ class Moderation(commands.Cog):
             await ctx.send("An error occurred! Please try again later.")
             logging.error(traceback.format_exc())
 
-
+    
+    @commands.has_permissions(manage_guild=True)
     @commands.hybrid_command(name="rules", description="Shows the current rule list.")
     async def rules(self,ctx:commands.Context):
         """Rule template of the basement"""
         try:
-            if ctx.author.id == 1278099905746964550 or ctx.author.id == 725371378517147668:
-                path = f"serverSetting/{ctx.guild.id}/rules.json"
-                guild_id = str(ctx.guild.id)
+            path = f"serverSetting/{ctx.guild.id}/rules.json"
+            guild_id = str(ctx.guild.id)
+            
+            rules_data = JSON.load_json(file=path)
+            
+            rules = rules_data.get(guild_id, {})
                 
-                rules_data = JSON.load_json(file=path)
-                
-                rules = rules_data.get(guild_id, {})
-                    
-                embed=discord.Embed(
-                    title="Server Rules",
-                    description="You are obligated to follow these rules and you are absolutely not allowed to bypass or find loopholes in these, if you disagree on a rule, please let server staff be known of your concerns. Have a good time!",
-                    color=discord.Color.from_rgb(35, 36, 37)
-                )
-                
-                
-                rules_image_path = Resource.get_image("kerorules")
-                moderation_image_path = Resource.get_image("keromoderation")          
-                
-                for rule_num, rule_txt in sorted(rules.items(), key=lambda x: int(x[0])):
-                    embed.add_field(name=f"<:star:1352674534733385749> Rule #{rule_num}", value=rule_txt, inline=False)
-                
-                embed1 = discord.Embed(
-                    title="Moderation Process",
-                    color=discord.Color.from_rgb(35, 36, 39)
-                )
-                
-                embed1.add_field(name="<:star:1352674534733385749> Muting",value="Anyone with over 3 Warns will be **Muted for 10 Minutes**. Any warns that our moderation team forgot (such as 6 warns but no mute) to take action on, that will count to as 1 mute and not count to another mute",inline=False)
-                embed1.add_field(name="<:star:1352674534733385749> Banning",value="Anyone with over **3 mutes or 9 warns will be banned for one singular day**, if you get more than 3 mutes after the ban, it will be **extended to a 1 week mute and so on.**",inline=False)
-                embed1.add_field(name="<:star:1352674534733385749> [ADMIN ONLY] 3 Strike System for Admins",value="Any admin that breaks serious rules (such as nazism, porn, slurs or unfair banning/kicking/muting/warning) will be **taken action on and the server owner (Hero, Awstaples) and few admins** will decide whether it was a fair strike or not. Anyone that reaches **3 Strikes will be removed from the admin team** and a new admin will be chosen",inline=False)
-                
-                embed1.set_footer(text="Have a safe and sound time in Skibidi Blowjobs! :)")
-                
-                with open(rules_image_path, "rb") as rules_img, open(moderation_image_path, "rb") as mod_img:
-                    rules_discord_file = discord.File(rules_img, filename="rules.png")
-                    moderation_discord_file = discord.File(mod_img, filename="moderation.png")
+            embed=discord.Embed(
+                title="Server Rules",
+                description="You are obligated to follow these rules and you are absolutely not allowed to bypass or find loopholes in these, if you disagree on a rule, please let server staff be known of your concerns. Have a good time!",
+                color=discord.Color.from_rgb(35, 36, 37)
+            )
+            
+            
+            rules_image_path = Resource.get_image("kerorules")
+            moderation_image_path = Resource.get_image("keromoderation")          
+            
+            for rule_num, rule_txt in sorted(rules.items(), key=lambda x: int(x[0])):
+                embed.add_field(name=f"<:star:1352674534733385749> Rule #{rule_num}", value=rule_txt, inline=False)
+            
+            embed1 = discord.Embed(
+                title="Moderation Process",
+                color=discord.Color.from_rgb(35, 36, 39)
+            )
+            
+            embed1.add_field(name="<:star:1352674534733385749> Muting",value="Anyone with over 3 Warns will be **Muted for 10 Minutes**. Any warns that our moderation team forgot (such as 6 warns but no mute) to take action on, that will count to as 1 mute and not count to another mute",inline=False)
+            embed1.add_field(name="<:star:1352674534733385749> Banning",value="Anyone with over **3 mutes or 9 warns will be banned for one singular day**, if you get more than 3 mutes after the ban, it will be **extended to a 1 week mute and so on.**",inline=False)
+            embed1.add_field(name="<:star:1352674534733385749> [ADMIN ONLY] 3 Strike System for Admins",value="Any admin that breaks serious rules (such as nazism, porn, slurs or unfair banning/kicking/muting/warning) will be **taken action on and the server owner (Hero, Awstaples) and few admins** will decide whether it was a fair strike or not. Anyone that reaches **3 Strikes will be removed from the admin team** and a new admin will be chosen",inline=False)
+            
+            embed1.set_footer(text="Have a safe and sound time in Skibidi Blowjobs! :)")
+            
+            with open(rules_image_path, "rb") as rules_img, open(moderation_image_path, "rb") as mod_img:
+                rules_discord_file = discord.File(rules_img, filename="rules.png")
+                moderation_discord_file = discord.File(mod_img, filename="moderation.png")
 
-                    # Set unique attachment URLs
-                    embed.set_image(url="attachment://rules.png")
-                    embed1.set_image(url="attachment://moderation.png")
+                # Set unique attachment URLs
+                embed.set_image(url="attachment://rules.png")
+                embed1.set_image(url="attachment://moderation.png")
 
-                    # Send both embeds with correct images
-                    if isinstance(ctx, commands.Context):  # Prefix Command
-                        await ctx.send(embeds=[embed, embed1], files=[rules_discord_file, moderation_discord_file])
-                    else:  # Slash Command (Interaction)
-                        await ctx.interaction.response.send_message(embeds=[embed, embed1], files=[rules_discord_file, moderation_discord_file])
+                # Send both embeds with correct images
+                if isinstance(ctx, commands.Context):  # Prefix Command
+                    await ctx.send(embeds=[embed, embed1], files=[rules_discord_file, moderation_discord_file])
+                else:  # Slash Command (Interaction)
+                    await ctx.interaction.response.send_message(embeds=[embed, embed1], files=[rules_discord_file, moderation_discord_file])
 
                 
         except Exception as e:
