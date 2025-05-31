@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import io
@@ -9,22 +10,29 @@ from google.oauth2 import service_account
 
 class JSON():
     def __init__(self):
-        cred_str = os.getenv("CREDJSON")
-        if not cred_str:
-            raise ValueError("CREDJSON environment variable is not set.")
         
         # Write credentials to a temporary file
-        self.temp_cred_file = tempfile.NamedTemporaryFile(delete=False, suffix=".json")
-        self.temp_cred_file.write(cred_str.encode())
-        self.temp_cred_file.close()
+        cred_b64 = os.getenv("GOOGLE_SERVICE_B64")
+
+        if not cred_b64:
+            raise ValueError("GOOGLE_SERVICE_B64 is not set")
+
+        # Decode and write to temp file
+        decoded = base64.b64decode(cred_b64)
+
+        self.temp_cred_file = tempfile.NamedTemporaryFile(delete=False, suffix=".json", mode='wb')
+        self.temp_cred_file.write(decoded)
+        self.temp_cred_file.flush()
+
+        self.cred_path = self.temp_cred_file.name
         
     def __del__(self):
-        if hasattr(self, 'temp_cred_file') and os.path.exists(self.temp_cred_file.name):
-            os.remove(self.temp_cred_file.name)
+        if hasattr(self, 'temp_cred_file') and os.path.exists(self.cred_path):
+            os.remove(self.cred_path)
 
     def upload_to_drive(self, file_path):
         SCOPES = ['https://www.googleapis.com/auth/drive.file']
-        creds = service_account.Credentials.from_service_account_file(self.temp_cred_file.name, scopes=SCOPES)        
+        creds = service_account.Credentials.from_service_account_file(self.cred_path, scopes=SCOPES)        
 
         service = build('drive', 'v3', credentials=creds)
         file_metadata = {'name': os.path.basename(file_path)}
@@ -35,7 +43,7 @@ class JSON():
         
     def download_from_drive(self, filename, local_path):
         SCOPES = ['https://www.googleapis.com/auth/drive.file']
-        creds = service_account.Credentials.from_service_account_file(self.temp_cred_file.name, scopes=SCOPES)
+        creds = service_account.Credentials.from_service_account_file(self.cred_path, scopes=SCOPES)
 
         service = build('drive', 'v3', credentials=creds)
 
