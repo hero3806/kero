@@ -7,3 +7,6 @@ class Resource():
 
     def get_font(font:str):
         return f"resources/fonts/{font}.ttf"
+
+    def get_video(video:str):
+        return f"resources/videos/{video}.mp4"
