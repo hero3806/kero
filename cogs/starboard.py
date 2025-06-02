@@ -8,7 +8,7 @@ class Starboard(commands.Cog):
 
     def __init__(self, client:commands.Bot):
         self.client = client
-        self.skull_amount = 5
+        self.skull_amount = 3
         
     @commands.Cog.listener()
     async def on_reaction_add(self, reaction:discord.Reaction, user:discord.Member|discord.User):

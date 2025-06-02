@@ -74,36 +74,8 @@ class Fun(commands.Cog):
         
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
-        """
-        if message.author.id == 1006117381648695296:
-            sentences = [
-                "<@1006117381648695296> fuck you neon, all my homies hate neon.",
-                "<@1006117381648695296> you probably like kids like boris don't you",
-                "<@1006117381648695296> your afk feature is TERRIBLE, just use Kero's `$afk <reason/optional>` featuer fr",
-                "<@1006117381648695296> how can a bot be so bad like WHAT??? (still better than RB bot tho)",
-                "<@1006117381648695296> ,fm my ass"
-            ]
-            
-            chosen = random.choice(sentences)
-                                                                                                    # enable when boris annoying x2
-            await message.channel.send(chosen)
-            
-        if message.author.id == 1351223352236445738:
-            sentences = [
-                "<@1351223352236445738> you're such an ass bot, doesn't even have a built-in \\help command",
-                "<@1351223352236445738> bro's owner fell for the same prank 20 times :skull:",
-                "<@1351223352236445738> imagine now knowing JSON, couldn't be me",
-                "<@1351223352236445738> just put the fries in the bag at this point",
-                "<@1351223352236445738> this is just embarrasing :sob: "
-            ]
-            
-            chosen = random.choice(sentences)
-            
-            await message.reply(chosen)
-        """
         if message.author.bot: return
         
-            
         if message.author.id in self.afkpings:
             embed = discord.Embed(
                 title=f"<:star:1352674534733385749> Welcome Back, {message.author.display_name}!",
@@ -190,26 +162,7 @@ class Fun(commands.Cog):
             "timestamp": datetime.datetime.now(datetime.timezone.utc),
             "url": reaction.message.jump_url
         })
-        
-    """
-    @tasks.loop(seconds=5)
-    async def cooked(self):
-        RBBOT_ID = 1351223352236445738
-        RISHYS_BASEMENT = 1290743571023925279
-        
-        BOT_ROLE_ID = 1291249673981399102
-        SERVER_BOT_ROLE_ID = 1352731790321782966
-        
-        guild = self.client.get_guild(RISHYS_BASEMENT)
-        user = guild.get_member(RBBOT_ID)
-        
-        try:
-            user.roles.remove(BOT_ROLE_ID)
-            user.roles.remove(SERVER_BOT_ROLE_ID)
-        except Exception as e:
-            print(e)
-            
-    """
+
     @commands.is_owner()
     @commands.command()
     async def run(self, ctx:commands.Context,*,command:str):
@@ -239,56 +192,15 @@ class Fun(commands.Cog):
             if len(error_text) > 1990:
                 error_text = error_text[:1990] + "..."
             await ctx.send(f"An error occurred:\n```py\n{error_text}```")   
-        
-    @commands.command()
-    async def bestbot(self,ctx:commands.Context):
-        """Kero's the best bot"""
-        await ctx.send("Who has better aura?: KERO \n Who can looks max?: KERO \n Who can't do a command?: BORIS 2.0 \n Who uses python?: KERO \n **OVERALL AURA: KERO (ate and left no crumbs)**")
-        
-    @commands.command()
-    async def displayname_test(self,ctx:commands.Context):
-        await ctx.send(ctx.author.display_name)
-        
+
 
     @commands.is_owner()
     @commands.command()
     async def about(self,ctx:commands.Context):
         await ctx.send("my mother is kloudy and my father is hero (my name is \"Kero\" for a reason ffs)")
-
-    @commands.command()
-    async def hardcoreCorn(self, ctx):
-        """Sends some hardcore corn (iykyk)"""
-        img = "https://cdn.openart.ai/stable_diffusion/a702a995268af11ffafbd0477116123f88e98c04_2000x2000.webp"
-        embed=discord.Embed(
-            title="**get your mind outta the gutter**",
-            color=discord.Colour.dark_red()
-        )
-        
-        embed.set_image(url=img)
-        await ctx.send(embed=embed)
-
-    @commands.command()
-    async def bigBanana(self, ctx):
-        """Sends some big \"bananas\" (iykyk)"""
-        img = "https://i.imgur.com/XNUqTjj.jpeg"
-        embed=discord.Embed(
-            title="you ain't gettin shit",
-            color=discord.Colour.dark_red()
-        )
-        
-        embed.set_image(url=img)
-        await ctx.send(embed=embed)
         
     @commands.command()
-    async def bestmcplayer(self, ctx:commands.Context):
-        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
-        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
-        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
-        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
-        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
-        await ctx.send("HEROS THE BEST BEDWARS PLAYER AND HYPIXEL PLAYER EVER")
-    @commands.command()
-    async def userPfp(self, ctx, member: discord.Member):
+    async def avatar(self, ctx, member: discord.Member):
         """Grabs someone's profile picture in the server."""
         pfpEmbed = discord.Embed(
             title=":white_check_mark: Profile Photo of " + str(member),
@@ -298,7 +210,7 @@ class Fun(commands.Cog):
         await ctx.send(embed=pfpEmbed)
         
     @commands.command()
-    async def serverPfp(self, ctx:commands.Context):
+    async def icon(self, ctx:commands.Context):
         """Grabs the current server's profile picture"""
         pfpEmbed = discord.Embed(
             title=":white_check_mark: Guild Photo",
@@ -402,25 +314,7 @@ class Fun(commands.Cog):
             await ctx.send(embeds=embeds)
         except Exception as e:
             print("Error in reactionsnipe command:", e)
-        
-        
-    @commands.command()
-    async def ooc(self, ctx):
-        """Picks a random message out of context."""
-        now = datetime.datetime.now(datetime.UTC)
-
-        msgs = []
-
-        async for message in ctx.channel.history(limit=100):
-            if (now - message.created_at).total_seconds() <= 600:
-                if message.author.bot: continue
-                msgs.append(message)
-
-        if msgs:
-            random_msg = random.choice(msgs)
-            await ctx.send(f"`Here's the OUT OF CONTEXT message: ` {random_msg.jump_url}")
-        else:
-            await ctx.end("NO MESSAGES")
+            
             
     @commands.command()
     async def say(self, ctx:commands.Context,*, msg):
@@ -445,14 +339,6 @@ class Fun(commands.Cog):
             "reason": reason,
             "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
         }
-        
-        
-    @commands.command()
-    async def ball8(self,ctx:commands.Context,*,msg):
-        """Absolutely completely not rigged 8 ball command which sends yes or no"""
-        option = random.choice(["nope not at all", "YES ABSOLUTELY"])
-        
-        await ctx.send(f"{msg}? | :8ball: {option}")
         
     @commands.command()
     async def reddit(self, ctx:commands.Context,*,subreddit:str):
@@ -480,63 +366,10 @@ class Fun(commands.Cog):
         except Exception as e:
             print(f"Error in /reddit command: {e}")
             await ctx.send("An error occurred while fetching the meme.")
-            
-    @commands.is_owner()
-    @commands.command()
-    async def create_guild(self, ctx:commands.Context):
-        try:
-            kero_guild = await self.client.create_guild(name="Kero's Guild",icon=await self.client.user.avatar.read())
-            
-            await ctx.send("Please Wait 5 Seconds! Creating Guild...")
-            
-            await asyncio.sleep(5)
-            
-            channel = await kero_guild.create_text_channel(name="sex")
-            
-            invite = await channel.create_invite(max_age=3600, max_uses=69, reason="Auto-generated invite")
-            
-            await ctx.send(f"INVITE LINK:\n\n{invite.url}")
-        except Exception as e:
-            print(e)
-            
-    
-            
-    @commands.is_owner()
-    @commands.command()
-    async def leave_guild(self, ctx: commands.Context, guild_id: int):
-        try:
-            guild = self.client.get_guild(guild_id)
-            if guild:
-                await guild.leave()
-                await ctx.send(f"Left guild: {guild.name}")
-            else:
-                await ctx.send("Guild not found.")
-        except Exception as e:
-            print(e)
-            
-    @commands.is_owner()
-    @commands.command()
-    async def list_guilds(self, ctx: commands.Context):
-        message = "**Guilds I'm in:**\n"
-        for g in self.client.guilds:
-            message += f"{g.name} ({g.id})\n"
-        await ctx.send(message)
-        
-    @commands.is_owner()
-    @commands.command()
-    async def delete_guild(self, ctx:commands.Context, guild_id: int):
-        try:
-            guild = self.client.get_guild(guild_id)
-            if guild:
-                await guild.delete()
-                await ctx.send(f"Deleted guild: {guild.name}")
-            else:
-                await ctx.send("Guild not found.")
-        except Exception as e:
-            print(e)
+
             
     @commands.command()
-    async def userbanner(self,ctx:commands.Context,user:discord.Member):
+    async def banner(self,ctx:commands.Context,user:discord.Member):
         """Grab someone's user banner (if any)"""
         try:
             if user == None:
@@ -578,27 +411,18 @@ class Fun(commands.Cog):
         await ctx.send(embed=embed)
         
     @commands.command()
-    async def waifu(self,ctx:commands.Context,user:discord.Member):
-        """Sends really accurate waifu percentage of a user (not rigged)"""
-        perc = random.randint(0,5000)
-        embed = discord.Embed(
-            title="waifu r8 machine",
-            description=f"{user.name.replace('#0', '')} is {str(perc)}/100 waifu.",
-            color=discord.Colour.from_rgb(47, 49, 54)
-        )
-        
-        await ctx.send(embed=embed)
-        
-    @commands.command()
-    async def bna(self,ctx:commands.Context,user:discord.Member,*, reason):
+    async def bna(self,ctx:commands.Context,user:discord.Member,*, reason = "No reason provided"):
         """BAN SOMEONE OUT OF THE SERVER (any1 can use it)"""
-        embed=discord.Embed(
-            title=f":white_check_mark: Succesfully Banned {user.name.replace('#0', '')}",
-            description=f"`Duration:` Permanent\n `Reason:` {str(reason)}",
-            color=discord.Colour.green()
+        embed = discord.Embed(
+            title=f"<:tick:1352674451099095180> Successfully Banned `{user.name}`!",
+            description="You should use `$cases <userid/user>` to check out their entire case list! <:silly:1352921704376045638>",
+            color=discord.Color.green()
         )
-        await ctx.send(embed=embed)
         
+        embed.add_field(name="Ban Details:", value=f"Name: `{user.name}`\nBans: `69`\nUser ID: `{user.id}`\nReason: `{reason}`")
+        embed.set_footer(text="This is a joke! Not a real ban")
+        
+        await ctx.send(embed=embed)
             
 async def setup(bot):
     await bot.add_cog(Fun(bot))

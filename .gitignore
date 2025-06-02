@@ -5,5 +5,4 @@ discloud
 startup.spec
 cogs/keromons.py
 credentials.json
-cogs/notifs.py
 secrets

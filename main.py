@@ -11,10 +11,10 @@ from googletrans import Translator
 from imports.keep_alive import start_web_server
        
 TOKEN = 'TOKEN1'
-PREFIX = '%'
+PREFIX = '$'
 
 token = os.getenv(TOKEN)
-                                
+
 intents = discord.Intents.all() 
 
 
