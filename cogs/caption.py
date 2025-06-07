@@ -33,6 +33,7 @@ class Caption(commands.Cog):
     async def randomcaption(self, ctx:commands.Context):
         
         attachment = None
+        
         if ctx.message.attachments:
             attachment = ctx.message.attachments[0]
             
@@ -43,10 +44,6 @@ class Caption(commands.Cog):
                 color=discord.Color.red()
             ), ephemeral=True)
             return
-        
-        # Optional: debug DM support
-        if ctx.guild is None:
-            print("Command is being used in DMs.")
         
         img_bytes = await attachment.read()
         

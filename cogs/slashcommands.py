@@ -231,7 +231,7 @@ class SlashCommands(commands.Cog):
         description="generates a random meme caption for an image"
     )
     async def randomcaption(self, inter:discord.Interaction, attachment: discord.Attachment):
-        
+        await inter.response.defer()
         img_bytes = await attachment.read()
         
         with Image.open(io.BytesIO(img_bytes)) as img:
@@ -306,7 +306,7 @@ class SlashCommands(commands.Cog):
             except Exception as e:
                 print("error making image: ", e)
                 
-        await inter.response.send_message(file=discord.File(fp=buffer, filename="caption.png"))
+        await inter.followup.send(file=discord.File(fp=buffer, filename="caption.png"))
         
 async def setup(bot:commands.Bot):
     await bot.add_cog(SlashCommands(bot))
