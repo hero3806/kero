@@ -11,7 +11,7 @@ class Caption(commands.Cog):
         
     def get_caption(self):
         captions = [
-            "skibidi",
+            "ts so skibidi",
             "me when",
             "absolute bullshit",
             "mb gng",
@@ -19,7 +19,7 @@ class Caption(commands.Cog):
             "POV: me and ur mom last night",
             "Boris core:",
             "i came",
-            "sabrina carpenter",
+            "sabrina carpenter without makeup",
             "Mom: We have a dumbass at home\n\nDumbass at home:",
             "mom said i looked cool",
             "Mom: go play with your cousin\n\n The Cousin:",
@@ -29,7 +29,18 @@ class Caption(commands.Cog):
             "mom said im handsome",
             "im gay",
             "Discord mod core:",
-            "i dont even got a caption for ts 🥀💔"
+            "i dont even got a caption for ts 🥀💔",
+            "this is what a threesome looks like",
+            "hamster approved ✅✅",
+            "brainrot is healthier than ts",
+            "hamster sucks more dicks than ts",
+            "diddy is scared of ts",
+            "POV: i did ur mom",
+            "POV: ur getting raped by boris",
+            "Certified porn star",
+            "boris is thumbs",
+            "this is what sex feels like",
+            "this is the reason RB got deleted"
         ]
         
         return random.choice(captions)
