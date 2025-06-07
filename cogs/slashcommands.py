@@ -25,14 +25,20 @@ class SlashCommands(commands.Cog):
             "Boris core:",
             "i came",
             "sabrina carpenter",
-            "a",
             "Mom: We have a dumbass at home\n\nDumbass at home:",
-            "\"can i have a skibidi slicer:\"\n\nHim:",
             "mom said i looked cool",
-            "Mom: go play with your cousin\n\n The Cousin:"
+            "Mom: go play with your cousin\n\n The Cousin:",
+            "#relatable",
+            "Top 10 dumbasses",
+            "\"nah i pull bitches\"\nHim:",
+            "mom said im handsome",
+            "im gay",
+            "Discord mod core:",
+            "i dont even got a caption for ts 🥀💔"
         ]
         
         return random.choice(captions)
+
     async def get_avatar_bytes(self, avatar_url: str) -> bytes:
         """Helper function to fetch the avatar as bytes."""
         async with self.session.get(avatar_url) as response:
