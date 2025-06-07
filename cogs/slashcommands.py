@@ -16,7 +16,6 @@ class SlashCommands(commands.Cog):
         
     def get_caption(self):
         captions = [
-            "ts so skibidi",
             "me when",
             "absolute bullshit",
             "mb gng",
@@ -39,13 +38,26 @@ class SlashCommands(commands.Cog):
             "hamster approved ✅✅",
             "brainrot is healthier than ts",
             "hamster sucks more dicks than ts",
-            "diddy is scared of ts",
             "POV: i did ur mom",
             "POV: ur getting raped by boris",
             "Certified porn star",
             "boris is thumbs",
             "this is what sex feels like",
-            "this is the reason RB got deleted"
+            "this is the reason RB got deleted",
+            "rent CANNOT be this high",
+            "this is so unc status",
+            "its giving manchild",
+            "shee baw",
+            "ant woke up from the grave just to delete ts",
+            "most normal person in RB",
+            "porn is healthier than this",
+            "this feels like a slur",
+            "this is the reason camille isn't with boris",
+            "virginity syndrome",
+            "Sabrina Carpenter in bed:",
+            "CEO of sex:",
+            "this is doechii's anxiety's inspiration",
+            "boris's only competition"
         ]
         
         return random.choice(captions)
@@ -247,7 +259,7 @@ class SlashCommands(commands.Cog):
         name="randomcaption",
         description="generates a random meme caption for an image"
     )
-    async def randomcaption(self, inter:discord.Interaction, attachment: discord.Attachment):
+    async def randomcaption(self, inter:discord.Interaction, attachment: discord.Attachment, caption_txt:str = None):
         await inter.response.defer()
         img_bytes = await attachment.read()
         
@@ -255,7 +267,17 @@ class SlashCommands(commands.Cog):
             
             try:
                 img_width, img_height = img.size
-
+                
+                # Enlarge small images if needed
+                min_width = 500
+                min_height = 500
+                scale_factor = max(min_width / img_width, min_height / img_height, 1)
+                if scale_factor > 1:
+                    new_width = int(img_width * scale_factor)
+                    new_height = int(img_height * scale_factor)
+                    img = img.resize((new_width, new_height), resample=Image.LANCZOS)
+                    img_width, img_height = img.size  # update dimensions
+                    
                 # Set white box height to occupy top third
                 box_height = img_height // 3
 
@@ -276,7 +298,11 @@ class SlashCommands(commands.Cog):
                 draw.rectangle([(0, 0), (img_width, box_height)], fill=(255, 255, 255))
 
                 # Get caption and font
-                caption = self.get_caption()
+                if caption_txt:
+                    caption = caption_txt
+                else:
+                    caption = self.get_caption()
+                    
                 font_path = Resource.get_font(font="Meme")
                 font_size = int(box_height * 0.3)
                 
