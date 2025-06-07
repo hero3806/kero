@@ -16,7 +16,7 @@ class SmashOrPass(commands.Cog):
                 title="<:x1:1352897564625862656> Not a vaid attachment!",
                 description="No attachment found in the message or in the app command.",
                 color=discord.Color.red()
-            ))
+            ), ephemeral=True)
             return
         
         CHANNEL = ctx.guild.get_channel(1380153854242586677)
