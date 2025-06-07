@@ -193,7 +193,8 @@ class Moderation(commands.Cog):
         
         root_slurs = [
             "nigga", "nigger", "nibba", "niga",
-            "niba", "nagga", "nagger", "nickher"
+            "niba", "nagga", "nagger", "nickher",
+            "negro"
         ]
         
         regex_patterns = [slur_to_pattern(word) for word in root_slurs]
