@@ -29,10 +29,11 @@ class Caption(commands.Cog):
         
         return random.choice(captions)
         
-    @discord.app_commands.allowed_contexts(guilds=True, dms=True)
-    @commands.hybrid_command(name="randomcaption", description="generates a random meme caption for an image")
-    async def randomcaption(self, ctx:commands.Context, attachment:discord.Attachment = None):
-        if not attachment and ctx.message.attachments:
+    @commands.command()
+    async def randomcaption(self, ctx:commands.Context):
+        
+        attachment = None
+        if ctx.message.attachments:
             attachment = ctx.message.attachments[0]
             
         if not attachment:
@@ -43,6 +44,9 @@ class Caption(commands.Cog):
             ), ephemeral=True)
             return
         
+        # Optional: debug DM support
+        if ctx.guild is None:
+            print("Command is being used in DMs.")
         
         img_bytes = await attachment.read()
         
@@ -74,16 +78,42 @@ class Caption(commands.Cog):
                 caption = self.get_caption()
                 font_path = Resource.get_font(font="Meme")
                 font_size = int(box_height * 0.3)
+                
                 font = ImageFont.truetype(font_path, font_size)
 
-                # Measure and center text
-                text_bbox = draw.textbbox((0, 0), caption, font=font)
-                text_width = text_bbox[2] - text_bbox[0]
-                text_height = text_bbox[3] - text_bbox[1]
-                text_x = (img_width - text_width) / 2
-                text_y = (box_height - text_height) / 2
+                # Wrap text if necessary
+                def wrap_text(text, font, max_width):
+                    words = text.split()
+                    lines = []
+                    current_line = ""
 
-                draw.text((text_x, text_y), caption, font=font, fill=(0, 0, 0))
+                    for word in words:
+                        test_line = f"{current_line} {word}".strip()
+                        test_bbox = draw.textbbox((0, 0), test_line, font=font)
+                        test_width = test_bbox[2] - test_bbox[0]
+                        if test_width <= max_width:
+                            current_line = test_line
+                        else:
+                            lines.append(current_line)
+                            current_line = word
+                    if current_line:
+                        lines.append(current_line)
+                    return lines
+
+                # Generate wrapped lines
+                wrapped_lines = wrap_text(caption, font, img_width * 0.95)
+                line_spacing = 10  # spacing between lines
+                total_text_height = sum([draw.textbbox((0, 0), line, font=font)[3] - draw.textbbox((0, 0), line, font=font)[1] for line in wrapped_lines]) + (len(wrapped_lines) - 1) * line_spacing
+
+                # Draw each line centered
+                current_y = (box_height - total_text_height) / 2
+                for line in wrapped_lines:
+                    text_bbox = draw.textbbox((0, 0), line, font=font)
+                    text_width = text_bbox[2] - text_bbox[0]
+                    text_height = text_bbox[3] - text_bbox[1]
+                    text_x = (img_width - text_width) / 2
+                    draw.text((text_x, current_y), line, font=font, fill=(0, 0, 0))
+                    current_y += text_height + line_spacing
 
                 # Save final image
                 buffer = io.BytesIO()

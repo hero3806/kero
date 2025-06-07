@@ -1,4 +1,5 @@
 from io import BytesIO
+import io
 import random
 import aiohttp
 import discord
@@ -13,6 +14,25 @@ class SlashCommands(commands.Cog):
         self.session = aiohttp.ClientSession()
         self.webhook_cache = {}
         
+    def get_caption(self):
+        captions = [
+            "skibidi",
+            "me when",
+            "absolute bullshit",
+            "mb gng",
+            "i shidded",
+            "POV: me and ur mom last night",
+            "Boris core:",
+            "i came",
+            "sabrina carpenter",
+            "a",
+            "Mom: We have a dumbass at home\n\nDumbass at home:",
+            "\"can i have a skibidi slicer:\"\n\nHim:",
+            "mom said i looked cool",
+            "Mom: go play with your cousin\n\n The Cousin:"
+        ]
+        
+        return random.choice(captions)
     async def get_avatar_bytes(self, avatar_url: str) -> bytes:
         """Helper function to fetch the avatar as bytes."""
         async with self.session.get(avatar_url) as response:
@@ -203,6 +223,90 @@ class SlashCommands(commands.Cog):
             await inter.response.send_message(file=discord.File(fp=buffer, filename="ship.png"))
         except Exception as e:
             print(f"ERROR FOUND!: {e}")
+            
+    @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @discord.app_commands.user_install()
+    @discord.app_commands.command(
+        name="randomcaption",
+        description="generates a random meme caption for an image"
+    )
+    async def randomcaption(self, inter:discord.Interaction, attachment: discord.Attachment):
+        
+        img_bytes = await attachment.read()
+        
+        with Image.open(io.BytesIO(img_bytes)) as img:
+            
+            try:
+                img_width, img_height = img.size
+
+                # Set white box height to occupy top third
+                box_height = img_height // 3
+
+                # Resize image to fit bottom 2/3 of original height
+                new_img_height = img_height - box_height
+                resized_img = img.resize((img_width, new_img_height))
+
+                # Create a new blank image
+                final_img = Image.new("RGB", (img_width, img_height), (255, 255, 255))
+
+                # Paste resized image at the bottom
+                final_img.paste(resized_img, (0, box_height))
+
+                # Draw on final image
+                draw = ImageDraw.Draw(final_img)
+
+                # Draw white rectangle at top
+                draw.rectangle([(0, 0), (img_width, box_height)], fill=(255, 255, 255))
+
+                # Get caption and font
+                caption = self.get_caption()
+                font_path = Resource.get_font(font="Meme")
+                font_size = int(box_height * 0.3)
+                
+                font = ImageFont.truetype(font_path, font_size)
+
+                # Wrap text if necessary
+                def wrap_text(text, font, max_width):
+                    words = text.split()
+                    lines = []
+                    current_line = ""
+
+                    for word in words:
+                        test_line = f"{current_line} {word}".strip()
+                        test_bbox = draw.textbbox((0, 0), test_line, font=font)
+                        test_width = test_bbox[2] - test_bbox[0]
+                        if test_width <= max_width:
+                            current_line = test_line
+                        else:
+                            lines.append(current_line)
+                            current_line = word
+                    if current_line:
+                        lines.append(current_line)
+                    return lines
+
+                # Generate wrapped lines
+                wrapped_lines = wrap_text(caption, font, img_width * 0.95)
+                line_spacing = 10  # spacing between lines
+                total_text_height = sum([draw.textbbox((0, 0), line, font=font)[3] - draw.textbbox((0, 0), line, font=font)[1] for line in wrapped_lines]) + (len(wrapped_lines) - 1) * line_spacing
+
+                # Draw each line centered
+                current_y = (box_height - total_text_height) / 2
+                for line in wrapped_lines:
+                    text_bbox = draw.textbbox((0, 0), line, font=font)
+                    text_width = text_bbox[2] - text_bbox[0]
+                    text_height = text_bbox[3] - text_bbox[1]
+                    text_x = (img_width - text_width) / 2
+                    draw.text((text_x, current_y), line, font=font, fill=(0, 0, 0))
+                    current_y += text_height + line_spacing
+
+                # Save final image
+                buffer = io.BytesIO()
+                final_img.save(buffer, format="PNG")
+                buffer.seek(0)
+            except Exception as e:
+                print("error making image: ", e)
+                
+        await inter.response.send_message(file=discord.File(fp=buffer, filename="caption.png"))
         
 async def setup(bot:commands.Bot):
     await bot.add_cog(SlashCommands(bot))
