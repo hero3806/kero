@@ -7,6 +7,7 @@ from discord.ext import tasks
 class Responses(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
+        self.message_task.start()
         
     @tasks.loop(count=1)
     async def message_task(self):
@@ -20,8 +21,10 @@ class Responses(commands.Cog):
             sent_message = await channel.send("yo guys")
             
             keywords = [
-                "waht", "what", "kys", "no"
+                "waht", "what", "wgat",
+                "ehat", "wjat", "whst"
             ]
+            
             def check(msg: discord.Message):
                 return (
                     msg.reference is not None and
@@ -34,9 +37,11 @@ class Responses(commands.Cog):
             try:
                 replies = [
                     "i shidded", "skibidi", "ur ugly",
-                    "i forgor", "idk", "im gay"
+                    "i forgor", "idk", "im gay", "https://cdn.discordapp.com/attachments/1359868654564544668/1380841296155115530/image.gif",
+                    "https://cdn.discordapp.com/attachments/1359868654564544668/1380803163933904987/heist.gif"
                 ]
-                reply = await self.client.wait_for("message", check=check, timeout=60)
+                
+                reply = await self.client.wait_for("message", check=check, timeout=120)
                 async with channel.typing():
                     await asyncio.sleep(3)
                 await reply.reply(random.choice(replies))
