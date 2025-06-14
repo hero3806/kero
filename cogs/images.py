@@ -5,10 +5,17 @@ from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 from imports.resourcefinder import Resource
 
-class Caption(commands.Cog):
+class Images(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
         
+    def convert_to_gif(self, image):
+        img = Image.open(image)
+        buffer = io.BytesIO()
+        img.save(buffer, format="GIF")
+        buffer.seek(0)
+        return buffer
+    
     def get_caption(self):
         captions = [
             "me when",
@@ -162,5 +169,28 @@ class Caption(commands.Cog):
 
         await ctx.send(file=discord.File(fp=buffer, filename="caption.png"))
         
+    @commands.command()
+    async def togif(self, ctx:commands.Context):
+        attachment = None
+        
+        if ctx.message.attachments:
+            attachment = ctx.message.attachments[0]
+        
+        if not attachment:
+            await ctx.send(embed=discord.Embed(
+                title="<:x1:1352897564625862656> Not a vaid attachment!",
+                description="No attachment found in the message.",
+                color=discord.Color.red()
+            ), ephemeral=True)
+            return
+        
+        img_bytes = await attachment.read()
+        
+        buffer = self.convert_to_gif(io.BytesIO(img_bytes))
+        
+        await ctx.send(file=discord.File(fp=buffer, filename="kero.gif"))
+
+        
+        
 async def setup(bot: commands.Bot):
-    await bot.add_cog(Caption(bot))
+    await bot.add_cog(Images(bot))

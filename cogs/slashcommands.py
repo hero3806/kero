@@ -350,5 +350,18 @@ class SlashCommands(commands.Cog):
                 
         await inter.followup.send(file=discord.File(fp=buffer, filename="caption.png"))
         
+    @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @discord.app_commands.user_install()
+    @discord.app_commands.command(
+        name="togif",
+        description="converts an image to gif"
+    )
+    async def togif(self, inter:discord.Interaction, attachment:discord.Attachment):
+        img_bytes = await attachment.read()
+        
+        buffer = self.convert_to_gif(io.BytesIO(img_bytes))
+        
+        await inter.response.send_message(file=discord.File(fp=buffer, filename="kero.gif"))
+        
 async def setup(bot:commands.Bot):
     await bot.add_cog(SlashCommands(bot))

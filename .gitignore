@@ -6,3 +6,5 @@ startup.spec
 cogs/keromons.py
 credentials.json
 secrets
+Unstable/lastfm.py
+imports/lastfmcallback.py

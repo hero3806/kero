@@ -25,7 +25,7 @@ client.help_command=None
 
 LOCK_FILE = "bot.lock"
 lock_file = None
-    
+
 def acquire_lock():
     global lock_file    
     try:    
@@ -131,11 +131,12 @@ async def on_ready():
 @client.command()
 async def sync(ctx:commands.Context):
     print("Syncing!")
+    await ctx.send("Syncing Tree!")
     await client.tree.sync()
-    print("Syncing complete? i dont tink so")
     try:
         synced_commands = await client.tree.sync()
         print(f"Synced {len(synced_commands)} commands.")
+        await ctx.send(f"Synced {len(synced_commands)} commands.")
     except Exception as e:
         logging.error(f"ERROR FOUND!: {traceback.format_exc()}")
         
