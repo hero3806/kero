@@ -146,10 +146,11 @@ class Moderation(commands.Cog):
             print("Dir exists! " + path)
             self.client.remove_listener()
             
+    """
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
         
-        """
+
         filtering=[
             "nigga", "nigger", "niga", "nibba", 
             "n!gga", "knitters", "nickgur", "knitter",
@@ -165,7 +166,6 @@ class Moderation(commands.Cog):
             "naqqa", "naqqer", "naqer", "niqer",
             "niqq", "naqq", "neqq"
         ]
-        """
         
         def slur_to_pattern(word):
             # Map of common character substitutions
@@ -208,6 +208,7 @@ class Moderation(commands.Cog):
             await message.channel.send(msg)
             await message.author.create_dm()
             await message.author.send("L")
+    """
     
     @commands.has_permissions(moderate_members=True)
     @commands.hybrid_command(name="warn", description="Warns a user")
