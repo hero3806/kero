@@ -120,23 +120,6 @@ class ServerComms(commands.Cog):
             return
         '''
         
-    @commands.command()
-    async def setchatrevival(self,ctx:commands.Context):
-        guild = ctx.guild
-        guild_id = str(guild.id)
-        channel_id = ctx.channel.id
-        
-        file=f"serverSetting/{guild_id}/chatrevival.json"
-        channel=self.load_json(file)
-        
-        channel={guild_id: channel_id}
-        self.dump_json(file,channel)
-        
-        await ctx.send(embed=discord.Embed(
-            description=":white_check_mark: Successfully set Chat Revival Channel!",
-            color=discord.Color.green()
-        ))
-        
         
     @commands.command()
     async def stopCom(self, ctx: discord.Message):
