@@ -20,7 +20,7 @@ class Starboard(commands.Cog):
                 message = reaction.message
                 for react in message.reactions: # Loop through reactions, check it its the right one
                     if react.emoji == '💀' and react.count == self.skull_amount: # Check the counting.
-                        STARBOARD_CHANNEL = self.client.get_channel(1359882337168654456)
+                        STARBOARD_CHANNEL = self.client.get_channel(1299434832232972309)
                         
                         embed=discord.Embed(
                             title=f"From: {message.author.display_name}",

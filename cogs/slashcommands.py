@@ -136,8 +136,6 @@ class SlashCommands(commands.Cog):
                     )
                     self.webhook_cache[channel.id] = webhook
                 await webhook.send(msg, username=inter.user.display_name, avatar_url=inter.user.avatar.url if inter.user.avatar else None)
-
-            await inter.followup.send("this is yap ignore this", ephemeral=True)
                 
         except Exception as e:
             print(e)
