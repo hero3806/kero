@@ -80,7 +80,7 @@ class Images(commands.Cog):
             return
         
         img_bytes = await attachment.read()
-        
+        ctx.guild.get_role()
         with Image.open(io.BytesIO(img_bytes)) as img:
             
             try:
