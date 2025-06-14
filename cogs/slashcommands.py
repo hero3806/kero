@@ -14,6 +14,13 @@ class SlashCommands(commands.Cog):
         self.session = aiohttp.ClientSession()
         self.webhook_cache = {}
         
+    def convert_to_gif(self, image):
+        img = Image.open(image)
+        buffer = io.BytesIO()
+        img.save(buffer, format="GIF")
+        buffer.seek(0)
+        return buffer
+    
     def get_caption(self):
         captions = [
             "me when",
