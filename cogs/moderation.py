@@ -729,7 +729,7 @@ class Moderation(commands.Cog):
                 smp_rules_image_path = Resource.get_image("smprules")
                 special_smp_rules_image_path = Resource.get_image("specialsmprules")
                 
-                with open(smp_rules_image_path, "rb") as rules_img, open(special_smp_rules, "rb") as special_rules_img:
+                with open(smp_rules_image_path, "rb") as rules_img, open(special_smp_rules_image_path, "rb") as special_rules_img:
                     smp_discord_file = discord.File(rules_img, filename="rules.png")
                     special_discord_file = discord.File(special_rules_img, filename="special.png")
 
