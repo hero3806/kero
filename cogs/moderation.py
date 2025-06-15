@@ -686,9 +686,60 @@ class Moderation(commands.Cog):
     
     @commands.has_permissions(manage_guild=True)
     @commands.hybrid_command(name="rules", description="Shows the current rule list.")
-    async def rules(self,ctx:commands.Context):
+    async def rules(self,ctx:commands.Context, ruleType:str=None):
         """Rule template of the basement"""
         try:
+            # For RBSMP
+            if ruleType == "smp":
+                smp_rules = [
+                    "No killing unless both parties have agreed to a duel - **25 <:diamond:1383823299624042508>**",
+                    "No griefing other people's properties - **Rebuilding Property + 50 <:diamond:1383823299624042508>**",
+                    "No entering other people's properties without prior permission - **10 <:diamond:1383823299624042508>**",
+                    "No stealing stuff (This rule is disregarded during no rule sundays.) - **Return of items + 15 <:diamond:1383823299624042508>**",
+                    "No killing other people's pets or animals without prior permission - **1 day ban [IF PET] + 25 Diamonds"
+                ]
+                
+                special_smp_rules = [
+                    "All members should live near spawn (300 Block Radius) for the first `2` weeks - **Removal of property**",
+                    "Diamonds Armour (Tools are an exception) is not allowed for the first week - **Removal of armour**",
+                    "Netherite Armour (Tools are an exception) and elytras are not allowed for the first `3` weeks - **Removal of armour/elytra** ",
+                    "`No Rule Sundays:` People are allowed to do PVP and steal without any consequences, **Griefing is still prohibted**",
+                ]
+                
+                rules_embed = discord.Embed(
+                    title="SMP Basic Rules",
+                    description="<a:grassanimated:1383826253546655795> These are official the official rules for the Rishy's Basement SMP, You are required to follow these rules for proper server function.",
+                    color=discord.Color.from_rgb(35, 36, 37)
+                )
+                
+                # Loop on the array till embed is filled with rules
+                for index, rule in enumerate(smp_rules, start=1):
+                    rules_embed.add_field(name=f"<:goldblock:1383825907579617300> Rule #{index}", value=rule)
+                    
+                special_rules_embed = discord.Embed(
+                    title="Special SMP Rules",
+                    description="<a:grassanimated:1383826253546655795> These are special rules that may expire overtime and will be removed, these are temporary and can be changed accordingly.",
+                    color=discord.Color.from_rgb(35, 36, 37)
+                )
+                
+                special_rules_embed.set_footer(text="Have fun in RBSMP! :D")
+                for index, rule in enumerate(special_smp_rules, start=1):
+                    special_rules_embed.add_field(name=f"<:goldblock:1383825907579617300> Rule #{index}", value=rule)
+                    
+                smp_rules_image_path = Resource.get_image("smprules")
+                special_smp_rules_image_path = Resource.get_image("specialsmprules")
+                
+                with open(smp_rules_image_path, "rb") as rules_img, open(special_smp_rules, "rb") as special_rules_img:
+                    smp_discord_file = discord.File(rules_img, filename="rules.png")
+                    special_discord_file = discord.File(special_rules_img, filename="special.png")
+
+                    # Set unique attachment URLs
+                    rules_embed.set_image(url="attachment://rules.png")
+                    special_rules_embed.set_image(url="attachment://special.png")
+                    
+                await ctx.send(embeds=[rules_embed, special_rules_embed], files=[smp_discord_file, special_discord_file])
+                return
+            
             path = f"serverSetting/{ctx.guild.id}/rules.json"
             guild_id = str(ctx.guild.id)
             
@@ -703,36 +754,24 @@ class Moderation(commands.Cog):
             )
             
             
-            rules_image_path = Resource.get_image("kerorules")
-            moderation_image_path = Resource.get_image("keromoderation")          
+            rules_image_path = Resource.get_image("kerorules")         
             
             for rule_num, rule_txt in sorted(rules.items(), key=lambda x: int(x[0])):
                 embed.add_field(name=f"<:star:1352674534733385749> Rule #{rule_num}", value=rule_txt, inline=False)
+
+            embed.set_footer(text="Have a safe and sound time in Rishy's Basement! :)")
             
-            embed1 = discord.Embed(
-                title="Moderation Process",
-                color=discord.Color.from_rgb(35, 36, 39)
-            )
-            
-            embed1.add_field(name="<:star:1352674534733385749> Muting",value="Anyone with over 3 Warns will be **Muted for 10 Minutes**. Any warns that our moderation team forgot (such as 6 warns but no mute) to take action on, that will count to as 1 mute and not count to another mute",inline=False)
-            embed1.add_field(name="<:star:1352674534733385749> Banning",value="Anyone with over **3 mutes or 9 warns will be banned for one singular day**, if you get more than 3 mutes after the ban, it will be **extended to a 1 week mute and so on.**",inline=False)
-            embed1.add_field(name="<:star:1352674534733385749> [ADMIN ONLY] 3 Strike System for Admins",value="Any admin that breaks serious rules (such as nazism, porn, slurs or unfair banning/kicking/muting/warning) will be **taken action on and the server owner (Hero, Awstaples) and few admins** will decide whether it was a fair strike or not. Anyone that reaches **3 Strikes will be removed from the admin team** and a new admin will be chosen",inline=False)
-            
-            embed1.set_footer(text="Have a safe and sound time in Skibidi Blowjobs! :)")
-            
-            with open(rules_image_path, "rb") as rules_img, open(moderation_image_path, "rb") as mod_img:
+            with open(rules_image_path, "rb") as rules_img:
                 rules_discord_file = discord.File(rules_img, filename="rules.png")
-                moderation_discord_file = discord.File(mod_img, filename="moderation.png")
 
                 # Set unique attachment URLs
                 embed.set_image(url="attachment://rules.png")
-                embed1.set_image(url="attachment://moderation.png")
 
                 # Send both embeds with correct images
                 if isinstance(ctx, commands.Context):  # Prefix Command
-                    await ctx.send(embeds=[embed, embed1], files=[rules_discord_file, moderation_discord_file])
+                    await ctx.send(embed=embed, file=rules_discord_file)
                 else:  # Slash Command (Interaction)
-                    await ctx.interaction.response.send_message(embeds=[embed, embed1], files=[rules_discord_file, moderation_discord_file])
+                    await ctx.interaction.response.send_message(embed=embed, file=rules_discord_file)
 
                 
         except Exception as e:
@@ -820,7 +859,6 @@ class Moderation(commands.Cog):
         channel = self.client.get_channel(1290743571594346509)
         
         await channel.send(msg)
-        
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
 
