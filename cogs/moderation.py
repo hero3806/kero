@@ -692,17 +692,17 @@ class Moderation(commands.Cog):
             # For RBSMP
             if ruleType == "smp":
                 smp_rules = [
-                    "No killing unless both parties have agreed to a duel\n- **25 <:diamond:1383823299624042508>**",
-                    "No griefing other people's properties\n- **Rebuilding Property + 50 <:diamond:1383823299624042508>**",
-                    "No entering other people's properties without prior permission\n- **10 <:diamond:1383823299624042508>**",
-                    "No stealing stuff (This rule is disregarded during no rule sundays.\n- **Return of items + 15 <:diamond:1383823299624042508>**",
-                    "No killing other people's pets or animals without prior permission\n- **1 day ban [IF PET] + 25 Diamonds**"
+                    "No killing unless both parties have agreed to a duel\n<:fine:1383833585911595139> **25 <:diamond:1383823299624042508>**",
+                    "No griefing other people's properties\n<:fine:1383833585911595139> **Rebuilding Property + 50 <:diamond:1383823299624042508>**",
+                    "No entering other people's properties without prior permission\n<:fine:1383833585911595139> **10 <:diamond:1383823299624042508>**",
+                    "No stealing stuff (This rule is disregarded during no rule sundays.\n<:fine:1383833585911595139> **Return of items + 15 <:diamond:1383823299624042508>**",
+                    "No killing other people's pets or animals without prior permission.\n<:fine:1383833585911595139> **1 day ban [IF PET] + 25 Diamonds**"
                 ]
                 
                 special_smp_rules = [
-                    "All members should live near spawn (300 Block Radius) for the first `2` weeks\n- **Removal of property**",
-                    "Diamonds Armour (Tools are an exception) is not allowed for the first week\n- **Removal of armour**",
-                    "Netherite Armour (Tools are an exception) and elytras are not allowed for the first `3` weeks\n- **Removal of armour/elytra** ",
+                    "All members should live near spawn (300 Block Radius) for the first `2` weeks\n<:fine:1383833585911595139> **Removal of property**",
+                    "Diamonds Armour (Tools are an exception) is not allowed for the first week\n<:fine:1383833585911595139> **Removal of armour**",
+                    "Netherite Armour (Tools are an exception) and elytras are not allowed for the first `3` weeks\n<:fine:1383833585911595139> **Removal of armour/elytra** ",
                     "`No Rule Sundays:` People are allowed to do PVP and steal without any consequences, **Griefing is still prohibted**",
                 ]
                 
