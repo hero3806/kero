@@ -19,7 +19,7 @@ class SmashOrPass(commands.Cog):
             ), ephemeral=True)
             return
         
-        CHANNEL = ctx.guild.get_channel(1380153854242586677)
+        CHANNEL = ctx.guild.get_channel(1383728718903640106)
         
         EMBED=discord.Embed(
             title=":peach: SMASH OR PASS?",

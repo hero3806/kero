@@ -16,8 +16,11 @@ class Suggestions(commands.Cog):
         # Load Suggestions Channel JSON
         channelJSON = JSON.load_json(file)
         
-        if not channelJSON:
-            channelJSON[guild_id] = {"suggestions": ctx.channel.id, "suggestion_count": 0}
+        if guild_id not in channelJSON:
+            channelJSON[guild_id] = {
+                "suggestions": ctx.channel.id,
+                "suggestion_count": 0
+            }
         elif "suggestion_count" not in channelJSON[guild_id]:
             channelJSON[guild_id]["suggestion_count"] = 0
             
