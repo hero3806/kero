@@ -692,11 +692,12 @@ class Moderation(commands.Cog):
             # For RBSMP
             if ruleType == "smp":
                 smp_rules = [
-                    "No killing unless both parties have agreed to a duel\n\n<:warning:1352674332928774144> **25 <:diamond:1383823299624042508>**",
+                    "No killing unless both parties have agreed to a duel.  If you make someone hit you and you jump off or die in any other means intentionally, then the charges will not be counted and a court trial can be held to challenge this.\n\n<:warning:1352674332928774144> **25 <:diamond:1383823299624042508>**",
                     "No griefing other people's properties\n\n<:warning:1352674332928774144> **Rebuilding Property + 50 <:diamond:1383823299624042508>**",
                     "No entering other people's properties without prior permission\n\n<:warning:1352674332928774144> **10 <:diamond:1383823299624042508>**",
                     "No stealing stuff (This rule is disregarded during no rule sundays.\n\n<:warning:1352674332928774144> **Return of items + 15 <:diamond:1383823299624042508>**",
-                    "No killing other people's pets or animals without prior permission.\n\n<:warning:1352674332928774144> **1 day ban [IF PET] + 25 Diamonds**"
+                    "No killing other people's pets or animals without prior permission.\n\n<:warning:1352674332928774144> **1 day ban [IF PET] + 25 Diamonds**",
+                    "Failure on not attending a court trial is not allowed, any other personal reasons are an exceptions and the admins decide whether or not action should be taken.\n\n<:warning:1352674332928774144> **1 day ban**"
                 ]
                 
                 special_smp_rules = [

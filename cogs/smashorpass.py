@@ -9,6 +9,7 @@ class SmashOrPass(commands.Cog):
     @commands.hybrid_command(name="smashorpass", description="Input your smash or pass images!")
     async def smashorpass(self, ctx:commands.Context, attachment: discord.Attachment = None):
         async with ctx.channel.typing():
+            
             if not attachment and ctx.message.attachments:
                 attachment = ctx.message.attachments[0]
                 
