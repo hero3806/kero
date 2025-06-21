@@ -179,7 +179,7 @@ async def load():
 
 async def main():
     async with client:
-        await start_web_server()
+        start_web_server()
         await load()
         await client.start(token)
         
