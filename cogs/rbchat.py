@@ -1,0 +1,20 @@
+import aiohttp
+import discord
+from discord.ext import commands
+
+class RBchat(commands.Cog):
+    def __init__(self, client: commands.Bot):
+        self.client = client
+        self.webhook_url = "https://discord.com/api/webhooks/1385929340038156308/l5pD3FABA3CswvgWwOam4XHtrwZ9PCS5S8ti5JiLoDTrBjMJbH1VO0zXN2ojmPknrMcv"
+
+    async def send_to_discord(self, message: str):
+        async with aiohttp.ClientSession() as session:
+            webhook_payload = {
+                "content": message,
+                "username": "Foxy :3",
+            }
+            async with session.post(self.webhook_url, json=webhook_payload) as resp:
+                print(f"Webhook sent with status {resp.status}")
+            
+async def setup(client):
+    await client.add_cog(RBchat(client))

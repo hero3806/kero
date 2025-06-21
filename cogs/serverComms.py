@@ -18,7 +18,7 @@ async def latestMsgFunc(self, channel: discord.TextChannel):
     return latestMsg
 
 class ServerComms(commands.Cog):
-    """Cross-server communication"""
+    """Cross-server communicat`ion"""
     def __init__(self, client: commands.Bot):
         self.client = client
         self.channel = defaultdict(list)
@@ -75,19 +75,7 @@ class ServerComms(commands.Cog):
         if message.channel.id == channel[guild_id]:
             if "<@&1291141108407210066>" not in message.content:
                 await message.delete()
-        
-        """
-        try:
-            if any(keyword in message.content.lower() for keyword in [
-                "pedophile", "underage sex", "underage",
-                "rape", "kid", "diddy",
-                "pedo", "drake", "boris",
-                "brios", "borsi", ""]) or int(message.content) < 15:                            # ENABLE THIS WHEN BORIS IS VERY ANNOYING
-                chnl = self.client.get_channel(message.channel.id)
-                await chnl.send("<@1271890618250956831> MENTIONED! CATCH THIS PEDOPHILE")
-        except Exception as e:
-            print(e)
-        """
+
         guild_id = str(message.guild.id)
 
         if guild_id in servers and servers[guild_id]["server"]:
