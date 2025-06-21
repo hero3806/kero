@@ -1,16 +1,8 @@
-from aiohttp import web
-import os
+import threading
+import uvicorn
 
-async def handle(request):
-    return web.Response(text="Bot is running")
-
-async def start_web_server():
-    app = web.Application()
-    app.add_routes([web.get("/", handle)])
-
-    runner = web.AppRunner(app)
-    await runner.setup()
-
-    port = int(os.environ.get("PORT", 8000))
-    site = web.TCPSite(runner, host="0.0.0.0", port=port)
-    await site.start()
+def start_web_server():
+    def run():
+        uvicorn.run("main:app", host="0.0.0.0", port=8080)
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()

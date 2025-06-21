@@ -12,7 +12,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from discord.ext import commands
-from cogs.rbchat import RBchat
 from imports.keep_alive import start_web_server
        
 TOKEN = 'TOKEN1'
@@ -36,7 +35,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://mere-xylina-kerosene-0475a61e.koyeb.app"],  # your website
+    allow_origins=["https://mere-xylina-kerosene-0475a61e.koyeb.app", "http://127.0.0.1:5500/rb.html"],  # your website
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -44,13 +43,16 @@ app.add_middleware(
 
 @app.get("/api/message")
 async def handle_message(text: str):
-    print(f"Received from website: {text}")
-    cog = client.get_cog("RBchat")
-    if cog:
-        await cog.send_to_discord(text)
-        return JSONResponse(content={"reply": f"Discord received: {text}"})
-    else:
-        return JSONResponse(content={"reply": "Error: RBchat cog not loaded"}, status_code=500)
+    try:
+        print(f"[DEBUG] Received from website: {text}")
+        cog = client.get_cog("RBchat")
+        if cog:
+            await cog.send_to_discord(text)
+            return JSONResponse(content={"reply": f"Discord received: {text}"})
+        else:
+            return JSONResponse(content={"reply": "Error: RBchat cog not loaded"}, status_code=500)
+    except Exception as e:
+        print(e)
 
 def acquire_lock():
     global lock_file    
