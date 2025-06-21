@@ -9,9 +9,6 @@ import discord
 from imports import apiserver
 from discord.ext import commands
 from googletrans import Translator
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from discord.ext import commands
 from imports.keep_alive import start_web_server
        
