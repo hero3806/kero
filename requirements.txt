@@ -14,3 +14,5 @@ flask
 google
 google-api-python-client
 google-auth-oauthlib
+fastapi
+uvicorn

@@ -6,6 +6,7 @@ import traceback
 import os   
 import asyncio
 import discord
+from imports import apiserver
 from discord.ext import commands
 from googletrans import Translator
 from fastapi import FastAPI
@@ -21,38 +22,14 @@ token = os.getenv(TOKEN)
 
 intents = discord.Intents.all() 
 
-
 client=commands.Bot(command_prefix=PREFIX, intents=intents)
+apiserver.client = client
 
 client.description="An all-in-one bot with features such as Music, Karma, Grabbers[Profile Pics, etc.] and moderation!"
 client.help_command=None
 
 LOCK_FILE = "bot.lock"
 lock_file = None
-
-# RBCHAT website handler
-app = FastAPI()
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["https://mere-xylina-kerosene-0475a61e.koyeb.app", "http://127.0.0.1:5500/rb.html"],  # your website
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-@app.get("/api/message")
-async def handle_message(text: str):
-    try:
-        print(f"[DEBUG] Received from website: {text}")
-        cog = client.get_cog("RBchat")
-        if cog:
-            await cog.send_to_discord(text)
-            return JSONResponse(content={"reply": f"Discord received: {text}"})
-        else:
-            return JSONResponse(content={"reply": "Error: RBchat cog not loaded"}, status_code=500)
-    except Exception as e:
-        print(e)
 
 def acquire_lock():
     global lock_file    
