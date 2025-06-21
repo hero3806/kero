@@ -11,7 +11,7 @@ class RBchat(commands.Cog):
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
         if message.author.bot: return
-        
+        if message.channel.id != 1385653150698045650: return
         apiserver.latest_message = {
             "author": message.author.name,
             "message": message.content
