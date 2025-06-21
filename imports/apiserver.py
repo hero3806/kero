@@ -7,6 +7,8 @@ app = FastAPI()
 
 client: commands.Bot = None  # will be injected from main.py
 
+latest_message = None
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://mere-xylina-kerosene-0475a61e.koyeb.app"],
@@ -25,3 +27,9 @@ async def handle_message(text: str):
         await cog.send_to_discord(text)
         return JSONResponse(content={"reply": f"Discord received: {text}"})
     return JSONResponse(content={"reply": "Error: RBchat cog not loaded"}, status_code=500)
+
+@app.get("/api/latest")
+async def get_latest():
+    if latest_message:
+        return latest_message
+    return {"message": None, "author": None}
