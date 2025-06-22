@@ -6,7 +6,7 @@ from imports import apiserver
 class RBchat(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
-        self.webhook_url = "https://discord.com/api/webhooks/1385929340038156308/l5pD3FABA3CswvgWwOam4XHtrwZ9PCS5S8ti5JiLoDTrBjMJbH1VO0zXN2ojmPknrMcv"
+        self.webhook_url = "https://discord.com/api/webhooks/1386303889665687704/KZ0OZSVPmIaFquUMTuBm1G6OT0JbhvPbHsq_wgs4N20Vq7mwfILWkOji0pUvIu1c8psx"
         
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
