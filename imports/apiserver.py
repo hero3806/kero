@@ -2,12 +2,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from discord.ext import commands
-
+from fastapi import WebSocket
 app = FastAPI()
 
 client: commands.Bot = None  # will be injected from main.py
 
 latest_message = None
+
+clients = []
 
 app.add_middleware(
     CORSMiddleware,
@@ -28,8 +30,12 @@ async def handle_message(text: str):
         return JSONResponse(content={"reply": f"Discord received: {text}"})
     return JSONResponse(content={"reply": "Error: RBchat cog not loaded"}, status_code=500)
 
-@app.get("/api/latest")
-async def get_latest():
-    if latest_message:
-        return latest_message
-    return {"message": None, "author": None}
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    clients.append(websocket)
+    try:
+        while True:
+            await websocket.receive_text()  # keep the connection alive
+    except:
+        clients.remove(websocket)

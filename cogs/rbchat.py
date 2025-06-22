@@ -12,10 +12,14 @@ class RBchat(commands.Cog):
     async def on_message(self, message:discord.Message):
         if message.author.bot: return
         if message.channel.id != 1385653150698045650: return
-        apiserver.latest_message = {
-            "author": message.author.name,
-            "message": message.content
-        }
+        for ws in apiserver.clients:
+            try:
+                await ws.send_json({
+                    "author": message.author.name,
+                    "message": message.content
+                })
+            except:
+                pass
 
     async def send_to_discord(self, message: str):
         async with aiohttp.ClientSession() as session:
