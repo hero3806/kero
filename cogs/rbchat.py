@@ -18,7 +18,8 @@ class RBchat(commands.Cog):
                     "author": message.author.name,
                     "message": message.content
                 })
-            except:
+            except Exception as e:
+                print("ERROR", e)
                 pass
 
     async def send_to_discord(self, message: str):
