@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -29,6 +30,13 @@ async def handle_message(text: str):
         await cog.send_to_discord(text)
         return JSONResponse(content={"reply": f"Discord received: {text}"})
     return JSONResponse(content={"reply": "Error: RBchat cog not loaded"}, status_code=500)
+
+@app.get("/api/check-password")
+async def password(password: str):
+    if password == os.getenv("PASS"):
+        return JSONResponse(content={"reply": True})
+    else:
+        return JSONResponse(content={"reply": False})
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
