@@ -37,6 +37,10 @@ async def password(password: str):
         return JSONResponse(content={"reply": True})
     else:
         return JSONResponse(content={"reply": False})
+    
+@app.get("/keep-alive")
+async def keepalive():
+    return JSONResponse(content={"reply": "Keeping alive"})
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
