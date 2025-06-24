@@ -42,6 +42,16 @@ async def password(password: str):
 async def keepalive():
     return JSONResponse(content={"reply": "Keeping alive"})
 
+@app.get("/api/get-channels")
+async def get_channels():
+    guild = client.get_guild(1290743571023925279)
+    channels = guild.channels
+    
+    if channels:
+        return JSONResponse(content={"channels": channels})
+    else:
+        return JSONResponse(content={"channels": None})
+
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
@@ -51,3 +61,4 @@ async def websocket_endpoint(websocket: WebSocket):
             await websocket.receive_text()  # keep the connection alive
     except:
         clients.remove(websocket)
+        
