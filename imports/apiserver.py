@@ -45,12 +45,22 @@ async def keepalive():
 @app.get("/api/get-channels")
 async def get_channels():
     guild = client.get_guild(1290743571023925279)
-    channels = guild.channels
     
-    if channels:
-        return JSONResponse(content={"channels": channels})
-    else:
-        return JSONResponse(content={"channels": None})
+    categories = {}
+    
+    for channel in guild.channels:
+        category_name = channel.category.name if channel.category else "No Category"
+        
+        if category_name not in categories:
+            categories[category_name] = []
+        
+        categories[category_name].append({
+            "id": channel.id,
+            "name": channel.name,
+            "type": str(channel.type)
+        })
+        
+    return JSONResponse(content={"channels": categories})
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
