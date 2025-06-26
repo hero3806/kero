@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import os
 from fastapi import FastAPI
@@ -64,20 +65,26 @@ async def get_channels():
 
 @app.get("/api/get-messages")
 async def get_messages():
-    guild = client.get_guild(1290743571023925279)
-    channel = guild.get_channel(1385653150698045650)
+    async def fetch_messages():
+        guild = client.get_guild(1290743571023925279)
+        channel = guild.get_channel(1385653150698045650)
 
-    messages = []
-    async for message in channel.history(limit=20):
-        avatar_bytes = await message.author.avatar.read() if message.author.avatar else None
-        avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
+        messages = []
+        async for message in channel.history(limit=20):
+            avatar_bytes = await message.author.avatar.read() if message.author.avatar else None
+            avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
+            
+            messages.append({
+                "author": str(message.author),
+                "author_pic": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None,
+                "content": message.content,
+                "created_at": message.created_at.isoformat()
+            })
+            
+        return messages
         
-        messages.append({
-            "author": str(message.author),
-            "author_pic": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None,
-            "content": message.content,
-            "created_at": message.created_at.isoformat()
-        })
+    future = asyncio.run_coroutine_threadsafe(fetch_messages(), client.loop)
+    messages = future.result()
 
     return JSONResponse(content={"messages": messages})
 
