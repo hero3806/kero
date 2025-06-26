@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from discord.ext import commands
 from fastapi import WebSocket
+from pydantic import BaseModel
 app = FastAPI()
 
 client: commands.Bot = None  # will be injected from main.py
@@ -23,8 +24,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.get("/api/newmessage")
-async def handle_message(request: Request, text: str):
+class MessageBody(BaseModel):
+    text: str
+
+@app.post("/api/newmessage")
+async def handle_message(request: Request, body: MessageBody):
     if not client:
         return JSONResponse(content={"error": "Client not initialized"}, status_code=500)
     
@@ -34,8 +38,8 @@ async def handle_message(request: Request, text: str):
     
     cog = client.get_cog("RBchat")
     if cog:
-        await cog.send_to_discord(text)
-        return JSONResponse(content={"reply": f"Discord received: {text}"})
+        await cog.send_to_discord(body.text)
+        return JSONResponse(content={"reply": f"Discord received: {body.text}"})
     return JSONResponse(content={"reply": "Error: RBchat cog not loaded"}, status_code=500)
 
 @app.get("/api/check-password")
