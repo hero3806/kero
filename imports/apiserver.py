@@ -50,7 +50,6 @@ async def get_channels():
     
     for channel in guild.channels:
         category_name = channel.category.name if channel.category else "No Category"
-        
         if category_name not in categories:
             categories[category_name] = []
         
@@ -61,6 +60,21 @@ async def get_channels():
         })
         
     return JSONResponse(content={"channels": categories})
+
+@app.get("/api/get-messages")
+async def get_messages():
+    guild = client.get_guild(1290743571023925279)
+    channel = guild.get_channel(1385653150698045650)
+
+    messages = []
+    async for message in channel.history(limit=20):
+        messages.append({
+            "author": str(message.author),
+            "content": message.content,
+            "created_at": message.created_at.isoformat()
+        })
+
+    return JSONResponse(content={"messages": messages})
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
