@@ -1,3 +1,4 @@
+import base64
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -68,8 +69,12 @@ async def get_messages():
 
     messages = []
     async for message in channel.history(limit=20):
+        avatar_bytes = await message.author.avatar.read() if message.author.avatar else None
+        avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
+        
         messages.append({
             "author": str(message.author),
+            "author_pic": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None,
             "content": message.content,
             "created_at": message.created_at.isoformat()
         })
