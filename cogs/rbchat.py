@@ -1,3 +1,4 @@
+import base64
 import aiohttp
 import discord
 from discord.ext import commands
@@ -14,9 +15,13 @@ class RBchat(commands.Cog):
         if message.channel.id != 1385653150698045650: return
         for ws in apiserver.clients:
             try:
+                avatar_bytes = await message.author.avatar.read() if message.author.avatar else None
+                avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
                 await ws.send_json({
-                    "author": message.author.name,
-                    "message": message.content
+                    "author": message.author.display_name,
+                    "author_pic": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None,
+                    "content": message.content,
+                    "created_at": message.created_at.isoformat()
                 })
             except Exception as e:
                 print("ERROR", e)
