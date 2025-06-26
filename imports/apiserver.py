@@ -76,7 +76,7 @@ async def get_messages():
             
             messages.append({
                 "author": str(message.author),
-                "author_pic": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None,
+                #"author_pic": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None,
                 "content": message.content,
                 "created_at": message.created_at.isoformat()
             })
