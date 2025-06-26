@@ -32,6 +32,9 @@ async def handle_message(request: Request, body: MessageBody):
     if not client:
         return JSONResponse(content={"error": "Client not initialized"}, status_code=500)
     
+    # Checking validation
+    if request.cookies.get("auth") != "loggedin":
+        return JSONResponse(content={"error": "Unauthorized"}, status_code=403)
     origin = request.headers.get("origin")
     if origin != "https://mere-xylina-kerosene-0475a61e.koyeb.app":
         return JSONResponse(content={"error": "Unauthorized origin"}, status_code=403)
@@ -45,9 +48,10 @@ async def handle_message(request: Request, body: MessageBody):
 @app.get("/api/check-password")
 async def password(password: str):
     if password == os.getenv("PASS"):
-        return JSONResponse(content={"reply": True})
-    else:
-        return JSONResponse(content={"reply": False})
+        response = JSONResponse(content={"reply": True})
+        response.set_cookie(key="auth", value="loggedin", httponly=True)
+        return response
+    return JSONResponse(content={"reply": False})
     
 @app.get("/keep-alive")
 async def keepalive():
