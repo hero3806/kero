@@ -22,7 +22,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.get("/api/message")
+@app.get("/api/newmessage")
 async def handle_message(text: str):
     if not client:
         return JSONResponse(content={"error": "Client not initialized"}, status_code=500)
