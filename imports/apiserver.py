@@ -1,7 +1,8 @@
 import asyncio
 import base64
 import os
-from fastapi import FastAPI
+from aiohttp import request
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from discord.ext import commands
@@ -23,9 +24,13 @@ app.add_middleware(
 )
 
 @app.get("/api/newmessage")
-async def handle_message(text: str):
+async def handle_message(request: Request, text: str):
     if not client:
         return JSONResponse(content={"error": "Client not initialized"}, status_code=500)
+    
+    origin = request.headers.get("origin")
+    if origin != "https://mere-xylina-kerosene-0475a61e.koyeb.app":
+        return JSONResponse(content={"error": "Unauthorized origin"}, status_code=403)
     
     cog = client.get_cog("RBchat")
     if cog:
