@@ -23,14 +23,17 @@ class Music(commands.Cog):
         self.YDL_OPTIONS = {
             'format': 'bestaudio[filesize<50M]/bestaudio/best',
             'noplaylist': True,
+            'quiet': True,
+            'skip_download': True,
+            'no_warnings': True,
+            'extract_flat': True,
             'concurrent-fragments': 16,
-            'extractaudio': True,
-            'keepvideo': False,
-            'nocheckcertificate': True,
             'geo_bypass': True,
-            'throttled-rate': None,
             'socket_timeout': 5,
             'source_address': '0.0.0.0',
+            'retries': 3,
+            'cachedir': False,
+            'default_search': 'ytsearch',
         }
         
     def is_connected(self, ctx: commands.Context) -> bool:
@@ -47,38 +50,48 @@ class Music(commands.Cog):
         return f"{minutes}:{seconds:02}"
     
     def search_yt(self,searchquery:str):
+        loop = asyncio.get_event_loop()
+        return loop.run_in_executor(None, self._blocking_yt_search, searchquery)
+
+    
+    def _blocking_yt_search(self, searchquery: str):
         results = []
         try:
             with YoutubeDL(self.YDL_OPTIONS) as ydl:
-                
                 YT_REGEX = [
                     "youtube.com/watch?v=",
                     "https://www.youtube.com/shorts",
                     "youtu.be/"
                 ]
-            
                 if any(yt_link in searchquery for yt_link in YT_REGEX):
-                    print("It's a link")
                     info = ydl.extract_info(searchquery, download=False)
                 else:
-                    print("It's a query")
                     info = ydl.extract_info(f"ytsearch:{searchquery}", download=False)
-                    
-                if 'entries' in info:
-                    if info['entries']:
-                        results.append(info['entries'][0])
+                if 'entries' in info and info['entries']:
+                    results.append(info['entries'][0])
                 else:
                     results.append(info)
         except Exception as e:
-            logging.error(f"Error during batch search for '{searchquery}': {e}")
-            print(e)
-            traceback.format_exc()
-            
+            logging.error(f"Error during search: {e}")
+            traceback.print_exc()
         return results
+    
+    def preload_url(self, song_info):
+        try:
+            with YoutubeDL(self.YDL_OPTIONS) as ydl:
+                info = ydl.extract_info(song_info['webpage_url'], download=False)
+                song_info['url'] = info.get('url')
+        except Exception as e:
+            logging.error(f"Error preloading stream URL: {e}")
 
+    async def _async_preload(self, song_info):
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self.preload_url, song_info)
+        
     async def start_playing(self, ctx:commands.Context, vc_client : discord.VoiceClient, guild_id, msg):
         if not self.queue[guild_id]:
             await ctx.send("The queue has been completed! Do $p or $play to play more music!")
+            await vc_client.disconnect()
             return
 
         info = self.queue[guild_id][0]
@@ -105,6 +118,11 @@ class Music(commands.Cog):
             ),
             after=after_playing
         )
+        
+        if len(self.queue[guild_id]) > 1:
+            next_info = self.queue[guild_id][1]
+            if 'url' not in next_info:
+                asyncio.create_task(self._async_preload(next_info))
         
         embed=discord.Embed(
             title=f"Now Playing: {info.get('title', None)}",
@@ -170,6 +188,12 @@ class Music(commands.Cog):
         vc_client = get(self.client.voice_clients, guild=ctx.guild)
         
         await vc_client.disconnect()
+        
+    @commands.command()
+    async def skip(self, ctx):
+        vc_client = get(self.client.voice_clients, guild=ctx.guild)
+        if vc_client and vc_client.is_playing():
+            vc_client.stop()
             
     @commands.command(name="queue", aliases=["q"])
     async def queues(self, ctx:commands.Context):
@@ -186,7 +210,8 @@ class Music(commands.Cog):
 
         description = ""
         for index, info in enumerate(self.queue[guild_id], start=1):
-            description += f"`{index}.` {info.get('title', "Music Title")} - `{self.format_duration(info.get('duration', 0))}`\n"
+            prefix = "▶️ Now Playing" if index == 1 else f"`{index}.`"
+            description += f"`{prefix}` {info.get('title', 'Music Title')} - `{self.format_duration(info.get('duration', 0))}`\n"
             
         embed.add_field(
             name="Song List:",
