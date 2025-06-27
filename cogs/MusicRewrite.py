@@ -148,7 +148,7 @@ class Music(commands.Cog):
             
             if self.queue[guild_id]:
                 self.queue[guild_id].append(search_results[0])
-                await msg.edit(":white_check_mark: Added to the queue")
+                await msg.edit(content=":white_check_mark: Added to the queue")
             else:
                 self.queue[guild_id].append(search_results[0])
                 await self.start_playing(ctx, vc_client, guild_id, msg)
@@ -176,7 +176,7 @@ class Music(commands.Cog):
         guild_id = str(ctx.guild.id)
         embed = discord.Embed(
             title="Song Queue",
-            description="Want to play more songs? Use `$play <query>` or `$p <query>>` to play more music! <:silly:1352921704376045638>",
+            description="Want to play more songs? Use `$play <query>` or `$p <query>` to play more music! <:silly:1352921704376045638>",
             color=discord.Colour.from_rgb(224, 200, 255)
         )
 
