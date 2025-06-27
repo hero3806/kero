@@ -180,6 +180,7 @@ class Music(commands.Cog):
     async def stop(self, ctx:commands.Context):
         vc_client = get(self.client.voice_clients, guild=ctx.guild)
         
+        self.queue[str(ctx.guild.id)].clear()
         vc_client.stop()
         
         await ctx.send("🛑 Stopped all music!")
