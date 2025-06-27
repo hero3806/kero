@@ -34,6 +34,7 @@ class Music(commands.Cog):
             'retries': 3,
             'cachedir': False,
             'default_search': 'ytsearch',
+            'cookiefile': 'cookies.txt'
         }
         
     def is_connected(self, ctx: commands.Context) -> bool:
