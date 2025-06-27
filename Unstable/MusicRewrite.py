@@ -43,6 +43,8 @@ class Music(commands.Cog):
     async def play(self, ctx:commands.Context, query:str):
         info = self.search_yt(query)
         
+            
+        
 
 async def setup(bot:commands.Bot):
     await bot.add_cog(Music(bot))

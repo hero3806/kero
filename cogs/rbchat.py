@@ -29,6 +29,9 @@ class RBchat(commands.Cog):
 
     async def send_to_discord(self, message: str):
         async with aiohttp.ClientSession() as session:
+            if "@everyone" in message or "@here" in message:
+                message = message.replace("@everyone", "`@everyone`").replace("@here", "`@here`")
+                
             webhook_payload = {
                 "content": message,
                 "username": "Foxy :3",
