@@ -157,7 +157,7 @@ class Music(commands.Cog):
                 self.queue[guild_id] = []
                 
             # Get search results
-            search_results = self.search_yt(query)
+            search_results = await self.search_yt(query)
             
                 
             if not search_results:
