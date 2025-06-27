@@ -26,7 +26,7 @@ class Music(commands.Cog):
             'quiet': True,
             'skip_download': True,
             'no_warnings': True,
-            'extract_flat': True,
+            'extract_flat': False,
             'concurrent-fragments': 16,
             'geo_bypass': True,
             'socket_timeout': 5,
