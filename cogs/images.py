@@ -34,7 +34,6 @@ class Images(commands.Cog):
             "Discord mod core:",
             "brainrot is healthier than ts",
             "POV: i did ur mom",
-            "POV: ur getting raped by boris",
             "boris is thumbs",
             "this is the reason RB got deleted",
             "rent CANNOT be this high",
