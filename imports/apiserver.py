@@ -63,10 +63,14 @@ async def get_channels():
     
     categories = {}
     
+    category_lookup = {
+        c.id: c.name for c in guild.channels if str(c.type) == "category"
+    }
+    
     sorted_channels = sorted(guild.channels, key=lambda c: (c.category.position if c.category else -1, c.position))
 
     for channel in sorted_channels:
-        category_name = channel.category.name if channel.category else "No Category"
+        category_name = category_lookup.get(channel.category_id, "No Category")
         if category_name not in categories:
             categories[category_name] = []
         
