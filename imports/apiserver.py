@@ -2,6 +2,7 @@ import asyncio
 import base64
 import os
 from aiohttp import request
+import discord
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -64,7 +65,7 @@ async def get_channels():
     categories = {}
     
     category_lookup = {
-        c.id: c.name for c in guild.channels if str(c.type) == "category"
+        c.id: c.name for c in guild.channels if str(c.type) == discord.ChannelType.category
     }
     
     sorted_channels = sorted(guild.channels, key=lambda c: (c.category.position if c.category else -1, c.position))
