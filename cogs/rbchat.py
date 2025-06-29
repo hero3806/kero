@@ -11,10 +11,8 @@ class RBchat(commands.Cog):
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
         if message.author.bot: return
-        print("gurt yo")
         for ws in apiserver.clients:
             try:
-                print("yo")
                 avatar_bytes = await message.author.avatar.read() if message.author.avatar else None
                 avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
                 await ws.send_json({
@@ -63,7 +61,7 @@ class RBchat(commands.Cog):
         await webhook.send(content=message, username="Foxy :3")
         
     async def get_messages(self, channel: discord.TextChannel = "1385653150698045650"):
-        
+
         
         messages = []
         async for message in channel.history(limit=20):
