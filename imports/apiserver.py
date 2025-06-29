@@ -25,8 +25,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class ClickedChannelBody(BaseModel):
+    channel:str
 class MessageBody(BaseModel):
     text: str
+    channel: str
 
 @app.post("/api/newmessage")
 async def handle_message(request: Request, body: MessageBody):
@@ -36,15 +39,46 @@ async def handle_message(request: Request, body: MessageBody):
     # Checking validation
     if request.cookies.get("auth") != "loggedin":
         return JSONResponse(content={"error": "Unauthorized"}, status_code=403)
+   
     origin = request.headers.get("origin")
     if origin != "https://mere-xylina-kerosene-0475a61e.koyeb.app":
         return JSONResponse(content={"error": "Unauthorized origin"}, status_code=403)
     
     cog = client.get_cog("RBchat")
     if cog:
-        await cog.send_to_discord(body.text)
+        channel_id = int(body.channel)
+        channel = client.get_channel(channel_id)
+
+        if channel is None:
+            return JSONResponse(content={"error": "Invalid channel ID"}, status_code=400)
+
+        loop = client.loop
+        future = asyncio.run_coroutine_threadsafe(
+            cog.send_to_discord(body.text, int(body.channel)),
+            loop
+        )
+        future.result()
         return JSONResponse(content={"reply": f"Discord received: {body.text}"})
     return JSONResponse(content={"reply": "Error: RBchat cog not loaded"}, status_code=500)
+
+@app.post("/api/clicked-channel")
+async def channel_clicked(request: Request, body: ClickedChannelBody):
+    channel_id = int(body.channel)
+    channel = client.get_channel(channel_id)
+    
+    async def fetch_messages():
+        
+        messages = []
+        cog = client.get_cog("RBchat")
+        if cog:
+            messages = await cog.get_messages(channel)
+            
+        return messages
+        
+    future = asyncio.run_coroutine_threadsafe(fetch_messages(), client.loop)
+    messages = future.result()
+    
+    return JSONResponse(content={"messages": messages})
 
 @app.get("/api/check-password")
 async def password(password: str):
@@ -64,19 +98,18 @@ async def get_channels():
     
     categories = {}
     
-    category_lookup = {
-        c.id: c.name for c in guild.channels if str(c.type) == discord.ChannelType.category
-    }
-    
-    sorted_channels = sorted(guild.channels, key=lambda c: (c.category.position if c.category else -1, c.position))
+    channels_only = [c for c in guild.channels if c.type != discord.ChannelType.category]
+    sorted_channels = sorted(channels_only, key=lambda c: (c.category.position if c.category else -1, c.position))
 
     for channel in sorted_channels:
-        category_name = category_lookup.get(channel.category_id, "No Category")
+        if channel.type == discord.ChannelType.category: continue
+        
+        category_name = channel.category.name if channel.category else "No Category"
         if category_name not in categories:
             categories[category_name] = []
         
         categories[category_name].append({
-            "id": channel.id,
+            "id": str(channel.id),
             "name": channel.name,
             "type": str(channel.type)
         })
@@ -85,21 +118,14 @@ async def get_channels():
 
 @app.get("/api/get-messages")
 async def get_messages():
+    channel = client.get_channel(1385653150698045650)
+    
     async def fetch_messages():
-        guild = client.get_guild(1290743571023925279)
-        channel = guild.get_channel(1385653150698045650)
-
+        
         messages = []
-        async for message in channel.history(limit=20):
-            avatar_bytes = await message.author.avatar.read() if message.author.avatar else None
-            avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
-            
-            messages.append({
-                "author": str(message.author.display_name),
-                "author_pic": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None,
-                "content": message.content,
-                "created_at": message.created_at.isoformat()
-            })
+        cog = client.get_cog("RBchat")
+        if cog:
+            messages = await cog.get_messages(channel)
             
         return messages
         

@@ -7,17 +7,18 @@ from imports import apiserver
 class RBchat(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
-        self.webhook_url = "https://discord.com/api/webhooks/1386327526699302982/cb1oLBs0in0XmpC-Y2EzXpX67e1UXG5x4sTzKBKyML-3Qb1XNint4WkZuKpV4vRXKuuH"
         
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
         if message.author.bot: return
-        if message.channel.id != 1385653150698045650: return
+        print("gurt yo")
         for ws in apiserver.clients:
             try:
+                print("yo")
                 avatar_bytes = await message.author.avatar.read() if message.author.avatar else None
                 avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
                 await ws.send_json({
+                    "channel_id": str(message.channel.id),
                     "author": message.author.display_name,
                     "author_pic": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None,
                     "content": message.content,
@@ -27,17 +28,55 @@ class RBchat(commands.Cog):
                 print("ERROR", e)
                 pass
 
-    async def send_to_discord(self, message: str):
-        async with aiohttp.ClientSession() as session:
-            if "@everyone" in message or "@here" in message:
-                message = message.replace("@everyone", "`@everyone`").replace("@here", "`@here`")
-                
-            webhook_payload = {
-                "content": message,
-                "username": "Foxy :3",
-            }
-            async with session.post(self.webhook_url, json=webhook_payload) as resp:
-                print(f"Webhook sent with status {resp.status}")
+    async def send_to_discord(self, message: str, channel_id: str):
+        if "@everyone" in message or "@here" in message:
+            message = message.replace("@everyone", "`@everyone`").replace("@here", "`@here`")
+            
+        channel = self.client.get_channel(int(channel_id))
+        print(f"[DEBUG] Bot ready: {self.client.is_ready()}")
+        print(f"[DEBUG] Channel lookup result: {channel}")
+
+        if channel is None:
+            print(f"Channel with ID {channel_id} not found.")
+            return
+
+        if not isinstance(channel, discord.TextChannel):
+            print(f"[ERROR] Channel {channel_id} is not a TextChannel.")
+            return
+
+        try:
+            webhooks = await channel.webhooks()
+        except Exception as e:
+            print(f"Failed to fetch webhooks for channel {channel.id}: {e}")
+            return
+
+        webhook = discord.utils.get(webhooks, name="Foxy :3")
+        
+        if webhook is None:
+
+            with open("resources/images/foxy.png", "rb") as f:
+                avatar = f.read()
+
+            webhook = await channel.create_webhook(name="Foxy :3", avatar=avatar)
+            print(f"Created new webhook in #{channel.name} with avatar")
+        
+        await webhook.send(content=message, username="Foxy :3")
+        
+    async def get_messages(self, channel: discord.TextChannel = "1385653150698045650"):
+        
+        
+        messages = []
+        async for message in channel.history(limit=20):
+            avatar_bytes = await message.author.avatar.read() if message.author.avatar else None
+            avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
+            
+            messages.append({
+                "author": str(message.author.display_name),
+                "author_pic": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None,
+                "content": message.content,
+                "created_at": message.created_at.isoformat()
+            })
+        return messages
             
 async def setup(client):
     await client.add_cog(RBchat(client))
