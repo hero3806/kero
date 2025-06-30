@@ -514,6 +514,7 @@ class Fun(commands.Cog):
                     if user.activity.album_cover_url:
                         embed.set_image(url=user.activity.album_cover_url)
                     
+                    
             
             small_icon = getattr(user.activity, "small_image_url", None)
             icon_url = "https://cdn-icons-png.flaticon.com/512/174/174872.png" if activity_type == "Listening to" else small_icon or "https://static.vecteezy.com/system/resources/previews/018/930/718/non_2x/discord-logo-discord-icon-transparent-free-png.png"
