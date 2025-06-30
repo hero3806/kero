@@ -461,10 +461,10 @@ class Fun(commands.Cog):
             )
             
             if hasattr(activity, "details") and activity.details:
-                embed.add_field(name="Details", value=activity.details, inline=False)
+                embed.add_field(name="Details", value=f"`{activity.details}`", inline=False)
 
             if hasattr(activity, "state") and activity.state:
-                embed.add_field(name="State", value=activity.state, inline=False)
+                embed.add_field(name="State", value=f"`{activity.state}`", inline=False)
 
             if not isinstance(activity, discord.Spotify):
 
@@ -472,7 +472,7 @@ class Fun(commands.Cog):
                 small_image = activity.small_image_url
                 
                 if large_image:
-                    embed.set_image(url=large_image)
+                    embed.set_thumbnail(url=large_image)
                 elif small_image:
                     embed.set_thumbnail(url=small_image)
 
