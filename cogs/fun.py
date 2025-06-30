@@ -492,7 +492,7 @@ class Fun(commands.Cog):
                 if large_image:
                     embed.set_image(url=large_image)
                 elif small_image:
-                    embed.set_image(url=small_image)
+                    embed.set_thumbnail(url=small_image)
 
             elif isinstance(user.activity, discord.Spotify):
                 start_time = user.activity.start
