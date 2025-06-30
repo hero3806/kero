@@ -430,35 +430,29 @@ class Fun(commands.Cog):
             if not user:
                 user = ctx.author
 
-            if not user.activity:
+            activity = next((a for a in user.activities if a.type.name != "custom"), None)
+            if not activity:
                 await ctx.send(f"{user.display_name} is not doing anything right now.")
                 return
 
             activity_type = ""
-            if user.activity.type.name == "listening":
+            if activity.type.name == "listening":
                 activity_type = "Listening to"
-            elif user.activity.type.name == "playing":
+            elif activity.type.name == "playing":
                 activity_type = "Playing"
-            elif user.activity.type.name == "competing":
+            elif activity.type.name == "competing":
                 activity_type = "Competing in"
-            elif user.activity.type.name == "streaming":
+            elif activity.type.name == "streaming":
                 activity_type = "Streaming"
-            elif user.activity.type.name == "watching":
+            elif activity.type.name == "watching":
                 activity_type = "Watching"
-            elif user.activity.type.name == "custom":
-                activity_type = "Custom Status"
-                status = user.activity.state or "No text"
-                emoji = user.activity.emoji
-                status_text = f"{emoji} {status}" if emoji else status
-            elif user.activity.type.name == "unknown":
+            elif activity.type.name == "unknown":
                 activity_type = "Doing something unknown"
 
-            if activity_type == "Custom Status":
-                description = status_text
-            elif activity_type == "Listening to":
-                description = f"{activity_type} `{getattr(user.activity, 'title', 'Unknown')}`\nby `{', '.join(artist for artist in user.activity.artists)}`\nFrom: `{user.activity.album.title() if user.activity.album.title() else "Unknown"}`"
+            if activity_type == "Listening to":
+                description = f"{activity_type} `{getattr(activity, 'title', 'Unknown')}`\nby `{', '.join(artist for artist in activity.artists)}`\nFrom: `{activity.album.title() if activity.album.title() else "Unknown"}`"
             else:
-                description = f"{activity_type} {user.activity.name or 'N/A'}"
+                description = f"{activity_type} {activity.name or 'N/A'}"
 
             embed = discord.Embed(
                 title=f"{user.display_name}'s Activity",
@@ -466,37 +460,25 @@ class Fun(commands.Cog):
                 color=discord.Colour.from_rgb(224, 200, 255)
             )
             
-            if hasattr(user.activity, "details") and user.activity.details:
-                embed.add_field(name="Details", value=user.activity.details, inline=False)
+            if hasattr(activity, "details") and activity.details:
+                embed.add_field(name="Details", value=activity.details, inline=False)
 
-            if hasattr(user.activity, "state") and user.activity.state:
-                embed.add_field(name="State", value=user.activity.state, inline=False)
+            if hasattr(activity, "state") and activity.state:
+                embed.add_field(name="State", value=activity.state, inline=False)
 
-            if getattr(user.activity, "duration", None) and not isinstance(user.activity, discord.Spotify):
-                duration = user.activity.duration
-                total_seconds = int(duration.total_seconds())
-                minutes, seconds = divmod(total_seconds, 60)
-                hours, minutes = divmod(minutes, 60)
+            if not isinstance(activity, discord.Spotify):
 
-                parts = []
-                if hours:
-                    parts.append(f"{hours}h")
-                if minutes:
-                    parts.append(f"{minutes}m")
-                parts.append(f"{seconds}s")
-                formatted_duration = " ".join(parts)
-
-                embed.add_field(name="Duration", value=formatted_duration, inline=False)
-                large_image = getattr(user.activity, "large_image_url", None)
-                small_image = getattr(user.activity, "small_image_url", None)
+                large_image = activity.large_image_url
+                small_image = activity.small_image_url
+                
                 if large_image:
                     embed.set_image(url=large_image)
                 elif small_image:
                     embed.set_thumbnail(url=small_image)
 
-            elif isinstance(user.activity, discord.Spotify):
-                start_time = user.activity.start
-                end_time = user.activity.end
+            elif isinstance(activity, discord.Spotify):
+                start_time = activity.start
+                end_time = activity.end
                 now = datetime.datetime.now(datetime.timezone.utc)
 
                 if start_time and end_time:
@@ -511,19 +493,19 @@ class Fun(commands.Cog):
 
                     formatted_time = f"`{format_time(elapsed_seconds)} / {format_time(total_seconds)}`"
                     embed.add_field(name="Progress", value=formatted_time, inline=False)
-                    if user.activity.album_cover_url:
-                        embed.set_image(url=user.activity.album_cover_url)
+                    if activity.album_cover_url:
+                        embed.set_image(url=activity.album_cover_url)
                     
                     
             
-            small_icon = getattr(user.activity, "small_image_url", None)
-            icon_url = "https://cdn-icons-png.flaticon.com/512/174/174872.png" if activity_type == "Listening to" else small_icon or "https://static.vecteezy.com/system/resources/previews/018/930/718/non_2x/discord-logo-discord-icon-transparent-free-png.png"
+            small_icon = getattr(activity, "small_image_url", None)
+            icon_url = "https://cdn-icons-png.flaticon.com/512/174/174872.png" if activity_type == "Listening to" else small_icon or "https://i.ibb.co/j9NdsS1b/discord-logo-discord-icon-transparent-free-png.webp"
             
             embed.set_author(
                 name=activity_type,
                 icon_url=icon_url
             )
-            embed.timestamp = user.activity.created_at
+            embed.timestamp = activity.created_at
             
             await ctx.send(embed=embed)
         except Exception as e:
