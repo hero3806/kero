@@ -423,6 +423,107 @@ class Fun(commands.Cog):
         embed.set_footer(text="This is a joke! Not a real ban")
         
         await ctx.send(embed=embed)
+    
+    @commands.command()
+    async def activity(self, ctx:commands.Context, user:discord.Member = None):
+        try:
+            if not user:
+                user = ctx.author
+
+            if not user.activity:
+                await ctx.send(f"{user.display_name} is not doing anything right now.")
+                return
+
+            activity_type = ""
+            if user.activity.type.name == "listening":
+                activity_type = "Listening to"
+            elif user.activity.type.name == "playing":
+                activity_type = "Playing"
+            elif user.activity.type.name == "competing":
+                activity_type = "Competing in"
+            elif user.activity.type.name == "streaming":
+                activity_type = "Streaming"
+            elif user.activity.type.name == "watching":
+                activity_type = "Watching"
+            elif user.activity.type.name == "custom":
+                activity_type = "Custom Status"
+                status = user.activity.state or "No text"
+                emoji = user.activity.emoji
+                status_text = f"{emoji} {status}" if emoji else status
+            elif user.activity.type.name == "unknown":
+                activity_type = "Doing something unknown"
+
+            if activity_type == "Custom Status":
+                description = status_text
+            elif activity_type == "Listening to":
+                description = f"{activity_type} `{getattr(user.activity, 'title', 'Unknown')}`\nby `{', '.join(artist for artist in user.activity.artists)}`\nFrom: `{user.activity.album.title() if user.activity.album.title() else "Unknown"}`"
+            else:
+                description = f"{activity_type} {user.activity.name or 'N/A'}"
+
+            embed = discord.Embed(
+                title=f"{user.display_name}'s Activity",
+                description=description,
+                color=discord.Colour.from_rgb(224, 200, 255)
+            )
+            
+            if hasattr(user.activity, "details") and user.activity.details:
+                embed.add_field(name="Details", value=user.activity.details, inline=False)
+
+            if hasattr(user.activity, "state") and user.activity.state:
+                embed.add_field(name="State", value=user.activity.state, inline=False)
+
+            if getattr(user.activity, "duration", None) and not isinstance(user.activity, discord.Spotify):
+                duration = user.activity.duration
+                total_seconds = int(duration.total_seconds())
+                minutes, seconds = divmod(total_seconds, 60)
+                hours, minutes = divmod(minutes, 60)
+
+                parts = []
+                if hours:
+                    parts.append(f"{hours}h")
+                if minutes:
+                    parts.append(f"{minutes}m")
+                parts.append(f"{seconds}s")
+                formatted_duration = " ".join(parts)
+
+                embed.add_field(name="Duration", value=formatted_duration, inline=False)
+                large_image = getattr(user.activity, "large_image_url", None)
+                small_image = getattr(user.activity, "small_image_url", None)
+                if large_image:
+                    embed.set_image(url=large_image)
+                elif small_image:
+                    embed.set_image(url=small_image)
+
+            elif isinstance(user.activity, discord.Spotify):
+                start_time = user.activity.start
+                end_time = user.activity.end
+                now = datetime.datetime.now(datetime.timezone.utc)
+
+                if start_time and end_time:
+                    total_duration = end_time - start_time
+                    elapsed_duration = now - start_time
+                    elapsed_seconds = int(elapsed_duration.total_seconds())
+                    total_seconds = int(total_duration.total_seconds())
+
+                    def format_time(seconds):
+                        minutes, seconds = divmod(seconds, 60)
+                        return f"{minutes}:{str(seconds).zfill(2)}"
+
+                    formatted_time = f"`{format_time(elapsed_seconds)} / {format_time(total_seconds)}`"
+                    embed.add_field(name="Progress", value=formatted_time, inline=False)
+                    if user.activity.album_cover_url:
+                        embed.set_image(url=user.activity.album_cover_url)
+                    
+            
+            embed.set_author(
+                name=activity_type,
+                icon_url="https://cdn-icons-png.flaticon.com/512/174/174872.png" if activity_type == "Listening to" else user.activity.small_image_url
+            )
+            embed.timestamp = user.activity.created_at
+            
+            await ctx.send(embed=embed)
+        except Exception as e:
+            print(e)
             
 async def setup(bot):
     await bot.add_cog(Fun(bot))

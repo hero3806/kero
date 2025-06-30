@@ -146,69 +146,12 @@ class Moderation(commands.Cog):
             print("Dir exists! " + path)
             self.client.remove_listener()
             
-    """
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
-        
-
-        filtering=[
-            "nigga", "nigger", "niga", "nibba", 
-            "n!gga", "knitters", "nickgur", "knitter",
-            "knigga", "reggin", "nigers", "niger", 
-            "negro", "reggin", "aggin", "几丨ᎶᎶ乇尺",
-            "nikher", "negga", "negger", "nagga",
-            "njgga", "nebba", "nebber", "nibber",
-            "nagger", "njgger", "niggr", "nigg",
-            "niggers", "neggars", "niqqa", "niqqer",
-            "niqq", "niqqa", "n!qqa", "niqqers",
-            "nigro", "niqro", "digga", "𝓷𝓲𝓰𝓰𝓮𝓻𝓼"
-            "𝓷𝓲𝓰𝓰𝓮𝓻", "𝓷𝓲𝓰𝓰", "neqqer", "neqqa",
-            "naqqa", "naqqer", "naqer", "niqer",
-            "niqq", "naqq", "neqq"
-        ]
-        
-        def slur_to_pattern(word):
-            # Map of common character substitutions
-            substitutions = {
-                'a': '[a@4]+',
-                'b': '[b8]+',
-                'e': '[e3]+',
-                'g': '[gq96]+',
-                'i': '[i1!l|]+',
-                'k': '[k]+',
-                'n': '[n]+',
-                'o': '[o0]+',
-                'r': '[r]+',
-                's': '[s5$]+',
-                'u': '[u]+'
-            }
-
-            pattern = ''
-            for char in word:
-                if char.lower() in substitutions:
-                    pattern += substitutions[char.lower()] + r'[\W_]*'
-                else:
-                    pattern += re.escape(char) + r'+[\W_]*'
-            return pattern
-        
-        root_slurs = [
-            "nigga", "nigger", "nibba", "niga",
-            "niba", "nagga", "nagger", "nickher",
-            "negro", "niggas", "niggers"
-        ]
-        
-        regex_patterns = [slur_to_pattern(word) for word in root_slurs]
-        combined_pattern = r"(?i)\b(" + "|".join(regex_patterns) + r")\b"
-        compiled_pattern = re.compile(combined_pattern)
-
-        
-        if compiled_pattern.search(message.content):
-            await message.delete()
-            msg=f"{message.author.mention} this man cannot stop being racist lmfao he should fr kill himself" if message.author.id != 1360234940033404958 else  f"{message.author.mention} bro is NOT getting camille at this rate :pray:"
-            await message.channel.send(msg)
-            await message.author.create_dm()
-            await message.author.send("L")
-    """
+        if "$sya" in message.content.lower():
+            await message.channel.send("its $say u dumbarse")
+            
+    
     
     @commands.has_permissions(moderate_members=True)
     @commands.hybrid_command(name="warn", description="Warns a user")
