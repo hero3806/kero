@@ -7,7 +7,52 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 from googleapiclient.http import MediaIoBaseDownload
 from google.oauth2 import service_account
+import asyncpg
+import os
 
+class DBManager:
+    def __init__(self):
+        self.pool = None
+
+    async def connect(self):
+        self.pool = await asyncpg.create_pool(dsn=os.getenv("DATABASE_URL"))
+
+    async def close(self):
+        await self.pool.close()
+
+    async def fetch_command(self, guild_id: int, command_name: str):
+        async with self.pool.acquire() as conn:
+            return await conn.fetchrow(
+                "SELECT response FROM commands WHERE guild_id=$1 AND command=$2",
+                guild_id, command_name
+            )
+
+    async def add_command(self, guild_id: int, command_name: str, response: str):
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                "INSERT INTO commands (guild_id, command, response) VALUES ($1, $2, $3) ON CONFLICT (guild_id, command) DO UPDATE SET response = $3",
+                guild_id, command_name, response
+            )
+
+    async def delete_command(self, guild_id: int, command_name: str):
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                "DELETE FROM commands WHERE guild_id=$1 AND command=$2",
+                guild_id, command_name
+            )
+            
+    async def get_json(self, key: str) -> dict:
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow("SELECT data FROM json_store WHERE key = $1", key)
+            return dict(row['data']) if row else {}
+
+    async def set_json(self, key: str, data: dict):
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                "INSERT INTO json_store (key, data) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data",
+                key, json.dumps(data)
+            )
+            
 class JSON():
     def __init__(self):
         
@@ -69,17 +114,26 @@ class JSON():
             status, done = downloader.next_chunk()
             print(f"Downloading {filename}: {int(status.progress() * 100)}%")
 
-        print(f"Downloaded {filename} to {local_path}")
+        print(f"Downloaded {filename} to {local_path}") 
     
 
     @classmethod
-    def load_json(cls, file: str) -> dict:
+    async def load_json(cls, file: str, download: bool = True) -> dict:
+        if file.startswith("sql://"):
+            key = file.replace("sql://", "")
+            db = DBManager()
+            await db.connect()
+            data = await db.get_json(key)
+            await db.close()
+            return data
+
+        # fallback to original
         instance = cls()
         filename = os.path.basename(file)
-
         os.makedirs(os.path.dirname(file), exist_ok=True)
-        
-        instance.download_from_drive(filename, file)
+
+        if download:
+            instance.download_from_drive(filename, file)
         
         try:
             if os.path.exists(file):
@@ -89,14 +143,22 @@ class JSON():
                 dictionary = {}
         except json.JSONDecodeError:
             dictionary = {}
-            
+
         return dictionary
     
     @classmethod
-    def dump_json(cls, file, dict):
+    async def dump_json(cls, file: str, dict: dict, upload: bool = True):
+        if file.startswith("sql://"):
+            key = file.replace("sql://", "")
+            db = DBManager()
+            await db.connect()
+            await db.set_json(key, dict)
+            await db.close()
+            return
+        os.makedirs(os.path.dirname(file), exist_ok=True)
         with open(file, "w", encoding="utf8") as f:
             json.dump(dict, f, sort_keys=True, indent=4, ensure_ascii=False)
         
-        # Create a temporary instance just for uploading
-        instance = cls()
-        instance.upload_to_drive(file)
+        if upload:
+            instance = cls()
+            instance.upload_to_drive(file)

@@ -27,13 +27,13 @@ class RuleEditModal(discord.ui.Modal, title="Edit Rule"):
         self.add_item(self.rule_input)
         
     async def on_submit(self, interaction:discord.Interaction):
-        rules_data = JSON.load_json(self.rules_path)
+        rules_data = await JSON.load_json(self.rules_path)
         rules = rules_data.get(self.guild_id, {})
         
         rules[self.rule_no] = self.rule_input.value
         rules_data[self.guild_id] = rules
         
-        JSON.dump_json(self.rules_path, rules_data)
+        await JSON.dump_json(self.rules_path, rules_data)
         
         embed=discord.Embed(
             title=f"<:tick:1352674451099095180> Updated Rule {self.rule_no}",
@@ -56,7 +56,7 @@ class RuleSelect(discord.ui.Select):
     async def callback(self, interaction:discord.Interaction):
         if interaction.user.get_role(1368155985906237510):
             rule_no = self.values[0].split(" ")[1]
-            rules_data = JSON.load_json(self.rules_path)
+            rules_data = await JSON.load_json(self.rules_path)
             rules = rules_data.get(self.guild_id, {})
             
             if rule_no in rules:
@@ -88,7 +88,7 @@ class ActionModal(discord.ui.Modal, title="New Report"):
         self.add_item(self.mute_time)
         
     async def on_submit(self, inter: discord.Interaction):
-        warns_data = JSON.load_json(file=self.warns_path)
+        warns_data = await JSON.load_json(file=self.warns_path)
         guild_id = str(inter.guild.id)
         user_id = str(self.user_id)
         
@@ -109,7 +109,7 @@ class ActionModal(discord.ui.Modal, title="New Report"):
             "duration": mute_time
         })
         
-        JSON.dump_json(self.warns_path, warns_data)
+        await JSON.dump_json(self.warns_path, warns_data)
         
         user = inter.guild.get_member(self.user_id)
         if user:
@@ -165,7 +165,7 @@ class Moderation(commands.Cog):
             reports_channel = guild.get_channel(1358436604741419220)
             file=f"serverSetting/{guild_id}/warns.json"
             
-            warns_data = JSON.load_json(file)
+            warns_data = await JSON.load_json(file)
                     
             if guild_id not in warns_data:
                 warns_data[guild_id] = {}
@@ -177,7 +177,7 @@ class Moderation(commands.Cog):
             warns_data[guild_id][user_id]["reasons"].append({"type": "warn", "reason": reason, "timestamp": datetime.now(timezone.utc).isoformat()})
             user_warns = warns_data[guild_id][user_id]["warns"]
             
-            JSON.dump_json(file, warns_data)
+            await JSON.dump_json(file, warns_data)
                 
             embed = discord.Embed(
                 title=f"<:tick:1352674451099095180> Successfully warned `{user.name}`!",
@@ -245,7 +245,7 @@ class Moderation(commands.Cog):
             
             file = f'serverSetting/{ctx.guild.id}/warns.json'
             
-            warns_data = JSON.load_json(file)
+            warns_data = await JSON.load_json(file)
             
             if guild_id not in warns_data:
                 warns_data[guild_id] = {}
@@ -269,7 +269,7 @@ class Moderation(commands.Cog):
             warns_data[guild_id][user_id]["reasons"] = user_reasons
             warns_data[guild_id][user_id]["duration"] = time
             
-            JSON.dump_json(file, warns_data)
+            await JSON.dump_json(file, warns_data)
             
             embed = discord.Embed(
                 title=f"<:tick:1352674451099095180> Successfully Muted `{user.name}`!",
@@ -303,7 +303,7 @@ class Moderation(commands.Cog):
             
             file = f'serverSetting/{ctx.guild.id}/warns.json'
             
-            warns_data = JSON.load_json(file)
+            warns_data = await JSON.load_json(file)
             
             if guild_id not in warns_data or user_id not in warns_data[guild_id]:
                 await ctx.send(embed=discord.Embed(
@@ -373,7 +373,7 @@ class Moderation(commands.Cog):
         user_id = str(user.id)
         file = f'serverSetting/{ctx.guild.id}/warns.json'
         
-        warns_data = JSON.load_json(file)
+        warns_data = await JSON.load_json(file)
         
         user_warns = warns_data[guild_id][user_id].get("warns", 0)
         user_mutes = warns_data[guild_id][user_id].get("mutes", 0)
@@ -392,7 +392,7 @@ class Moderation(commands.Cog):
         warns_data[guild_id][user_id]["warns"] = user_warns
         warns_data[guild_id][user_id]["reasons"] = user_reasons
         
-        JSON.dump_json(file,warns_data)
+        await JSON.dump_json(file,warns_data)
         
         embed = discord.Embed(
             title=f"<:tick:1352674451099095180> Successfully removed `Case #{index}`",
@@ -415,7 +415,7 @@ class Moderation(commands.Cog):
         try:
             guild_id = str(ctx.guild.id)
             path = f"serverSetting/{guild_id}/rules.json"
-            rules_data = JSON.load_json(path)
+            rules_data = await JSON.load_json(path)
 
             guild_rules = rules_data.get(guild_id, {})
             existing_numbers = [int(k) for k in guild_rules.keys()] if guild_rules else [0]
@@ -424,7 +424,7 @@ class Moderation(commands.Cog):
             guild_rules[str(new_rule_number)] = rule
             rules_data[guild_id] = guild_rules
 
-            JSON.dump_json(path, rules_data)
+            await JSON.dump_json(path, rules_data)
 
             await ctx.send(embed=discord.Embed(
                 title=":white_check_mark: Successfully amended new rule!",
@@ -452,7 +452,7 @@ class Moderation(commands.Cog):
             user_id = str(user.id)
             file = f'serverSetting/{ctx.guild.id}/warns.json'
             
-            warns_data = JSON.load_json(file)
+            warns_data = await JSON.load_json(file)
             
             if guild_id not in warns_data:
                 warns_data[guild_id] = {}
@@ -599,7 +599,7 @@ class Moderation(commands.Cog):
             guild_id = str(ctx.guild.id)
             path = f'serverSetting/{guild_id}/rules.json'
 
-            rules_data = JSON.load_json(path)
+            rules_data = await JSON.load_json(path)
             guild_rules = rules_data.get(guild_id, {})
 
             if number in guild_rules:
@@ -609,7 +609,7 @@ class Moderation(commands.Cog):
                 renumbered_rules = {str(i + 1): rule for i, (_, rule) in enumerate(sorted_rules)}
 
                 rules_data[guild_id] = renumbered_rules
-                JSON.dump_json(path, rules_data)
+                await JSON.dump_json(path, rules_data)
 
                 embed = discord.Embed(
                     title=":white_check_mark: Successfully removed the rule!",
@@ -687,7 +687,7 @@ class Moderation(commands.Cog):
             path = f"serverSetting/{ctx.guild.id}/rules.json"
             guild_id = str(ctx.guild.id)
             
-            rules_data = JSON.load_json(file=path)
+            rules_data = await JSON.load_json(file=path)
             
             rules = rules_data.get(guild_id, {})
                 
@@ -728,7 +728,7 @@ class Moderation(commands.Cog):
         rules_path = f"serverSetting/{ctx.guild.id}/rules.json"
         guild_id = str(ctx.guild.id)
 
-        rules_data = JSON.load_json(rules_path)
+        rules_data = await JSON.load_json(rules_path)
         rules = rules_data.get(guild_id, {})
 
         if not rules:
@@ -758,7 +758,7 @@ class Moderation(commands.Cog):
             rules_path = f"serverSetting/{ctx.guild.id}/rules.json"
             guild_id = str(ctx.guild.id)
 
-            rules_data = JSON.load_json(rules_path)
+            rules_data = await JSON.load_json(rules_path)
             rules = rules_data.get(guild_id, {})
 
             if not rules:

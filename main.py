@@ -11,7 +11,8 @@ from discord.ext import commands
 from googletrans import Translator
 from discord.ext import commands
 from imports.keep_alive import start_web_server
-       
+from imports.jsonloaders import DBManager
+
 TOKEN = 'TOKEN1'
 PREFIX = '$'
 
@@ -28,7 +29,7 @@ client.help_command=None
 LOCK_FILE = "bot.lock"
 lock_file = None
 
-
+db = DBManager()
 def acquire_lock():
     global lock_file    
     try:    

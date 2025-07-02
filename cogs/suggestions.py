@@ -15,7 +15,7 @@ class Suggestions(commands.Cog):
             file = f"serverSetting/{guild_id}/channels.json"
             
             # Load Suggestions Channel JSON
-            channelJSON = JSON.load_json(file)
+            channelJSON = await JSON.load_json(file)
             
             if guild_id not in channelJSON:
                 channelJSON[guild_id] = {
@@ -26,7 +26,7 @@ class Suggestions(commands.Cog):
                 channelJSON[guild_id]["suggestion_count"] = 0
                 
             # Dump JSON
-            JSON.dump_json(file, channelJSON)
+            await JSON.dump_json(file, channelJSON)
                 
             embed = discord.Embed(
                 description=f"## <:tick:1352674451099095180> Successfully set Suggestions Channel!\n Channel: `#{ctx.channel.name}`",
@@ -53,7 +53,7 @@ class Suggestions(commands.Cog):
             file = f"serverSetting/{guild_id}/channels.json"
             
             # Load Suggestions Channel JSON
-            channelJSON = JSON.load_json(file)
+            channelJSON = await JSON.load_json(file)
             
             if not channelJSON[guild_id]["suggestions"]:
                 await ctx.send(f"<:x1:1352897564625862656> No Suggestions Channel set in `{ctx.guild.name}`")
@@ -87,7 +87,7 @@ class Suggestions(commands.Cog):
             
             msg = await channel.send(embed=embed)
             
-            JSON.dump_json(file, channelJSON)
+            await JSON.dump_json(file, channelJSON)
             
             try:
                 tick = discord.utils.get(self.client.emojis, name="tick")

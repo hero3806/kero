@@ -9,6 +9,7 @@ import discord
 from discord.ext import commands
 import praw
 import requests
+from imports.jsonloaders import DBManager
 
 class PaginationView(discord.ui.View):
     def __init__(self, activities, user: discord.Member, author_id: int):
@@ -147,6 +148,7 @@ class Fun(commands.Cog):
         )
         self.messages = defaultdict(list)
         self.afkpings = defaultdict(list)
+        self.db = DBManager()
         
     def load_json(self, file):
         os.makedirs(os.path.dirname(file), exist_ok=True)
@@ -190,10 +192,24 @@ class Fun(commands.Cog):
             print(f"Error fetching meme: {e}")
             return "Meme Not Found", None, "Error fetching meme"
         
+    @commands.Cog.listener()
+    async def on_ready(self):
+        await self.db.connect()
+        print("Bot connected to PostgreSQL")
         
     @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
         if message.author.bot: return
+        
+        # Custom Commands
+        if message.content.startswith("$"):
+            command_name = message.content[1:].split(" ")[0]
+            record = await self.db.fetch_command(message.guild.id, command_name)
+            if record:
+                await message.channel.send(record["response"])
+                return
+
+        await self.client.process_commands(message)
         
         if message.author.id in self.afkpings:
             embed = discord.Embed(
@@ -557,6 +573,22 @@ class Fun(commands.Cog):
             view = PaginationView(activities=user.activities, user=user, author_id=ctx.author.id)
             embed = await view.render_page(0)
             await ctx.send(embed=embed, view=view)
+        except Exception as e:
+            print(e)
+            
+    @commands.command()
+    async def add_command(self, ctx:commands.Context, command: str,*, response: str):
+        try:
+            await self.db.add_command(ctx.guild.id, command, response)
+            await ctx.send(f":white_check_mark: Command `${command}` added.")
+        except Exception as e:
+            print(e)
+        
+    @commands.command()
+    async def remove_command(self, ctx:commands.Context, command: str):
+        try:
+            await self.db.delete_command(ctx.guild.id, command)
+            await ctx.send(f":white_check_mark: Command `${command}` deleted.")
         except Exception as e:
             print(e)
             
