@@ -181,7 +181,7 @@ class Fun(commands.Cog):
             if "message" in data:
                 return "Meme Not Found", None, "Error fetching meme: " + data["message"]
 
-            # Continue as normal
+            # Continue as normal    
             title = data.get("title", "Unknown Meme")
             image_url = data.get("url")
             description = data.get("selftext", "")
@@ -198,18 +198,17 @@ class Fun(commands.Cog):
         print("Bot connected to PostgreSQL")
         
     @commands.Cog.listener()
-    async def on_message(self, message:discord.Message):
-        if message.author.bot: return
-        
+    async def on_message(self, message: discord.Message):
+        if message.author.bot or not message.guild:
+            return
+
         # Custom Commands
         if message.content.startswith("$"):
             command_name = message.content[1:].split(" ")[0]
             record = await self.db.fetch_command(message.guild.id, command_name)
             if record:
                 await message.channel.send(record["response"])
-                return
-
-        await self.client.process_commands(message)
+                return  # 🚫 Stop here to prevent normal commands from running
         
         if message.author.id in self.afkpings:
             embed = discord.Embed(
