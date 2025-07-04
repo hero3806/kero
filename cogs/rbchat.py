@@ -3,6 +3,8 @@ import aiohttp
 import discord
 from discord.ext import commands
 from imports import apiserver
+from imports.apiserver import fastapi_loop
+import asyncio
 
 class RBchat(commands.Cog):
     def __init__(self, client: commands.Bot):
@@ -13,15 +15,32 @@ class RBchat(commands.Cog):
         if message.author.bot: return
         for ws in apiserver.clients:
             try:
+                reply_data = None
+                
+                if message.reference and isinstance(message.reference.resolved, discord.Message):
+                    original = message.reference.resolved
+                    avatar_bytes = await original.author.avatar.read() if original.author.avatar else None
+                    avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
+                    reply_data = {
+                        "author": original.author.display_name,
+                        "content": original.content[:100],  # Truncate if needed
+                        "avatar": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None, 
+                    }
+                    
                 avatar_bytes = await message.author.avatar.read() if message.author.avatar else None
                 avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
-                await ws.send_json({
+                
+                attachments = [a.url for a in message.attachments]
+
+                asyncio.run_coroutine_threadsafe(ws.send_json({
                     "channel_id": str(message.channel.id),
                     "author": message.author.display_name,
                     "author_pic": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None,
                     "content": message.content,
-                    "created_at": message.created_at.isoformat()
-                })
+                    "created_at": message.created_at.isoformat(),
+                    "attachments": attachments,
+                    "reply_to": reply_data
+                }), fastapi_loop)
             except Exception as e:
                 print("ERROR", e)
                 pass
@@ -64,15 +83,30 @@ class RBchat(commands.Cog):
 
         
         messages = []
-        async for message in channel.history(limit=20):
+        async for message in channel.history(limit=40):
+            reply_data = None
+                
+            if message.reference and isinstance(message.reference.resolved, discord.Message):
+                original = message.reference.resolved
+                avatar_bytes = await original.author.avatar.read() if original.author.avatar else None
+                avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
+                reply_data = {
+                    "author": original.author.display_name,
+                    "content": original.content[:100],
+                    "avatar": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None, 
+                }
+                
             avatar_bytes = await message.author.avatar.read() if message.author.avatar else None
             avatar_base64 = base64.b64encode(avatar_bytes).decode("utf-8") if avatar_bytes else None
             
+            attachments = [a.url for a in message.attachments]
             messages.append({
                 "author": str(message.author.display_name),
                 "author_pic": f"data:image/png;base64,{avatar_base64}" if avatar_base64 else None,
                 "content": message.content,
-                "created_at": message.created_at.isoformat()
+                "created_at": message.created_at.isoformat(),
+                "attachments": attachments,
+                "reply_to": reply_data
             })
         return messages
             

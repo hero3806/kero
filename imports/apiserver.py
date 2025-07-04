@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import os
+import traceback
 from aiohttp import request
 import discord
 from fastapi import FastAPI, Request
@@ -8,12 +9,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from discord.ext import commands
 from fastapi import WebSocket
+import httpx
 from pydantic import BaseModel
 app = FastAPI()
 
 client: commands.Bot = None  # will be injected from main.py
 
+fastapi_loop = None
 latest_message = None
+TENOR_API_KEY = "AIzaSyB4qqIaCgYC19_iTlTbOaj1_NsChdBve6M"
 
 clients = []
 
@@ -25,12 +29,49 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 class ClickedChannelBody(BaseModel):
     channel:str
+    
 class MessageBody(BaseModel):
     text: str
     channel: str
+    
+class TenorURL(BaseModel):
+    url: str
 
+# Store FastAPI's event loop at startup for use elsewhere
+@app.on_event("startup")
+async def store_loop():
+    global fastapi_loop
+    
+    fastapi_loop = asyncio.get_event_loop()
+@app.post("/api/resolve-tenor")
+async def resolve_tenor(data: TenorURL):
+    url = data.url
+    if not url:
+        return {"error": "No URL provided"}
+
+    try:
+        # Extract ID from Tenor URL
+        import re
+        match = re.search(r'-(\d+)$', url)
+        if not match:
+            return {"error": "Invalid Tenor URL"}
+        
+        gif_id = match.group(1)
+        async with httpx.AsyncClient() as client:
+            res = await client.get(f"https://tenor.googleapis.com/v2/posts?ids={gif_id}&key={TENOR_API_KEY}")
+            json = res.json()
+            gif_url = json["results"][0]["media_formats"]["gif"]["url"]
+            print(gif_url)
+            return {"gif_url": gif_url}
+        
+    except Exception as e:
+        print(f"ERROR: {e}\n----------------------------")
+        traceback.format_exc()
+        return {"error": str(e)}
+    
 @app.post("/api/newmessage")
 async def handle_message(request: Request, body: MessageBody):
     if not client:
