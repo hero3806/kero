@@ -66,6 +66,21 @@ class PaginationView(discord.ui.View):
                 if activity.album_cover_url:
                     embed.set_image(url=activity.album_cover_url)
         else:
+            # Show elapsed time if activity has a start timestamp
+            if hasattr(activity, "start") and activity.start:
+                now = datetime.datetime.now(datetime.timezone.utc)
+                elapsed_duration = now - activity.start
+
+                def format_time(td):
+                    minutes, seconds = divmod(int(td.total_seconds()), 60)
+                    hours, minutes = divmod(minutes, 60)
+                    if hours:
+                        return f"{hours}h {minutes}m {seconds}s"
+                    return f"{minutes}m {seconds}s"
+
+                embed.add_field(name="Duration", value=f"`{format_time(elapsed_duration)}`", inline=False)
+
+            # Set thumbnail if available
             large_image = getattr(activity, "large_image_url", None)
             small_image = getattr(activity, "small_image_url", None)
             if large_image:

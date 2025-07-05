@@ -11,6 +11,11 @@ class RBchat(commands.Cog):
         self.client = client
         
     @commands.Cog.listener()
+    async def on_ready(self):
+        print(f"Logged in as: {self.client.user}")
+        await self.client.change_presence(activity=discord.Game(name="twitch.tv/floofyfoxy_"), status=discord.Status.idle)
+        
+    @commands.Cog.listener()
     async def on_message(self, message:discord.Message):
         if message.author.bot: return
         for ws in apiserver.clients:
@@ -45,10 +50,10 @@ class RBchat(commands.Cog):
                 print("ERROR", e)
                 pass
 
-    async def send_to_discord(self, message: str, channel_id: str):
+    async def send_to_discord(self, message: str, channel_id: str, reply_to: str = None):
         if "@everyone" in message or "@here" in message:
             message = message.replace("@everyone", "`@everyone`").replace("@here", "`@here`")
-            
+        
         channel = self.client.get_channel(int(channel_id))
         print(f"[DEBUG] Bot ready: {self.client.is_ready()}")
         print(f"[DEBUG] Channel lookup result: {channel}")
@@ -57,27 +62,12 @@ class RBchat(commands.Cog):
             print(f"Channel with ID {channel_id} not found.")
             return
 
-        if not isinstance(channel, discord.TextChannel):
-            print(f"[ERROR] Channel {channel_id} is not a TextChannel.")
+        if reply_to:
+            original_msg = await channel.fetch_message(reply_to)
+            await original_msg.reply(message)
             return
-
-        try:
-            webhooks = await channel.webhooks()
-        except Exception as e:
-            print(f"Failed to fetch webhooks for channel {channel.id}: {e}")
-            return
-
-        webhook = discord.utils.get(webhooks, name="Foxy :3")
         
-        if webhook is None:
-
-            with open("resources/images/foxy.png", "rb") as f:
-                avatar = f.read()
-
-            webhook = await channel.create_webhook(name="Foxy :3", avatar=avatar)
-            print(f"Created new webhook in #{channel.name} with avatar")
-        
-        await webhook.send(content=message, username="Foxy :3")
+        await channel.send(message)
         
     async def get_messages(self, channel: discord.TextChannel = "1385653150698045650"):
 
@@ -106,7 +96,8 @@ class RBchat(commands.Cog):
                 "content": message.content,
                 "created_at": message.created_at.isoformat(),
                 "attachments": attachments,
-                "reply_to": reply_data
+                "reply_to": reply_data,
+                "id": str(message.id)
             })
         return messages
             

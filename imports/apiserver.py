@@ -2,6 +2,7 @@ import asyncio
 import base64
 import os
 import traceback
+from typing import Optional
 from aiohttp import request
 import discord
 from fastapi import FastAPI, Request
@@ -36,6 +37,7 @@ class ClickedChannelBody(BaseModel):
 class MessageBody(BaseModel):
     text: str
     channel: str
+    reply_to: Optional[str] = None
     
 class TenorURL(BaseModel):
     url: str
@@ -78,12 +80,12 @@ async def handle_message(request: Request, body: MessageBody):
         return JSONResponse(content={"error": "Client not initialized"}, status_code=500)
     
     # Checking validation
-    if request.cookies.get("auth") != "loggedin":
-        return JSONResponse(content={"error": "Unauthorized"}, status_code=403)
+    #if request.cookies.get("auth") != "loggedin":
+    #    return JSONResponse(content={"error": "Unauthorized"}, status_code=403)
    
-    origin = request.headers.get("origin")
-    if origin != "https://mere-xylina-kerosene-0475a61e.koyeb.app":
-        return JSONResponse(content={"error": "Unauthorized origin"}, status_code=403)
+    #origin = request.headers.get("origin")
+    #if origin != "https://mere-xylina-kerosene-0475a61e.koyeb.app":
+    #    return JSONResponse(content={"error": "Unauthorized origin"}, status_code=403)
     
     cog = client.get_cog("RBchat")
     if cog:
@@ -94,12 +96,22 @@ async def handle_message(request: Request, body: MessageBody):
             return JSONResponse(content={"error": "Invalid channel ID"}, status_code=400)
 
         loop = client.loop
-        future = asyncio.run_coroutine_threadsafe(
-            cog.send_to_discord(body.text, int(body.channel)),
-            loop
-        )
-        future.result()
-        return JSONResponse(content={"reply": f"Discord received: {body.text}"})
+        if body.reply_to:
+            future = asyncio.run_coroutine_threadsafe(
+                cog.send_to_discord(body.text, int(body.channel), reply_to=body.reply_to),
+                loop
+            )
+            
+            future.result()
+            return JSONResponse(content={"reply": f"Discord received: {body.text}"})
+        else:
+            future = asyncio.run_coroutine_threadsafe(
+                cog.send_to_discord(body.text, int(body.channel)),
+                loop
+            )
+            
+            future.result()
+            return JSONResponse(content={"reply": "Message sent via webhook (non-reply)"})
     return JSONResponse(content={"reply": "Error: RBchat cog not loaded"}, status_code=500)
 
 @app.post("/api/clicked-channel")

@@ -12,15 +12,20 @@ from googletrans import Translator
 from discord.ext import commands
 from imports.keep_alive import start_web_server
 
-TOKEN = 'TOKEN1'
+TOKEN1 = 'TOKEN1'
+TOKEN2 = 'TOKEN2'
 PREFIX = '$'
+FOXY_PREFIX = '%'
 
-token = os.getenv(TOKEN)
+token1 = os.getenv(TOKEN1)
+token2 = os.getenv(TOKEN2)
 
 intents = discord.Intents.all() 
 
 client=commands.Bot(command_prefix=PREFIX, intents=intents)
-apiserver.client = client
+foxy=commands.Bot(command_prefix=FOXY_PREFIX, intents=intents)
+
+apiserver.client = foxy
 
 client.description="An all-in-one bot with features such as Games, Karma, Grabbers[Profile Pics, etc.] and moderation!"
 client.help_command=None
@@ -173,15 +178,21 @@ async def ping(ctx:commands.Context):
         
 async def load():   
     for filename in os.listdir("./cogs"):
-        if filename.endswith(".py"):
+        if filename.endswith(".py") and not filename.endswith("rbchat.py"):
             await client.load_extension(f"cogs.{filename[:-3]}")
-    
+
+async def load_rbchat():
+    await foxy.load_extension(f"cogs.rbchat")    
 
 async def main():
-    async with client:
+    async with client, foxy:
         start_web_server()
         await load()
-        await client.start(token)
+        await load_rbchat()
+        await asyncio.gather(
+            client.start(token1),
+            foxy.start(token2)
+        )
         
 try:
     asyncio.run(main())
