@@ -21,7 +21,7 @@ class Music(commands.Cog):
         }
         
         self.YDL_OPTIONS = {
-            'format': 'bestaudio[filesize<50M]/bestaudio/best',
+            'format': 'bestaudio[ext=webm]/bestaudio/best',
             'noplaylist': True,
             'quiet': True,
             'skip_download': True,
@@ -34,7 +34,7 @@ class Music(commands.Cog):
             'retries': 3,
             'cachedir': False,
             'default_search': 'ytsearch',
-            'cookiefile': 'cookies.txt'
+            #'cookiefile': 'cookies.txt'
         }
         
     def is_connected(self, ctx: commands.Context) -> bool:
@@ -100,7 +100,7 @@ class Music(commands.Cog):
         URL = info['url']
 
         if not URL:
-            await msg.edit("No playable audio stream found for this video.")
+            await msg.edit(content="No playable audio stream found for this video.")
             return
         
         def after_playing(error):
@@ -162,7 +162,7 @@ class Music(commands.Cog):
             
                 
             if not search_results:
-                await msg.edit("No results found for that query.")
+                await msg.edit(content="No results found for that query.")
                 return
             
             if self.queue[guild_id]:
@@ -213,7 +213,7 @@ class Music(commands.Cog):
         description = ""
         for index, info in enumerate(self.queue[guild_id], start=1):
             prefix = "▶️ Now Playing" if index == 1 else f"`{index}.`"
-            description += f"`{prefix}` {info.get('title', 'Music Title')} - `{self.format_duration(info.get('duration', 0))}`\n"
+            description += f"{prefix} {info.get('title', 'Music Title')} - `{self.format_duration(info.get('duration', 0))}`\n"
             
         embed.add_field(
             name="Song List:",

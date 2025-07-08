@@ -172,7 +172,7 @@ async def update(ctx:commands.Context):
 @client.command()
 async def ping(ctx:commands.Context):
     try:
-        await ctx.send(f"Pong! {round(client.latency, 2)}ms") 
+        await ctx.send(f"Pong! `{round(client.latency, 4)}ms`") 
     except Exception as e:
         print(e)
         

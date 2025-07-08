@@ -42,12 +42,32 @@ class MessageBody(BaseModel):
 class TenorURL(BaseModel):
     url: str
 
+class ReactBody(BaseModel):
+    message_id: str
+    reaction: str
+    channel_id: str
 # Store FastAPI's event loop at startup for use elsewhere
 @app.on_event("startup")
 async def store_loop():
     global fastapi_loop
     
     fastapi_loop = asyncio.get_event_loop()
+    
+@app.post("/api/react")
+async def react(data: ReactBody):
+    async def do_react():
+        channel = await client.fetch_channel(int(data.channel_id))
+        msg = await channel.fetch_message(int(data.message_id))
+        await msg.add_reaction(data.reaction)
+    
+    try:
+        future = asyncio.run_coroutine_threadsafe(do_react(), client.loop)
+        future.result()  # Waits for it to finish, will raise exception if it fails
+        return {"status": "success"}
+    except Exception as e:
+        print(f"Error in /api/react: {e}")
+        return JSONResponse(content={"error": str(e)}, status_code=500)
+    
 @app.post("/api/resolve-tenor")
 async def resolve_tenor(data: TenorURL):
     url = data.url
@@ -78,8 +98,8 @@ async def resolve_tenor(data: TenorURL):
 async def handle_message(request: Request, body: MessageBody):
     if not client:
         return JSONResponse(content={"error": "Client not initialized"}, status_code=500)
-    
-    # Checking validation
+
+
     #if request.cookies.get("auth") != "loggedin":
     #    return JSONResponse(content={"error": "Unauthorized"}, status_code=403)
    

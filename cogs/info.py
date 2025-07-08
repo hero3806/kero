@@ -8,7 +8,7 @@ class Info(commands.Cog):
     async def info(self, ctx: commands.Context):
         """Credits of the people"""
         await ctx.message.delete()
-        await ctx.send("`Owner: hero!`\n`Lead Developer: hero!`")
+        await ctx.send("`Owner: hero!`\n`Lead Developer: hero!\nManager: botsayswelcome")
 
     @commands.command()
     async def game(self, ctx):
