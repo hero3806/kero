@@ -27,3 +27,7 @@ class Yap(commands.Cog):
             ]
             
             await message.reply(random.choice(responses))
+            
+
+async def setup(bot: commands.Bot):
+    await bot.add_cog(Yap(bot))
