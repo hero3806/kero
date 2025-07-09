@@ -1,3 +1,5 @@
+from imports.jsonloaders import DBManager
+import asyncio
 import discord
 from discord.ext import commands
 from discord.ext import tasks
@@ -7,53 +9,59 @@ class Notifs(commands.Cog):
     def __init__(self, client:commands.Bot):
         self.client = client
         self.tracked_ig_accounts = {
-            "sabrinacarpenter": None,  # Will store last known post ID
-            "jake557788100": None
+            "sabrinacarpenter": {},
+            "theweeknd": {}
         }
+        self.client.loop.create_task(self.load_last_post_ids())
         self.check_instagram.start()
-        
-    
-    async def get_latest_instagram_post(self, username):
-        try:
-            url = f"https://www.instagram.com/{username}/?__a=1&__d=dis"
-            headers = {
-                "User-Agent": "Mozilla/5.0"
-            }
 
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url, headers=headers) as response:
-                    if response.status == 200:
-                        data = await response.json()
-                        try:
-                            node = data["graphql"]["user"]["edge_owner_to_timeline_media"]["edges"][0]["node"]
+    async def load_last_post_ids(self):
+        db = DBManager()
+        await db.connect()
+        cached = await db.get_json("instagram_tracker") or {}
+        await db.close()
+        for username in self.tracked_ig_accounts:
+            self.tracked_ig_accounts[username]["last_post"] = cached.get(username)
+
+
+    async def get_latest_instagram_post(self, username):
+        url = f"https://api.apify.com/v2/actor-tasks/instagram-post-scraper~{username}/run-sync-get-dataset-items?token=apify_api_lx3O7jGdMVH4WQAbI6zlKTJBGqwdnD0vSPCs"
+        
+        payload = {
+            "searchType": "user",
+            "search": username,
+            "resultsType": "posts",
+            "resultsLimit": 1
+        }
+        
+        async with aiohttp.ClientSession() as session:
+            async with session.post(url, json=payload) as response:
+                if response.status == 200:
+                    data = await response.json()
+                    for post in data:
+                        if not post.get("isPinned", False):
                             return {
-                                "id": node["id"],
-                                "url": f"https://www.instagram.com/p/{node['shortcode']}/"
+                                "id": post.get("shortCode"),
+                                "url": f"https://www.instagram.com/p/{post.get('shortCode')}/"
                             }
-                        except Exception:
-                            return None
-                    else:
-                        return None
-                    
-        except Exception as e:
-            print(e)
+                else:
+                    print(f"❌ API request failed for {username}: {response.status}")
+        return None
     
-    @tasks.loop(seconds=5)
+    @tasks.loop(minutes=30)
     async def check_instagram(self):
         try:
-            for username in self.tracked_ig_accounts:
+            for username, info in self.tracked_ig_accounts.items():
                 latest_post = await self.get_latest_instagram_post(username)
-                if latest_post and latest_post["id"] != self.tracked_ig_accounts[username]:
-                    # Update last known post
-                    self.tracked_ig_accounts[username] = latest_post["id"]
-                    
-                    print(self.tracked_ig_accounts[username])
-                    # Send notification
+                if latest_post and (info["last_post"] is None or latest_post["id"] != info["last_post"]):
+                    info["last_post"] = latest_post["id"]
                     channel = self.client.get_channel(1392433300949438625)
                     if channel:
-                        await channel.send(
-                            f"📸 New post by **{username}**!\n{latest_post['url']}"
-                        )
+                        await channel.send(f"📸 New post by **{username}**!\n{latest_post['url']}")
+            db = DBManager()
+            await db.connect()
+            await db.set_json("instagram_tracker", {u: d.get("last_post") for u, d in self.tracked_ig_accounts.items()})
+            await db.close()
         except Exception as e:
             print(e)
                     
