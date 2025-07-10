@@ -264,7 +264,7 @@ class Fun(commands.Cog):
         )
         
         feed = feedparser.parse(url)
-        today = datetime.utcnow().date()  # or use local time with .now().date()
+        today = datetime.datetime.now(datetime.timezone.utc).date()  # or use local time with .now().date()
 
         # Filter entries by today's date
         todays_entries = [
