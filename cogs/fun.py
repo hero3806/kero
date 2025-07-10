@@ -6,6 +6,7 @@ import random
 import re
 import shlex
 import tempfile
+import time
 import traceback
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
 import aiohttp
@@ -256,19 +257,24 @@ class Fun(commands.Cog):
 
         print(keyword)
         
-        if keyword == None:
-            url = (
-                f"https://news.google.com/rss/search?"
-                f"q={keyword}&hl={language}&gl={country_code}&ceid={country_code}:{language}"
-            )
-        else:
-            url = (
-                f"https://news.google.com/rss/search?"
-                f"hl={language}&gl={country_code}&ceid={country_code}:{language}"
-            )
+        query = region or "world"
+        url = (
+            f"https://news.google.com/rss/search?"
+            f"q={query}&hl={language}&gl={country_code}&ceid={country_code}:{language}"
+        )
         
         feed = feedparser.parse(url)
-        news_items = []
+        today = datetime.utcnow().date()  # or use local time with .now().date()
+
+        # Filter entries by today's date
+        todays_entries = [
+            entry for entry in feed.entries
+            if "published_parsed" in entry and time.gmtime(time.mktime(entry.published_parsed)).tm_yday == today.timetuple().tm_yday
+        ]
+
+        if not todays_entries:
+            return None
+
 
         chosen_entry = random.choice(feed.entries[:10])  # pick first
         img_url = self.get_article_image(chosen_entry.title)
