@@ -11,76 +11,99 @@ class Ooc(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
         
+    async def get_message_image(self, messages):
+        first_message = messages[0]
+        author = first_message.author
+        role_color = author.top_role.color.to_rgb()
+        avatar_url = author.avatar.url if author.avatar else author.default_avatar.url
+
+        # Download avatar
+        async with aiohttp.ClientSession() as session:
+            async with session.get(avatar_url) as resp:
+                avatar_bytes = await resp.read()
+
+        avatar_img = Image.open(BytesIO(avatar_bytes)).convert("RGBA").resize((64, 64))
+        mask = Image.new("L", avatar_img.size, 0)
+        draw_mask = ImageDraw.Draw(mask)
+        draw_mask.ellipse((0, 0, avatar_img.size[0], avatar_img.size[1]), fill=255)
+        avatar_img.putalpha(mask)
+
+        font = ImageFont.truetype(Resource.get_font("ggsansREGULAR"), 20)
+        username_font = ImageFont.truetype(Resource.get_font("ggsansBOLD"), 22)
+
+        # Build full message text from multiple messages
+        full_text = "\n".join(msg.content for msg in messages if msg.content)
+
+        width = 600
+        padding = 20
+        line_spacing = 6
+
+        draw_dummy = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+        lines = full_text.splitlines() or [""]
+        text_height = sum(draw_dummy.textbbox((0, 0), line, font=font)[3] + line_spacing for line in lines)
+
+        height = max(avatar_img.height + padding * 2, text_height + padding * 2 + 20)
+        img = Image.new("RGBA", (width, height), (43, 45, 49))
+        draw = ImageDraw.Draw(img)
+
+        img.paste(avatar_img, (padding, padding), avatar_img)
+
+        from datetime import datetime
+        username_x = padding + 74
+        username_y = padding
+        draw.text((username_x, username_y), author.display_name, font=username_font, fill=role_color)
+
+        username_width = draw.textbbox((0, 0), author.display_name, font=username_font)[2]
+        timestamp = datetime.now().strftime("%-I:%M %p")
+        draw.text((username_x + username_width + 10, username_y + 4), timestamp, font=font, fill=(114, 118, 125))
+
+        y_text = padding + 28
+        for line in lines:
+            text_box = draw.textbbox((0, 0), line, font=font)
+            draw.text((padding + 74, y_text), line, font=font, fill=(219, 222, 225))
+            y_text += text_box[3] + line_spacing
+
+        image_buffer = BytesIO()
+        img.save(image_buffer, format="PNG")
+        image_buffer.seek(0)
+        return image_buffer
+    
+    
     @commands.command()
-    async def ooc(self, ctx:commands.Context):
+    async def ooc(self, ctx:commands.Context, msgs: str = None):
         try:
             msg = ctx.message
+            channel = ctx.channel
+            base_message = msg.reference.resolved if msg.reference else None
             
-            replying_to = msg.reference.resolved
+            if not base_message: return
             
-            if not replying_to: return
+            if msgs:
+                amount = int(msgs[:-1])
+                direction = msgs[-1].lower()
+                
+                if direction == "a":
+                    messages = []
+                    async for m in channel.history(after=base_message.created_at, limit=amount):
+                        if m.author == base_message.author:
+                            messages.append(m)
+                    messages.insert(0, base_message)  # include replied message first
+
+                elif direction == "b":
+                    messages = []
+                    async for m in channel.history(before=base_message.created_at, limit=amount):
+                        if m.author == base_message.author:
+                            messages.append(m)
+                    messages.reverse()
+                    messages.append(base_message)
+
+            else:
+                messages = [base_message]
+                            
             
-            author = replying_to.author
-            role_color = author.top_role.color.to_rgb()
-            content = replying_to.content
-            avatar_url = author.avatar.url if author.avatar else author.default_avatar.url
             
+            image_data = await self.get_message_image(messages)
             
-            async with aiohttp.ClientSession() as session:
-                async with session.get(avatar_url) as resp:
-                    avatar_bytes = await resp.read()
-
-            avatar_img = Image.open(BytesIO(avatar_bytes)).convert("RGBA").resize((64, 64))
-            mask = Image.new("L", avatar_img.size, 0)
-            draw_mask = ImageDraw.Draw(mask)
-            draw_mask.ellipse((0, 0, avatar_img.size[0], avatar_img.size[1]), fill=255)
-            avatar_img.putalpha(mask)
-            font = ImageFont.truetype(Resource.get_font("ggsansREGULAR"), 20)
-            username_font = ImageFont.truetype(Resource.get_font("ggsansBOLD"), 22)
-
-            # Calculate image dimensions
-            width = 600
-            padding = 20
-            line_spacing = 6
-
-            # Prepare text
-            lines = []
-            draw_dummy = ImageDraw.Draw(Image.new("RGB", (1, 1)))
-            for line in content.splitlines() or [""]:
-                lines.append(line)
-            text_height = sum(draw_dummy.textbbox((0, 0), line, font=font)[3] + line_spacing for line in lines)
-
-            height = max(avatar_img.height + padding * 2, text_height + padding * 2 + 20)
-            img = Image.new("RGBA", (width, height), (43, 45, 49))  # Discord background
-            draw = ImageDraw.Draw(img)
-
-            # Paste avatar
-            img.paste(avatar_img, (padding, padding), avatar_img)
-
-            # Draw username and timestamp side by side
-            from datetime import datetime
-            username_x = padding + 74
-            username_y = padding
-            username_text = author.display_name
-            draw.text((username_x, username_y), username_text, font=username_font, fill=role_color)
-
-            # Measure username width to offset timestamp
-            username_width = draw.textbbox((0, 0), username_text, font=username_font)[2]
-            timestamp = datetime.now().strftime("%-I:%M %p")
-            draw.text((username_x + username_width + 10, username_y + 4), timestamp, font=font, fill=(114, 118, 125))
-
-            # Draw message text
-            y_text = padding + 28
-            for line in lines:
-                text_box = draw.textbbox((0, 0), line, font=font)
-                draw.text((padding + 74, y_text), line, font=font, fill=(219, 222, 225))
-                y_text += text_box[3] + line_spacing
-
-            image_buffer = BytesIO()
-            img.save(image_buffer, format="PNG")
-            image_buffer.seek(0)
-            
-            image_data = image_buffer
             ooc_channel = ctx.guild.get_channel(1392853789001650276)
             
             file = discord.File(image_data, filename="ooc_message.png")
