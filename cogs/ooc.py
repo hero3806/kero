@@ -61,7 +61,7 @@ class Ooc(commands.Cog):
             from datetime import datetime
             username_x = padding + 74
             username_y = padding
-            username_text = author.display_avatar
+            username_text = author.display_name
             draw.text((username_x, username_y), username_text, font=username_font, fill=role_color)
 
             # Measure username width to offset timestamp
