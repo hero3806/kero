@@ -206,6 +206,7 @@ class Fun(commands.Cog):
             "pakistan": ("PK", "en"),
             "philippines": ("PH", "en"),
             "poland": ("PL", "pl"),
+            "germany": ("DE", "de"),
         }
         
     
