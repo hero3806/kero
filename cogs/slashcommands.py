@@ -25,7 +25,6 @@ class SlashCommands(commands.Cog):
             "south korea": ("KR", "ko"),
             "korea": ("KR", "ko"),
             "japan": ("JP", "ja"),
-            "germany": ("DE", "de"),
             "france": ("FR", "fr"),
             "italy": ("IT", "it"),
             "spain": ("ES", "es"),
@@ -48,7 +47,7 @@ class SlashCommands(commands.Cog):
             "pakistan": ("PK", "en"),
             "philippines": ("PH", "en"),
             "poland": ("PL", "pl"),
-            "germany": ("DE", "de")
+            "bulgaria": ("BG", "bg"),
         }
         
     def convert_to_gif(self, image):

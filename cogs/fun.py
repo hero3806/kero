@@ -206,7 +206,7 @@ class Fun(commands.Cog):
             "pakistan": ("PK", "en"),
             "philippines": ("PH", "en"),
             "poland": ("PL", "pl"),
-            "germany": ("DE", "de"),
+            "bulgaria": ("BG", "bg"),
         }
         
     
@@ -251,13 +251,21 @@ class Fun(commands.Cog):
             print(f"[Title Search Error] {e}")
             return None
     
-    def get_news_rss(self, keyword="world", region="south korea"):
+    def get_news_rss(self, keyword=None, region="south korea"):
         country_code, language = self.country_language_map.get(region.lower(), ("US", "en"))
+
+        print(keyword)
         
-        url = (
-            f"https://news.google.com/rss/search?"
-            f"q={keyword}&hl={language}-{country_code}&gl={country_code}&ceid={country_code}:{language}"
-        )
+        if keyword == None:
+            url = (
+                f"https://news.google.com/rss/search?"
+                f"q={keyword}&hl={language}&gl={country_code}&ceid={country_code}:{language}"
+            )
+        else:
+            url = (
+                f"https://news.google.com/rss/search?"
+                f"hl={language}&gl={country_code}&ceid={country_code}:{language}"
+            )
         
         feed = feedparser.parse(url)
         news_items = []
