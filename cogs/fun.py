@@ -4,12 +4,20 @@ import json
 import os
 import random
 import re
+import shlex
+import tempfile
 import traceback
+from urllib.parse import parse_qs, unquote, urljoin, urlparse
+import aiohttp
 import discord
 from discord.ext import commands
 import praw
 import requests
 from imports.jsonloaders import DBManager
+import feedparser
+from bs4 import BeautifulSoup
+
+from imports.resourcefinder import Resource
 
 class PaginationView(discord.ui.View):
     def __init__(self, activities, user: discord.Member, author_id: int):
@@ -164,7 +172,107 @@ class Fun(commands.Cog):
         self.messages = defaultdict(list)
         self.afkpings = defaultdict(list)
         self.db = DBManager()
+        self.country_language_map = {
+            "united states": ("US", "en"),
+            "usa": ("US", "en"),
+            "india": ("IN", "en"),
+            "united kingdom": ("GB", "en"),
+            "uk": ("GB", "en"),
+            "canada": ("CA", "en"),
+            "australia": ("AU", "en"),
+            "south korea": ("KR", "ko"),
+            "korea": ("KR", "ko"),
+            "japan": ("JP", "ja"),
+            "germany": ("DE", "de"),
+            "france": ("FR", "fr"),
+            "italy": ("IT", "it"),
+            "spain": ("ES", "es"),
+            "mexico": ("MX", "es"),
+            "brazil": ("BR", "pt"),
+            "china": ("CN", "zh-CN"),
+            "taiwan": ("TW", "zh-TW"),
+            "russia": ("RU", "ru"),
+            "netherlands": ("NL", "nl"),
+            "sweden": ("SE", "sv"),
+            "norway": ("NO", "no"),
+            "denmark": ("DK", "da"),
+            "turkey": ("TR", "tr"),
+            "indonesia": ("ID", "id"),
+            "israel": ("IL", "he"),
+            "ukraine": ("UA", "uk"),
+            "south africa": ("ZA", "en"),
+            "argentina": ("AR", "es"),
+            "singapore": ("SG", "en"),
+            "pakistan": ("PK", "en"),
+            "philippines": ("PH", "en"),
+            "poland": ("PL", "pl"),
+        }
         
+    
+    def get_article_image(self, title: str):
+        try:
+            query = "+".join(title.split())
+            headers = {"User-Agent": "Mozilla/5.0"}
+            search_url = f"https://duckduckgo.com/html/?q={query}"
+
+            response = requests.get(search_url, headers=headers)
+            soup = BeautifulSoup(response.text, "html.parser")
+
+            # Find the real first result link (wrapped in /l/?uddg=...)
+            result = soup.find("a", class_="result__a")
+            if not result:
+                return None
+
+            raw_link = result.get("href")
+
+            # DuckDuckGo result links look like: /l/?uddg=https%3A%2F%2Fexample.com
+            if "/l/?" in raw_link:
+                parsed = urlparse(raw_link)
+                query_dict = parse_qs(parsed.query)
+                if "uddg" in query_dict:
+                    real_url = unquote(query_dict["uddg"][0])
+                else:
+                    real_url = "https://duckduckgo.com" + raw_link
+            else:
+                real_url = raw_link
+
+            # Fetch the real article
+            article_resp = requests.get(real_url, headers=headers, timeout=5)
+            article_soup = BeautifulSoup(article_resp.text, "html.parser")
+
+            # Extract og:image
+            image_tag = article_soup.find("meta", property="og:image")
+            if image_tag and image_tag.get("content"):
+                return image_tag["content"]
+
+            return None
+        except Exception as e:
+            print(f"[Title Search Error] {e}")
+            return None
+    
+    def get_news_rss(self, keyword="world", region="south korea"):
+        country_code, language = self.country_language_map.get(region.lower(), ("US", "en"))
+        
+        url = (
+            f"https://news.google.com/rss/search?"
+            f"q={keyword}&hl={language}-{country_code}&gl={country_code}&ceid={country_code}:{language}"
+        )
+        
+        feed = feedparser.parse(url)
+        news_items = []
+
+        chosen_entry = random.choice(feed.entries[:10])  # pick first
+        img_url = self.get_article_image(chosen_entry.title)
+
+        news_items = {
+            "title": chosen_entry.title,
+            "link": chosen_entry.link,
+            "published": chosen_entry.published,
+            "image": img_url
+        }
+            
+        return news_items
+    
     def load_json(self, file):
         os.makedirs(os.path.dirname(file), exist_ok=True)
         
@@ -609,5 +717,86 @@ class Fun(commands.Cog):
         except Exception as e:
             print(e)
             
+    @commands.command()
+    async def create_image(self, ctx:commands.Context,*, prompt):
+        msg = await ctx.send("🖼️ Creating image... (This might take upto ~5 minutes)")
+        
+        image_url = self.get_ai_image(prompt)
+        
+        if not image_url:
+            await msg.edit(content="An error occured, please try again later")
+            return
+        
+        print(image_url)
+        
+        async with aiohttp.ClientSession() as session:
+            async with session.get(image_url) as resp:
+                if resp.status != 200:
+                    await msg.edit(content="Failed to fetch image.")
+                    return
+
+                # Save image to a temporary file
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as tmp_file:
+                    tmp_file.write(await resp.read())
+                    tmp_file_path = tmp_file.name
+
+        # Send the file as an attachment
+        file = discord.File(tmp_file_path, filename="generated.png")
+        await msg.edit(content=f"Image generated for: `{prompt}`", attachments=[file])
+        
+    @commands.command()
+    async def news(self, ctx:commands.Context, *, args: str = None):
+        try:
+            args = args or '"south korea"'
+            parts = shlex.split(args)
+
+            country = parts[0].lower()
+            query = " ".join(parts[1:]) if len(parts) > 1 else ""
+            
+            print("country="+ country)
+            print("query="+ query)
+            
+            msg = await ctx.send("📰 Getting the latest news...")
+            
+            if country not in self.country_language_map.keys():
+                countries = f"`{", ".join(country for country in self.country_language_map.keys())}`"
+                
+                await msg.edit(content=f"This is not a valid country!\nHere is an entire country list available.\n\n{countries}")
+                return
+            
+            print("Getting news feed...")
+            
+            if query == "":
+                news_feed = self.get_news_rss(region=country)
+            else:
+                news_feed = self.get_news_rss(query, country)
+                
+            print("News feed aquired!")
+            
+            embed = discord.Embed(
+                title=news_feed["title"],
+                url=news_feed["link"],
+                description=f"Published on: `{news_feed["published"]}`"
+            )
+            
+            embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+            embed.set_footer(text="Powered by Google News", icon_url="https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Google_News_icon.svg/1200px-Google_News_icon.svg.png")
+            image_path = news_feed.get("image")
+
+            await msg.delete()
+            
+            if image_path:
+                embed.set_image(url=image_path)
+                await ctx.send(embed=embed)
+            else:
+                fallback_path = Resource.get_image("keronews")
+                file = discord.File(fallback_path, filename="keronews.png")
+                embed.set_image(url="attachment://keronews.png")
+                
+                await ctx.send(embed=embed, file=file)
+                
+        except Exception as e:
+            print(e)
+        
 async def setup(bot):
     await bot.add_cog(Fun(bot))

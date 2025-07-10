@@ -154,7 +154,7 @@ async def update(ctx:commands.Context):
     
     try:
         for filename in os.listdir("./cogs"):
-            if filename.endswith(".py"):
+            if filename.endswith(".py") and not filename.endswith("rbchat.py"):
                 await client.reload_extension(f"cogs.{filename[:-3]}")
         await ctx.send(embed=discord.Embed(
             title="<:tick:1352674451099095180> Succesfully updated the bot!",
