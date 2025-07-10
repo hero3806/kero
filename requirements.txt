@@ -18,3 +18,4 @@ fastapi
 uvicorn
 uvicorn[standard]
 asyncpg
+feedparser
