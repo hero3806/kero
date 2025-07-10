@@ -1,5 +1,4 @@
 import base64
-import aiohttp
 import discord
 from discord.ext import commands
 from imports import apiserver

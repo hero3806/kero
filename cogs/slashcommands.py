@@ -1,3 +1,4 @@
+import datetime
 from io import BytesIO
 import io
 import random
@@ -13,6 +14,41 @@ class SlashCommands(commands.Cog):
         self.client = client
         self.session = aiohttp.ClientSession()
         self.webhook_cache = {}
+        self.country_language_map = {
+            "united states": ("US", "en"),
+            "usa": ("US", "en"),
+            "india": ("IN", "en"),
+            "united kingdom": ("GB", "en"),
+            "uk": ("GB", "en"),
+            "canada": ("CA", "en"),
+            "australia": ("AU", "en"),
+            "south korea": ("KR", "ko"),
+            "korea": ("KR", "ko"),
+            "japan": ("JP", "ja"),
+            "germany": ("DE", "de"),
+            "france": ("FR", "fr"),
+            "italy": ("IT", "it"),
+            "spain": ("ES", "es"),
+            "mexico": ("MX", "es"),
+            "brazil": ("BR", "pt"),
+            "china": ("CN", "zh-CN"),
+            "taiwan": ("TW", "zh-TW"),
+            "russia": ("RU", "ru"),
+            "netherlands": ("NL", "nl"),
+            "sweden": ("SE", "sv"),
+            "norway": ("NO", "no"),
+            "denmark": ("DK", "da"),
+            "turkey": ("TR", "tr"),
+            "indonesia": ("ID", "id"),
+            "israel": ("IL", "he"),
+            "ukraine": ("UA", "uk"),
+            "south africa": ("ZA", "en"),
+            "argentina": ("AR", "es"),
+            "singapore": ("SG", "en"),
+            "pakistan": ("PK", "en"),
+            "philippines": ("PH", "en"),
+            "poland": ("PL", "pl"),
+        }
         
     def convert_to_gif(self, image):
         img = Image.open(image)
@@ -331,6 +367,58 @@ class SlashCommands(commands.Cog):
         buffer = self.convert_to_gif(io.BytesIO(img_bytes))
         
         await inter.response.send_message(file=discord.File(fp=buffer, filename="kero.gif"))
+        
+    @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @discord.app_commands.user_install()
+    @discord.app_commands.command(
+        name="news",
+        description="generates a random meme caption for an image"
+    )
+    async def news(self, inter:discord.Interaction, country: str = "south korea", query: str = ""):
+        try:
+            obj = self.client.get_cog("Fun")
+            print("country="+ country)
+            print("query="+ query)
+            
+            await inter.response.send_message("📰 Getting the latest news...")
+            
+            if country not in self.country_language_map.keys():
+                countries = f"`{", ".join(country for country in self.country_language_map.keys())}`"
+                
+                await inter.followup.send(content=f"This is not a valid country!\nHere is an entire country list available.\n\n{countries}", ephemeral=True)
+                return
+            
+            print("Getting news feed...")
+            
+            if query == "":
+                news_feed = obj.get_news_rss(region=country)
+            else:
+                news_feed = obj.get_news_rss(query, country)
+                
+            print("News feed aquired!")
+            
+            embed = discord.Embed(
+                title=news_feed["title"],
+                url=news_feed["link"],
+                description=f"Published on: `{news_feed["published"]}`"
+            )
+            
+            embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+            embed.set_footer(text="Powered by Google News", icon_url="https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Google_News_icon.svg/1200px-Google_News_icon.svg.png")
+            image_path = news_feed.get("image")
+            
+            if image_path:
+                embed.set_image(url=image_path)
+                await inter.followup.send(embed=embed)
+            else:
+                fallback_path = Resource.get_image("keronews")
+                file = discord.File(fallback_path, filename="keronews.png")
+                embed.set_image(url="attachment://keronews.png")
+                
+                await inter.followup.send(embed=embed, file=file)
+                
+        except Exception as e:
+            print(e)
         
 async def setup(bot:commands.Bot):
     await bot.add_cog(SlashCommands(bot))
