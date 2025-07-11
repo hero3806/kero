@@ -834,7 +834,7 @@ class Fun(commands.Cog):
                 
                 banned_words = ["christian", "muslim", "jew", "hitler", "god", "jesus", "christian", "faggot", "blasmephy", "christianity", "christ", "antichrist"]
                 if any(word in insult.lower() for word in banned_words):
-                    insult = "ur lucky that the insult insulted ur ass"
+                    insult = "ur lucky that the insult was too offensive for meh"
                 
                 await replying_to.reply(insult)
                 
