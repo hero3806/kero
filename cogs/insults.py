@@ -24,6 +24,17 @@ class Insults(commands.Cog):
         
         return insult
     
+    async def get_compliment(self):
+        async with aiohttp.ClientSession() as session:
+            async with session.get("https://compliments-api.vercel.app/random") as resp:
+                if resp.status != 200:
+                    return "Couldn't find a compliment right now"
+                
+                data = await resp.json()
+                compliment = data.get("compliment", "i hope you find someone special in your life")
+                
+        return compliment
+    
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         
@@ -37,6 +48,20 @@ class Insults(commands.Cog):
             
             await message.reply(insult)
     
+    @commands.command(name="compliment", aliases=["comp"])
+    async def compliment(self, ctx:commands.Context):
+        replying_to = ctx.message.reference.resolved
+        
+        if not replying_to:
+            await ctx.send("ur beautiful")
+            return
+        
+        await ctx.message.delete()
+        
+        comp = await self.get_compliment()
+        
+        await replying_to.reply(comp)
+        
     @commands.command()
     async def insult(self, ctx:commands.Context):
         replying_to = ctx.message.reference.resolved
