@@ -1,15 +1,23 @@
 import discord
 from discord.ext import commands
 
+from imports.resourcefinder import Resource
+
 class Help(commands.HelpCommand):
     try:
-        color = 0x0dd2ff
+        color = 0xE0C8FF
         
         def footer(self):
             return f"{self.context.clean_prefix}{self.invoked_with} [commands] for more information"
         
         def get_command_signature(self, command):
             return f"``` {self.context.clean_prefix}{command.qualified_name} {command.signature}```"
+        
+        def get_embed_thumbnail(self) -> discord.File:
+            path = Resource.get_image("helpdesk")
+            file = discord.File(path, filename="helpdesk.png")
+            
+            return file
         
         async def send_cog_help(self, cog:commands.Cog):
             embed = discord.Embed(
@@ -54,9 +62,12 @@ class Help(commands.HelpCommand):
                 if filtered:
                     value = "\t".join(f"`{i.name}`" for i in commands)
                     embed.add_field(name=cog.qualified_name, value=value)
-                
+            
+            file = self.get_embed_thumbnail()    
             embed.set_footer(text=self.footer())
-            await self.get_destination().send(embed=embed)
+            embed.set_image(url="attachment://helpdesk.png")
+            
+            await self.get_destination().send(embed=embed, file=file)
     except Exception as e:
         print(f"ERROR FOUND! {e}")
     

@@ -29,6 +29,7 @@ apiserver.client = foxy
 
 client.description="An all-in-one bot with features such as Games, Karma, Grabbers[Profile Pics, etc.] and moderation!"
 client.help_command=None
+foxy.help_command=None
 
 LOCK_FILE = "bot.lock"
 lock_file = None

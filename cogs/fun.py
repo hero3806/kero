@@ -72,7 +72,16 @@ class Fun(commands.Cog):
             "bulgaria": ("BG", "bg"),
         }
         
-    
+    async def get_urban(self, query):
+        async with aiohttp.ClientSession() as session:
+            async with session.get(f"https://api.urbandictionary.com/v0/define?term={query}") as resp:
+                if resp.status != 200:
+                    return None
+                
+                data = resp.json()
+                
+        return data["list"][0]
+                
     def get_article_image(self, title: str):
         try:
             query = "+".join(title.split())
@@ -656,6 +665,13 @@ class Fun(commands.Cog):
                 
         except Exception as e:
             print(e)
+            
+    @commands.command()
+    async def urban(self,*, query: str):
+        
+        dictionary = await self.get_urban(query)
+        
+        
                 
 async def setup(bot):
     await bot.add_cog(Fun(bot))
