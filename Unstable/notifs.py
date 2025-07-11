@@ -1,9 +1,5 @@
-from imports.jsonloaders import DBManager
-import asyncio
-import discord
 from discord.ext import commands
 from discord.ext import tasks
-import aiohttp
 
 class Notifs(commands.Cog):
     def __init__(self, client:commands.Bot):

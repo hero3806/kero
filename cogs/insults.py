@@ -1,0 +1,52 @@
+import random
+import aiohttp
+import discord
+from discord.ext import commands
+
+class Insults(commands.Cog):
+    def __init__(self, client: commands.Bot):
+        self.client = client
+        
+    async def get_insult(self):
+        async with aiohttp.ClientSession() as session:
+            async with session.get("https://evilinsult.com/generate_insult.php?lang=en&type=json") as resp:
+                if resp.status != 200:
+                    return "couldn't cook up a fire insult gng, mb"
+                
+                data = await resp.json()
+                insult = data.get("insult", "ur not skibidi w insult")
+                
+                banned_words = ["christian", "muslim", "jew", "god", "jesus", "christian", "faggot", "blasmephy", "christianity", "christ", "antichrist"]
+                if any(word in insult.lower() for word in banned_words):
+                    insult = "ur lucky that the insult was too offensive for meh"
+                    
+        
+        return insult
+    
+    @commands.Cog.listener()
+    async def on_message(self, message: discord.Message):
+        
+        def is_user_boris():
+            return (message.author.id == 1271890618250956831)
+        
+        chance = 0.069 if is_user_boris() else 0.01
+        
+        if random.random() < chance:
+            insult = await self.get_insult()
+            
+            await message.reply(insult)
+    
+    @commands.command()
+    async def insult(self, ctx:commands.Context):
+        replying_to = ctx.message.reference.resolved
+        
+        if not replying_to:
+            await ctx.send("if you wanna insult, do it right cuh")
+            return
+        
+        await ctx.message.delete()
+        
+        insult = await self.get_insult()
+        
+        await replying_to.reply(insult)
+        

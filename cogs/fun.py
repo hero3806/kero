@@ -716,7 +716,7 @@ class Fun(commands.Cog):
     @commands.command()
     async def add_command(self, ctx:commands.Context, command: str,*, response: str):
         try:
-            if "@everyone" in response or "@here" in response or "1291141108407210066" in response:
+            if "@everyone" in response or "@here" in response:
                 response = ctx.author.display_name + "forgot they can't get bitches."
                 
             await self.db.add_command(ctx.guild.id, command, response)
@@ -812,31 +812,6 @@ class Fun(commands.Cog):
                 
         except Exception as e:
             print(e)
-    
-    @commands.command()
-    async def insult(self, ctx:commands.Context):
-        replying_to = ctx.message.reference.resolved
-        
-        if not replying_to:
-            await ctx.send("if you wanna insult, do it right cuh")
-            return
-        
-        await ctx.message.delete()
-        
-        async with aiohttp.ClientSession() as session:
-            async with session.get("https://evilinsult.com/generate_insult.php?lang=en&type=json") as resp:
-                if resp.status != 200:
-                    await ctx.send("couldn't cook up a fire insult gng, mb")
-                    return
-                
-                data = await resp.json()
-                insult = data.get("insult", "ur not skibidi w insult")
-                
-                banned_words = ["christian", "muslim", "jew", "god", "jesus", "christian", "faggot", "blasmephy", "christianity", "christ", "antichrist"]
-                if any(word in insult.lower() for word in banned_words):
-                    insult = "ur lucky that the insult was too offensive for meh"
-                
-                await replying_to.reply(insult)
                 
 async def setup(bot):
     await bot.add_cog(Fun(bot))
