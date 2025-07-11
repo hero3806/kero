@@ -1,3 +1,4 @@
+import asyncio
 from collections import defaultdict, deque
 import datetime
 import json
@@ -462,7 +463,7 @@ class Fun(commands.Cog):
     async def say(self, ctx:commands.Context,*, msg):
         """(personal favourite) make the bot say something"""
         await ctx.message.delete()
-        if "@everyone" in msg or "@here" in msg:
+        if "@everyone" in msg or "@here" in msg or "1291141108407210066" in msg:
             await ctx.send(f"{ctx.author.mention} is a sore loser and i hate this man")
             return
         await ctx.send(msg)
@@ -667,10 +668,28 @@ class Fun(commands.Cog):
             print(e)
             
     @commands.command()
-    async def urban(self,*, query: str):
-        
-        dictionary = await self.get_urban(query)
-        
+    async def remind(self, ctx: commands.Context, time, *, reason):
+        """Set a reminder. Usage: !remind 10m Do homework"""
+        try:
+            seconds = self.parse_time(time)
+        except ValueError:
+            await ctx.send("⏱️ Invalid time format. Use something like `10s`, `5m`, `2h`, or `1d`.")
+            return
+
+        await ctx.send(f"✅ Okay {ctx.author.mention}, I will remind you in {time} to: **{reason}**")
+        await asyncio.sleep(seconds)
+        await ctx.send(f"🔔 {ctx.author.mention}, here's your reminder: **{reason}**")
+
+    def parse_time(self, time_str: str) -> int:
+        """Parses time like 10s, 5m, 2h, 1d into seconds"""
+        units = {"s": 1, "m": 60, "h": 3600, "d": 86400}
+        if time_str[-1] not in units:
+            raise ValueError("Invalid unit")
+        try:
+            amount = int(time_str[:-1])
+        except:
+            raise ValueError("Invalid amount")
+        return amount * units[time_str[-1]]
         
                 
 async def setup(bot):
