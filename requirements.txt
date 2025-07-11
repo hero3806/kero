@@ -19,3 +19,4 @@ uvicorn
 uvicorn[standard]
 asyncpg
 feedparser
+pyspellchecker
