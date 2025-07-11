@@ -20,6 +20,7 @@ class Insults(commands.Cog):
                 if any(word in insult.lower() for word in banned_words):
                     insult = "ur lucky that the insult was too offensive for meh"
                     
+                insult = insult.replace("&quot;", "\"")
         
         return insult
     
