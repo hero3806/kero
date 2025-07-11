@@ -50,3 +50,5 @@ class Insults(commands.Cog):
         
         await replying_to.reply(insult)
         
+async def setup(bot):
+    await bot.add_cog(Insults(bot))
