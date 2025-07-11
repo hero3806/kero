@@ -37,27 +37,6 @@ class Insults(commands.Cog):
                 
         return compliment
     
-    def has_bad_spelling(self, text: str):
-        if text.startswith("$"): return False
-        slang_whitelist = {
-            "lol", "lmao", "lmfao", 
-            "brb", "omg", "idk",
-            "btw", "smh", "tbh",
-            "irl", "yo", "bruh",
-            "sus", "nah", "yolo",
-            "thx", "pls", "plz",
-            "sybau", "stfu", "syfm",
-            "tf", "wat", "wt", "dafuq",
-            "dumbarse", "dumbass"
-        }
-        
-        words = [word for word in text.split() if word.lower() not in slang_whitelist]
-        spell = SpellChecker()
-        misspelled = spell.unknown(words)
-
-        # Consider it "awful spelling" if too many words are wrong
-        return len(misspelled) >= 3 or len(misspelled) > len(words) // 2
-    
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         if message.author.bot: return
@@ -71,23 +50,6 @@ class Insults(commands.Cog):
             insult = await self.get_insult()
             
             await message.reply(insult)
-            
-        if self.has_bad_spelling(message.content):
-            await message.reply("tf did u even type :sob:", mention_author=False)
-            
-        # if terrible command naming
-        prefix = "$"
-        if message.content.startswith(prefix):
-            all_commands = []
-            for cmd in self.client.commands:
-                all_commands.append(cmd.name)
-                all_commands.extend(cmd.aliases)
-                
-            cmd_invoked = message.content[len(prefix):].split()[0]
-            if cmd_invoked not in all_commands:
-                close_matches = difflib.get_close_matches(cmd_invoked, all_commands, n=1, cutoff=0.6)
-                if close_matches:
-                    await message.reply(f'"{message.content.removeprefix("$")}" 🥀💔', mention_author=False)
     
     @commands.command(name="compliment", aliases=["comp"])
     async def compliment(self, ctx:commands.Context):
