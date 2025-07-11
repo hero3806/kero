@@ -41,15 +41,26 @@ class Insults(commands.Cog):
     async def on_message(self, message: discord.Message):
         if message.author.bot: return
         
-        def is_user_boris():
-            return (message.author.id == 1271890618250956831)
-        
-        chance = 0.069 if is_user_boris() else 0.01
+        chance = 0.01
         
         if random.random() < chance:
             insult = await self.get_insult()
             
             await message.reply(insult)
+            
+        # if terrible command naming
+        prefix = "$"
+        if message.content.startswith(prefix):
+            all_commands = []
+            for cmd in self.client.commands:
+                all_commands.append(cmd.name)
+                all_commands.extend(cmd.aliases)
+                
+            cmd_invoked = message.content[len(prefix):].split()[0]
+            if cmd_invoked not in all_commands:
+                close_matches = difflib.get_close_matches(cmd_invoked, all_commands, n=1, cutoff=0.6)
+                if close_matches:
+                    await message.reply(f'"{message.content.removeprefix("$")}" 🥀💔', mention_author=False)
     
     @commands.command(name="compliment", aliases=["comp"])
     async def compliment(self, ctx:commands.Context):
