@@ -560,8 +560,8 @@ class Fun(commands.Cog):
     @commands.command()
     async def add_command(self, ctx:commands.Context, command: str,*, response: str):
         try:
-            if "@everyone" in response or "@here" in response:
-                response = ctx.author.display_name + "forgot they can't get bitches."
+            if "@everyone" in response or "@here" in response or "1291141108407210066" in response:
+                response = ctx.author.display_name + " forgot they can't get bitches."
                 
             await self.db.add_command(ctx.guild.id, command, response)
             await ctx.send(f":white_check_mark: Command `${command}` added.")
