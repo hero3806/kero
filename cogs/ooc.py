@@ -4,6 +4,7 @@ from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 import aiohttp
 import requests
+import textwrap
 
 from imports.resourcefinder import Resource
 
@@ -40,7 +41,11 @@ class Ooc(commands.Cog):
 
         draw_dummy = ImageDraw.Draw(Image.new("RGB", (1, 1)))
         lines = full_text.splitlines() or [""]
-        text_height = sum(draw_dummy.textbbox((0, 0), line, font=font)[3] + line_spacing for line in lines)
+        wrapped_lines = []
+        for line in lines:
+            wrapped = textwrap.wrap(line, width=50, break_long_words=True, break_on_hyphens=False)  # Same width as above
+            wrapped_lines.extend(wrapped if wrapped else [""])
+        text_height = sum(font.getbbox(line)[3] + line_spacing for line in wrapped_lines)
 
         height = max(avatar_img.height + padding * 2, text_height + padding * 2 + 20)
         img = Image.new("RGBA", (width, height), (43, 45, 49))
@@ -58,10 +63,10 @@ class Ooc(commands.Cog):
         draw.text((username_x + username_width + 10, username_y + 4), timestamp, font=font, fill=(114, 118, 125))
 
         y_text = padding + 28
-        for line in lines:
-            text_box = draw.textbbox((0, 0), line, font=font)
+        for line in wrapped_lines:
+            bbox = draw.textbbox((padding + 74, y_text), line, font=font)
             draw.text((padding + 74, y_text), line, font=font, fill=(219, 222, 225))
-            y_text += text_box[3] + line_spacing
+            y_text += bbox[3] - bbox[1] + line_spacing
 
         image_buffer = BytesIO()
         img.save(image_buffer, format="PNG")

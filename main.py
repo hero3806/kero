@@ -14,7 +14,7 @@ from imports.keep_alive import start_web_server
 
 TOKEN1 = 'TOKEN1'
 TOKEN2 = 'TOKEN2'
-PREFIX = '$'
+PREFIX = '%'
 FOXY_PREFIX = '%'
 
 token1 = os.getenv(TOKEN1)
@@ -45,7 +45,7 @@ def acquire_lock():
 def release_lock():
     global lock_file
     if lock_file:
-        fcntl.  flock(lock_file, fcntl.LOCK_UN)
+        fcntl.flock(lock_file, fcntl.LOCK_UN)
         lock_file.close()
         os.remove(LOCK_FILE)
         
