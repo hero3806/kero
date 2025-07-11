@@ -43,7 +43,7 @@ class ServerComms(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self):
-        await self.client.change_presence(activity=discord.Game(name="| $help, $caption"), status=discord.Status.dnd)
+        await self.client.change_presence(activity=discord.Game(name="| humans r weird; $help"), status=discord.Status.dnd)
         
         channel = self.client.get_channel(1359873242642518168)
         

@@ -832,7 +832,7 @@ class Fun(commands.Cog):
                 data = await resp.json()
                 insult = data.get("insult", "ur not skibidi w insult")
                 
-                banned_words = ["christian", "muslim", "jew", "hitler", "god", "jesus", "christian", "faggot", "blasmephy", "christianity", "christ", "antichrist"]
+                banned_words = ["christian", "muslim", "jew", "god", "jesus", "christian", "faggot", "blasmephy", "christianity", "christ", "antichrist"]
                 if any(word in insult.lower() for word in banned_words):
                     insult = "ur lucky that the insult was too offensive for meh"
                 
