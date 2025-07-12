@@ -20,3 +20,4 @@ uvicorn[standard]
 asyncpg
 feedparser
 pyspellchecker
+lyricsgenius
