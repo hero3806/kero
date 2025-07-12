@@ -3,7 +3,6 @@ import discord
 from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 import aiohttp
-import requests
 import textwrap
 
 from imports.resourcefinder import Resource
@@ -27,7 +26,7 @@ class Ooc(commands.Cog):
         mask = Image.new("L", avatar_img.size, 0)
         draw_mask = ImageDraw.Draw(mask)
         draw_mask.ellipse((0, 0, avatar_img.size[0], avatar_img.size[1]), fill=255)
-        avatar_img.putalpha(mask)
+        avatar_img.putalpha(mask)   
 
         font = ImageFont.truetype(Resource.get_font("ggsansREGULAR"), 20)
         username_font = ImageFont.truetype(Resource.get_font("ggsansBOLD"), 22)
@@ -56,13 +55,38 @@ class Ooc(commands.Cog):
         from datetime import datetime
         username_x = padding + 74
         username_y = padding
-        draw.text((username_x, username_y), author.display_name, font=username_font, fill=role_color)
+
+        # Handle reply preview if exists
+        reply = None
+        if first_message.reference:
+            try:
+                reply = await first_message.channel.fetch_message(first_message.reference.message_id)
+            except:
+                pass
+        reply_offset = 0
+        if reply:
+            reply_author_name = reply.author.display_name
+            reply_preview = reply.content.strip().replace("\n", " ")
+            if len(reply_preview) > 50:
+                reply_preview = reply_preview[:47] + "..."
+            
+            reply_font = ImageFont.truetype(Resource.get_font("ggsansREGULAR"), 18)
+            gray_color = (148, 155, 164)
+            light_gray_color = (200, 200, 200)
+
+            draw.text((username_x, username_y), f"{reply_author_name}", font=reply_font, fill=gray_color)
+            draw.text((username_x + 5 + draw.textbbox((0, 0), reply_author_name, font=reply_font)[2], username_y), f"{reply_preview}", font=reply_font, fill=light_gray_color)
+
+            reply_offset = 20  # push main username down a bit
+
+        # Shift username and message drawing below reply preview
+        draw.text((username_x, username_y + reply_offset), author.display_name, font=username_font, fill=role_color)
 
         username_width = draw.textbbox((0, 0), author.display_name, font=username_font)[2]
         timestamp = datetime.now().strftime("%-I:%M %p")
-        draw.text((username_x + username_width + 10, username_y + 4), timestamp, font=font, fill=(114, 118, 125))
+        draw.text((username_x + username_width + 10, username_y + 4 + reply_offset), timestamp, font=font, fill=(114, 118, 125))
 
-        y_text = padding + 28
+        y_text = padding + 28 + reply_offset
         for line in wrapped_lines:
             bbox = draw.textbbox((padding + 74, y_text), line, font=font)
             draw.text((padding + 74, y_text), line, font=font, fill=(219, 222, 225))

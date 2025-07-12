@@ -9,10 +9,12 @@ import shlex
 import tempfile
 import time
 import traceback
-from urllib.parse import parse_qs, unquote, urljoin, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 import aiohttp
+import re
 import discord
 from discord.ext import commands
+import lyricsgenius
 import praw
 import requests
 from imports.jsonloaders import DBManager
@@ -72,6 +74,109 @@ class Fun(commands.Cog):
             "poland": ("PL", "pl"),
             "bulgaria": ("BG", "bg"),
         }
+        self.API_TOKEN = "-vLQn_yO9W6hc1PIbJl6ousiedLXGLHZWl33mw8rNG7eus53LvlP1hu5MZf-6dzN"
+        self.genius = lyricsgenius.Genius(self.API_TOKEN)
+        
+        
+    def get_image_from_file(self, filename: str) -> discord.File:
+        path = Resource.get_image(filename)
+        file = discord.File(path, filename="file.png")
+        
+        return file
+        
+        
+    def _get_song_info(self, song_id):
+        url = f"https://api.genius.com/songs/{song_id}"
+        HEADERS = {"Authorization": f"Bearer {self.API_TOKEN}"}
+        response = requests.get(url, headers=HEADERS)
+        data = response.json()
+
+        song_data = data['response']['song']
+        title = song_data['title']
+        primary_artist = song_data['primary_artist']['name']
+
+        # Featured artists are inside featured_artists list
+        featured = song_data.get('featured_artists', [])
+        featured_names = [artist['name'] for artist in featured]
+
+        if featured_names:
+            artist_display = f"{primary_artist} feat. {', '.join(featured_names)}"
+        else:
+            artist_display = primary_artist
+
+        return {
+            'title': title,
+            'artist': artist_display,
+            'url': song_data['url'],
+            'image': song_data['song_art_image_url']
+        }
+        
+    def get_song(self, query):
+        try:
+            url = "https://api.genius.com/search"
+            headers = {"Authorization": f"Bearer {self.API_TOKEN}"}
+            params = {"q": query}
+            
+            response = requests.get(url=url, headers=headers, params=params)
+            data = response.json()
+            
+            try:
+                result = data['response']['hits'][0]['result']
+                song_id = result['id']
+                return self._get_song_info(song_id)
+            
+            except (IndexError, KeyError):
+                return None
+        except Exception as e:
+            print(e)
+        
+
+    def _clean_lyrics(self, raw_lyrics: str) -> str:
+        lines = raw_lyrics.strip().splitlines()
+
+        cleaned_lines = []
+        for line in lines:
+            if any(marker.lower() in line.lower() for marker in [
+                "translations", "you might also like", "embed", "read more",
+                "about", "contributors"
+            ]):
+                continue  # Skip metadata lines
+            if re.match(r'^\d+\s*contributors$', line.strip(), re.IGNORECASE):
+                continue  # Skip lines like "137 Contributors"
+            cleaned_lines.append(line.strip())
+
+        return "\n".join(cleaned_lines).strip()
+
+    def scrape_lyrics(self, query):
+        try:
+            self.genius.skip_non_songs = True
+            self.genius.excluded_terms = ["(Remix)", "(Live)"]
+            
+            song = self.genius.search_song(query)
+            if song:
+                raw_lyrics = song.lyrics
+                print(f"[KERO] Got lyrics with {len(song.lyrics)} characters")
+                
+                cleaned = self._clean_lyrics(raw_lyrics)
+                print(f"[KERO] Cleaned lyrics with {len(cleaned)} characters")
+                return cleaned
+            else:
+                print("[KERO] lyricsgenius: No result")
+                return "Lyrics not found."
+        except Exception as e:
+            print(f"[KERO] lyricsgenius error: {e}")
+            return "Lyrics not found."
+        
+    def parse_time(self, time_str: str) -> int:
+        """Parses time like 10s, 5m, 2h, 1d into seconds"""
+        units = {"s": 1, "m": 60, "h": 3600, "d": 86400}
+        if time_str[-1] not in units:
+            raise ValueError("Invalid unit")
+        try:
+            amount = int(time_str[:-1])
+        except:
+            raise ValueError("Invalid amount")
+        return amount * units[time_str[-1]]
         
     async def get_urban(self, query):
         async with aiohttp.ClientSession() as session:
@@ -83,7 +188,7 @@ class Fun(commands.Cog):
                 
         return data["list"][0]
                 
-    def get_article_image(self, title: str):
+    def get_image(self, title: str):
         try:
             query = "+".join(title.split())
             headers = {"User-Agent": "Mozilla/5.0"}
@@ -149,7 +254,7 @@ class Fun(commands.Cog):
 
 
         chosen_entry = random.choice(feed.entries[:10])  # pick first
-        img_url = self.get_article_image(chosen_entry.title)
+        img_url = self.get_image(chosen_entry.title)
 
         news_items = {
             "title": chosen_entry.title,
@@ -679,18 +784,71 @@ class Fun(commands.Cog):
         await ctx.send(f"✅ Okay {ctx.author.mention}, I will remind you in {time} to: **{reason}**")
         await asyncio.sleep(seconds)
         await ctx.send(f"🔔 {ctx.author.mention}, here's your reminder: **{reason}**")
-
-    def parse_time(self, time_str: str) -> int:
-        """Parses time like 10s, 5m, 2h, 1d into seconds"""
-        units = {"s": 1, "m": 60, "h": 3600, "d": 86400}
-        if time_str[-1] not in units:
-            raise ValueError("Invalid unit")
-        try:
-            amount = int(time_str[:-1])
-        except:
-            raise ValueError("Invalid amount")
-        return amount * units[time_str[-1]]
         
+    @commands.command()
+    async def lyrics(self, ctx: commands.Context, *, query: str):
+        print(f"[KERO] Searching for song: {query}")
+        msg = await ctx.send("Searching for lyrics... 🎶")
+        
+        song_info = self.get_song(query)
+        if not song_info:
+            print("[KERO] Song not found.")
+            return await ctx.send("❌ Couldn't find the song.")
+
+        print(f"[KERO] Song found: {song_info['title']} by {song_info['artist']}")
+        print(f"[KERO] Fetching lyrics from: {song_info['url']}")
+
+        lyrics = self.scrape_lyrics(query)
+        if not lyrics or "Lyrics not found" in lyrics:
+            print("[KERO] Lyrics not found.")
+            return await ctx.send("❌ Couldn't fetch lyrics.")
+
+        image = song_info.get("image")
+        print(f"[KERO] Song art: {image}")
+
+        file = None
+        if not image:
+            file = self.get_image_from_file("keroalbum")
+            image = "attachment://file.png"
+            print("[KERO] Using fallback image")
+
+        embed = discord.Embed(
+            title=song_info['title'],
+            url=song_info['url'],
+            description=f"By: `{song_info['artist']}`",
+            color=discord.Color.from_rgb(224, 200, 255),
+            timestamp=datetime.datetime.now(datetime.timezone.utc)
+        )
+
+        if len(lyrics) > 980:
+            suffix = "...\n\n`Click the title to see the entire lyrics!`"
+            value = lyrics[:1024 - len(suffix)].rstrip() + suffix
+        else:
+            value = lyrics
+            
+        embed.add_field(
+            name="Lyrics:",
+            value=value
+        )
+
+        embed.set_footer(
+            text="Powered by Genius",
+            icon_url="https://d4.alternativeto.net/zZ-Oanw_yqbPByX_jiKgEHmDv11HTxAY9f6VNHIb5GM/rs:fit:280:280:0/g:ce:0:0/exar:1/YWJzOi8vZGlzdC9pY29ucy9yYXAtZ2VuaXVzXzExOTI3Mi5wbmc.png"
+        )
+        
+        embed.set_thumbnail(url=image)
+
+        await msg.delete()
+        
+        try:
+            if file:
+                await ctx.send(embed=embed, file=file)
+            else:
+                await ctx.send(embed=embed)
+            print("[KERO] Sent embed successfully.")
+        except Exception as e:
+            print(f"[KERO] Failed to send embed: {e}")
+            await ctx.send("❌ Failed to send lyrics.")
                 
 async def setup(bot):
     await bot.add_cog(Fun(bot))

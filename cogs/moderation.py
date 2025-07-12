@@ -803,6 +803,17 @@ class Moderation(commands.Cog):
         channel = self.client.get_channel(1290743571594346509)
         
         await channel.send(msg)
+        
+    @commands.has_permissions(manage_guild=True)
+    @commands.command(name="clear", aliases=["clr"])
+    async def clear(self, ctx:commands.Context, amount:int = 10, user: commands.UserConverter = None,*, query:str):
+        reply = ctx.message.reference.resolved
+        
+        if not query:
+            if reply:
+                query = reply.content
+            
+        
 async def setup(bot):
     await bot.add_cog(Moderation(bot))
 

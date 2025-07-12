@@ -3,7 +3,6 @@ import random
 import aiohttp
 import discord
 from discord.ext import commands
-from spellchecker import SpellChecker
 
 class Insults(commands.Cog):
     def __init__(self, client: commands.Bot):
