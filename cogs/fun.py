@@ -75,7 +75,7 @@ class Fun(commands.Cog):
             "bulgaria": ("BG", "bg"),
         }
         self.API_TOKEN = "-vLQn_yO9W6hc1PIbJl6ousiedLXGLHZWl33mw8rNG7eus53LvlP1hu5MZf-6dzN"
-        self.genius = lyricsgenius.Genius(self.API_TOKEN)
+        self.genius = lyricsgenius.Genius(self.API_TOKEN, timeout=10)
         
         
     def get_image_from_file(self, filename: str) -> discord.File:
