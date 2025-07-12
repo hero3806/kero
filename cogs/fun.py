@@ -76,6 +76,11 @@ class Fun(commands.Cog):
         }
         self.API_TOKEN = "-vLQn_yO9W6hc1PIbJl6ousiedLXGLHZWl33mw8rNG7eus53LvlP1hu5MZf-6dzN"
         self.genius = lyricsgenius.Genius(self.API_TOKEN, timeout=10)
+        self.genius.skip_non_songs = True
+        self.genius.excluded_terms = ["(Remix)", "(Live)"]
+        self.genius._session.headers.update({
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+        })
         
         
     def get_image_from_file(self, filename: str) -> discord.File:
@@ -149,8 +154,6 @@ class Fun(commands.Cog):
 
     def scrape_lyrics(self, query):
         try:
-            self.genius.skip_non_songs = True
-            self.genius.excluded_terms = ["(Remix)", "(Live)"]
             
             song = self.genius.search_song(query)
             if song:
