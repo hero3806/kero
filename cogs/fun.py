@@ -23,6 +23,175 @@ from bs4 import BeautifulSoup
 
 from imports.resourcefinder import Resource
      
+class LyricsFetcher:
+    def __init__(self, genius_token):
+        self.API_TOKEN = genius_token
+
+    def _sanitize(self, text):
+        norm = re.sub(r'\s+', ' ', text.lower().strip())
+        exceptions = {
+            "the weeknd": "weeknd",
+            "the beatles": "beatles",
+            "rolling stones": "rollingstones",
+            "guns n' roses": "gunsnroses",
+            "ac/dc": "acdc",
+            "p!nk": "pink",
+        }
+        if norm in exceptions:
+            return exceptions[norm]
+        return norm
+
+    def _normalize_lyrics_spacing(self, text: str) -> str:
+        paragraphs = re.split(r'(?:\r?\n){3}', text.strip())
+        joined_paragraphs = []
+        for para in paragraphs:
+            lines = [line.strip() for line in para.splitlines() if line.strip()]
+            if lines:
+                joined_paragraphs.append("\n".join(lines))
+        return "\n\n".join(joined_paragraphs)
+
+    def _scrape_lyrics_ovh(self, artist: str, title: str) -> str:
+        try:
+            url = f"https://api.lyrics.ovh/v1/{quote(artist)}/{quote(title)}"
+            print(f"[KERO] Lyrics Link: {url}")
+            response = requests.get(url)
+            if response.status_code == 200:
+                data = response.json()
+                raw_lyrics = data.get("lyrics", "").strip()
+                if raw_lyrics:
+                    return self._normalize_lyrics_spacing(raw_lyrics)
+                else:
+                    print("[KERO] OVH returned empty lyrics.")
+                    return None
+            else:
+                print(f"[KERO] OVH error: {response.status_code}")
+                return None
+        except Exception as e:
+            print(f"[KERO] OVH lyrics error: {e}")
+            return None
+
+    def _generate_azlyrics_url(self, artist: str, title: str) -> str:
+        artist = artist.lower().split(" feat")[0]
+        artist = self._sanitize(artist)
+        artist = re.sub(r'[^a-z0-9]', '', artist)
+        title = re.sub(r'[^a-z0-9]', '', title.lower())
+        return f"https://www.azlyrics.com/lyrics/{artist}/{title}.html"
+
+    def _scrape_azlyrics(self, artist, title):
+        url = self._generate_azlyrics_url(artist, title)
+        print("[KERO] Song URL:", url)
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                          "AppleWebKit/537.36 (KHTML, like Gecko) "
+                          "Chrome/120.0.0.0 Safari/537.36",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Referer": "https://www.google.com/"
+        }
+
+        try:
+            response = requests.get(url, headers=headers)
+            print("[KERO] Response status:", response.status_code)
+            print("[KERO] Response length:", len(response.text))
+            if response.status_code != 200:
+                return None
+
+            if "request for access" in response.text.lower():
+                print("[KERO] AZLyrics blocked the request.")
+                return None
+
+            soup = BeautifulSoup(response.text, "html.parser")
+            divs = [div for div in soup.find_all("div") if not div.attrs]
+            for div in divs:
+                text = div.get_text(separator="\n").strip()
+                if len(text.splitlines()) > 5:
+                    return self._normalize_lyrics_spacing(text)
+
+            print("[KERO] AZLyrics: Lyrics not found in HTML.")
+            return None
+        except Exception as e:
+            print(f"[KERO] AZLyrics error: {e}")
+            return None
+
+    def _scrape_genius_page(self, url):
+        headers = {"User-Agent": "Mozilla/5.0"}
+        try:
+            response = requests.get(url, headers=headers)
+            if response.status_code != 200:
+                print(f"[KERO] Genius HTTP error: {response.status_code}")
+                return None
+
+            soup = BeautifulSoup(response.text, "html.parser")
+            containers = soup.find_all("div", {"data-lyrics-container": "true"})
+            if not containers:
+                print("[KERO] Genius: No lyrics container found.")
+                return None
+
+            lyrics = "\n".join([c.get_text(separator="\n").strip() for c in containers])
+            return self._normalize_lyrics_spacing(lyrics)
+        except Exception as e:
+            print(f"[KERO] Genius scrape error: {e}")
+            return None
+
+    def _get_song_info(self, song_id):
+        url = f"https://api.genius.com/songs/{song_id}"
+        headers = {"Authorization": f"Bearer {self.API_TOKEN}"}
+        response = requests.get(url, headers=headers)
+        data = response.json()
+        song_data = data['response']['song']
+        return {
+            'title': song_data['title'],
+            'artist': song_data['primary_artist']['name'],
+            'url': song_data['url'],
+            'image': song_data['song_art_image_url']
+        }
+
+    def get_song(self, query):
+        try:
+            url = "https://api.genius.com/search"
+            headers = {"Authorization": f"Bearer {self.API_TOKEN}"}
+            params = {"q": query}
+            response = requests.get(url=url, headers=headers, params=params)
+            data = response.json()
+            result = data['response']['hits'][0]['result']
+            return self._get_song_info(result['id'])
+        except Exception as e:
+            print(f"[KERO] Genius search error: {e}")
+            return None
+
+    def scrape_lyrics(self, artist, title, query, genius_url=None):
+        try:
+            artist = artist or "unknown"
+            title = title or query
+
+            # 1. Lyrics.OVH
+            lyrics = self._scrape_lyrics_ovh(artist, title)
+            if lyrics:
+                return lyrics
+
+            # 2. AZLyrics 
+            time.sleep(random.uniform(1.0, 1.8))
+            print("[KERO] OVH failed, going to AZLyrics...")
+            lyrics = self._scrape_azlyrics(artist, title)
+            if lyrics:
+                print("[KERO] Fallback successful (AZLyrics)")
+                return lyrics
+
+            # 3. Genius
+            if genius_url:
+                time.sleep(random.uniform(1.0, 1.8))
+                print("[KERO] AZLyrics failed, trying Genius HTML fallback...")
+                lyrics = self._scrape_genius_page(genius_url)
+                if lyrics:
+                    print("[KERO] Fallback successful (Genius)")
+                    return lyrics
+
+            print("[KERO] All sources failed.")
+            return None
+        except Exception as e:
+            print(f"[KERO] scrape_lyrics error: {e}")
+            return None
+        
+
 class Fun(commands.Cog):
     """Some Goofy commands that do ABSOLUTELY NOTHING!"""
     def __init__(self, client: commands.Bot):
@@ -82,182 +251,6 @@ class Fun(commands.Cog):
         file = discord.File(path, filename="file.png")
         
         return file
-        
-        
-    def _get_song_info(self, song_id):
-        url = f"https://api.genius.com/songs/{song_id}"
-        HEADERS = {"Authorization": f"Bearer {self.API_TOKEN}"}
-        response = requests.get(url, headers=HEADERS)
-        data = response.json()
-
-        song_data = data['response']['song']
-        title = song_data['title']
-        primary_artist = song_data['primary_artist']['name']
-
-        # Featured artists are inside featured_artists list
-        featured = song_data.get('featured_artists', [])
-        featured_names = [artist['name'] for artist in featured]
-
-        if featured_names:
-            artist_display = f"{primary_artist} feat. {', '.join(featured_names)}"
-        else:
-            artist_display = primary_artist
-
-        return {
-            'title': title,
-            'artist': artist_display,
-            'url': song_data['url'],
-            'image': song_data['song_art_image_url']
-        }
-        
-    def get_song(self, query):
-        try:
-            url = "https://api.genius.com/search"
-            headers = {"Authorization": f"Bearer {self.API_TOKEN}"}
-            params = {"q": query}
-            
-            response = requests.get(url=url, headers=headers, params=params)
-            data = response.json()
-            
-            try:
-                result = data['response']['hits'][0]['result']
-                song_id = result['id']
-                return self._get_song_info(song_id)
-            
-            except (IndexError, KeyError):
-                return None
-        except Exception as e:
-            print(e)
-        
-
-    def _sanitize(self, text):
-        
-        norm = re.sub(r'\s+', ' ', text.lower().strip())
-        
-        exceptions = {
-            "the weeknd": "weeknd",
-            "the beatles": "beatles",
-            "rolling stones": "rollingstones",
-            "guns n' roses": "gunsnroses",
-            "ac/dc": "acdc",
-            "p!nk": "pink",
-        }
-        
-        if norm in exceptions:
-            return exceptions[norm]
-
-        # Fallback: remove all non-alphanumeric characters
-        return re.sub(r'[^a-z0-9]', '', norm)
-    
-    def _scrape_lyrics_ovh(self, artist: str, title: str) -> str:
-        try:
-            url = f"https://api.lyrics.ovh/v1/{quote(artist)}/{quote(title)}"
-            print(f"[KERO] Lyrics Link: {url}")
-            response = requests.get(url)
-            
-            if response.status_code == 200:
-                data = response.json()
-                raw_lyrics = data.get("lyrics", "").strip()
-                if raw_lyrics:
-                    cleaned_lyrics = self._normalize_lyrics_spacing(raw_lyrics)
-                    print(f"[KERO] OVH lyrics fetched successfully ({len(cleaned_lyrics)} chars)")
-                    return cleaned_lyrics
-                else:
-                    print("[KERO] OVH returned empty lyrics.")
-                    return None
-            else:
-                print(f"[KERO] OVH error: {response.status_code}")
-                return None
-        
-        except Exception as e:
-            print(f"[KERO] OVH lyrics error: {e}")
-            return None
-            
-    def _normalize_lyrics_spacing(self, text: str) -> str:
-        paragraphs = re.split(r'(?:\r?\n){3}', text.strip())
-    
-        # For each paragraph, join lines with space (not \n)
-        joined_paragraphs = []
-        for para in paragraphs:
-            lines = [line.strip() for line in para.splitlines() if line.strip()]
-            if lines:
-                joined_paragraphs.append("\n".join(lines))  # single line breaks inside stanza
-
-        return "\n\n".join(joined_paragraphs)
-
-    def _generate_azlyrics_url(self, artist: str, title: str) -> str:
-        
-        artist = artist.lower().split(" feat")[0]
-        artist = self._sanitize(artist)
-        artist = re.sub(r'[^a-z0-9]', '', artist)
-        
-        title = title.lower()
-        title = re.sub(r'[^a-z0-9]', '', title)
-
-        return f"https://www.azlyrics.com/lyrics/{artist}/{title}.html"
-        
-    def _scrape_azlyrics(self, artist, title):
-
-        url = self._generate_azlyrics_url(artist, title)
-        print("[KERO] Song URL: "+url)
-        
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-            "Accept-Language": "en-US,en;q=0.9",
-            "Referer": "https://www.google.com/",
-            "Cache-Control": "no-cache",
-            "Pragma": "no-cache",
-            "Connection": "keep-alive",
-        }
-
-        try:
-            response = requests.get(url, headers=headers)
-            if response.status_code != 200:
-                print(f"[KERO] AZLyrics: HTTP {response.status_code}")
-                return None
-
-            print("[KERO] Response status:", response.status_code)
-            print("[KERO] Response length:", len(response.text))
-            print("[KERO] First 500 chars of response:")
-            print(response.text[:500])
-            soup = BeautifulSoup(response.text, "html.parser")
-            divs = soup.find_all("div")
-
-            divs = soup.find_all("div")
-            for div in divs:
-                if not div.attrs:
-                    text = div.get_text(separator="\n").strip()
-                    if len(text.splitlines()) > 5:
-                        return self._normalize_lyrics_spacing(text)
-
-
-            print("[KERO] AZLyrics: Lyrics not found in HTML.")
-            return None
-
-        except Exception as e:
-            print(f"[KERO] AZLyrics error: {e}")
-            return None
-
-    def scrape_lyrics(self, artist, title, query):
-        try:
-            artist = artist if artist else "unknown"
-            title = title if title else query
-            
-            lyrics = self._scrape_lyrics_ovh(artist, title)
-            
-            if not lyrics:
-                print("[KERO] OVH failed, going to fallback scraper...")
-                lyrics = self._scrape_azlyrics(artist, title)
-                if lyrics:
-                    print("[KERO] Fallback Successfull!") 
-                else: 
-                    print("[KERO] Fallback failed.")
-                    
-                return lyrics
-            
-            return lyrics
-        except Exception as e:
-            print(e)
         
     def parse_time(self, time_str: str) -> int:
         """Parses time like 10s, 5m, 2h, 1d into seconds"""
@@ -882,7 +875,9 @@ class Fun(commands.Cog):
         print(f"[KERO] Searching for song: {query}")
         msg = await ctx.send("Searching for lyrics... 🎶")
         
-        song_info = self.get_song(query)
+        fetcher = LyricsFetcher(self.API_TOKEN)
+        
+        song_info = fetcher.get_song(query)
         if not song_info:
             print("[KERO] Song not found.")
             return await ctx.send("❌ Couldn't find the song.")
@@ -891,7 +886,7 @@ class Fun(commands.Cog):
         print(f"[KERO] Fetching lyrics from: {song_info['url']}")
         
         await msg.edit(content="Song Info aquired, scraping for lyrics... 🎶")
-        lyrics = self.scrape_lyrics(title=song_info['title'], artist=song_info["artist"], query=query)
+        lyrics = fetcher.scrape_lyrics(title=song_info['title'], artist=song_info["artist"], query=query, genius_url=song_info['url'])
         
         if not lyrics or "Lyrics not found" in lyrics:
             print("[KERO] Lyrics not found.")
