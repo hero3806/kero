@@ -14,7 +14,6 @@ import aiohttp
 import re
 import discord
 from discord.ext import commands
-import lyricsgenius
 import praw
 import requests
 from imports.jsonloaders import DBManager
@@ -26,6 +25,7 @@ from imports.resourcefinder import Resource
 class LyricsFetcher:
     def __init__(self, genius_token):
         self.API_TOKEN = genius_token
+        self.AUDD_TOKEN = "2519c9d67cf7a4dfb5b50110de23c39d"
 
     def _sanitize(self, text):
         norm = re.sub(r'\s+', ' ', text.lower().strip())
@@ -131,6 +131,16 @@ class LyricsFetcher:
         except Exception as e:
             print(f"[KERO] Genius scrape error: {e}")
             return None
+        
+    def _scrape_lyrics_from_audd(self, artist, title):
+        q = f"{artist} {title}"
+        url = "https://api.audd.io/findLyrics"
+        response = requests.get(url, params={"q": q, "api_token": self.AUDD_TOKEN})
+        data = response.json()
+        
+        if data.get("status") == "success" and data.get("result"):
+            return data["result"][0]["lyrics"]
+        return None
 
     def _get_song_info(self, song_id):
         url = f"https://api.genius.com/songs/{song_id}"
@@ -184,6 +194,11 @@ class LyricsFetcher:
                 if lyrics:
                     print("[KERO] Fallback successful (Genius)")
                     return lyrics
+                
+            lyrics = self._scrape_lyrics_from_audd(artist, title)
+            if lyrics:
+                print("[KERO] Fallback successful (AudD)")
+                return lyrics
 
             print("[KERO] All sources failed.")
             return None
