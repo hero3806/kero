@@ -14,7 +14,7 @@ from imports.keep_alive import start_web_server
 
 TOKEN1 = 'TOKEN1'
 TOKEN2 = 'TOKEN2'
-PREFIX = '%'
+PREFIX = '$'
 FOXY_PREFIX = '%'
 
 token1 = os.getenv(TOKEN1)
