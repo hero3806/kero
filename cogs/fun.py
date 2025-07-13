@@ -215,6 +215,10 @@ class Fun(commands.Cog):
                 print(f"[KERO] AZLyrics: HTTP {response.status_code}")
                 return None
 
+            print("[KERO] Response status:", response.status_code)
+            print("[KERO] Response length:", len(response.text))
+            print("[KERO] First 500 chars of response:")
+            print(response.text[:500])
             soup = BeautifulSoup(response.text, "html.parser")
             divs = soup.find_all("div")
 
