@@ -188,8 +188,8 @@ class Fun(commands.Cog):
     def _generate_azlyrics_url(self, artist: str, title: str) -> str:
         
         artist = artist.lower().split(" feat")[0]
-        artist = re.sub(r'[^a-z0-9]', '', artist)  # Strip non-alphanumerics
         artist = self._sanitize(artist)
+        artist = re.sub(r'[^a-z0-9]', '', artist)
         
         title = title.lower()
         title = re.sub(r'[^a-z0-9]', '', title)
