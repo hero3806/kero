@@ -202,7 +202,11 @@ class Fun(commands.Cog):
         print("[KERO] Song URL: "+url)
         
         headers = {
-            "User-Agent": "Mozilla/5.0"
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/120.0.0.0 Safari/537.36"
+            )
         }
 
         try:
@@ -212,14 +216,15 @@ class Fun(commands.Cog):
                 return None
 
             soup = BeautifulSoup(response.text, "html.parser")
+            divs = soup.find_all("div")
 
             divs = soup.find_all("div")
             for div in divs:
-                if div.attrs == {} and div.text.strip():
-                    raw_lyrics = div.get_text(separator="\n").strip()
-                    if len(raw_lyrics.splitlines()) > 5:
-                        cleaned_lyrics = self._normalize_lyrics_spacing(raw_lyrics)
-                        return cleaned_lyrics
+                if not div.attrs:
+                    text = div.get_text(separator="\n").strip()
+                    if len(text.splitlines()) > 5:
+                        return self._normalize_lyrics_spacing(text)
+
 
             print("[KERO] AZLyrics: Lyrics not found in HTML.")
             return None
