@@ -173,35 +173,38 @@ class LyricsFetcher:
             artist = artist or "unknown"
             title = title or query
 
-            # 1. Lyrics.OVH
-            lyrics = self._scrape_lyrics_ovh(artist, title)
+            # 1. Try AudD API first
+            lyrics = self._scrape_lyrics_from_audd(artist, title)
             if lyrics:
+                print("[KERO] Lyrics found via AudD API.")
                 return lyrics
 
-            # 2. AZLyrics 
-            time.sleep(random.uniform(1.0, 1.8))
+            # 2. Try OVH API
+            lyrics = self._scrape_lyrics_ovh(artist, title)
+            if lyrics:
+                print("[KERO] Lyrics found via OVH.")
+                return lyrics
+
+            # 3. Try AZLyrics
             print("[KERO] OVH failed, going to AZLyrics...")
+            time.sleep(random.uniform(1.0, 1.8))
             lyrics = self._scrape_azlyrics(artist, title)
             if lyrics:
                 print("[KERO] Fallback successful (AZLyrics)")
                 return lyrics
 
-            # 3. Genius
+            # 4. Try Genius HTML
             if genius_url:
-                time.sleep(random.uniform(1.0, 1.8))
                 print("[KERO] AZLyrics failed, trying Genius HTML fallback...")
+                time.sleep(random.uniform(1.0, 1.8))
                 lyrics = self._scrape_genius_page(genius_url)
                 if lyrics:
-                    print("[KERO] Fallback successful (Genius)")
+                    print("[KERO] Fallback successful (Genius HTML)")
                     return lyrics
-                
-            lyrics = self._scrape_lyrics_from_audd(artist, title)
-            if lyrics:
-                print("[KERO] Fallback successful (AudD)")
-                return lyrics
 
             print("[KERO] All sources failed.")
             return None
+
         except Exception as e:
             print(f"[KERO] scrape_lyrics error: {e}")
             return None
