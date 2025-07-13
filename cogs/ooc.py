@@ -4,17 +4,32 @@ from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 import aiohttp
 import textwrap
+from discord import Color
 
 from imports.resourcefinder import Resource
 
 class Ooc(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
-        
+    
+    def get_visible_role_color(sel, member: discord.Member) -> Color | None:
+        for role in sorted(member.roles, reverse=True):  # highest to lowest
+            
+            color = role.color  # fallback solid color
+
+            try:
+                if color.to_rgb() != (0, 0, 0):
+                    return color.to_rgb()
+            except Exception:
+                # Some older roles or edge cases might not return to_rgb()
+                continue
+
+        return None
+    
     async def get_message_image(self, messages):
         first_message = messages[0]
-        author = first_message.author
-        role_color = author.top_role.color.to_rgb()
+        author : discord.Member = first_message.author
+        role_color = self.get_visible_role_color(author)
         avatar_url = author.avatar.url if author.avatar else author.default_avatar.url
 
         # Download avatar

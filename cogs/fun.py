@@ -9,7 +9,7 @@ import shlex
 import tempfile
 import time
 import traceback
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 import aiohttp
 import re
 import discord
@@ -75,12 +75,6 @@ class Fun(commands.Cog):
             "bulgaria": ("BG", "bg"),
         }
         self.API_TOKEN = "-vLQn_yO9W6hc1PIbJl6ousiedLXGLHZWl33mw8rNG7eus53LvlP1hu5MZf-6dzN"
-        self.genius = lyricsgenius.Genius(self.API_TOKEN, timeout=10)
-        self.genius.skip_non_songs = True
-        self.genius.excluded_terms = ["(Remix)", "(Live)"]
-        self.genius._session.headers.update({
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
-        })
         
         
     def get_image_from_file(self, filename: str) -> discord.File:
@@ -136,39 +130,124 @@ class Fun(commands.Cog):
             print(e)
         
 
-    def _clean_lyrics(self, raw_lyrics: str) -> str:
-        lines = raw_lyrics.strip().splitlines()
+    def _sanitize(self, text):
+        
+        norm = re.sub(r'\s+', ' ', text.lower().strip())
+        
+        exceptions = {
+            "the weeknd": "weeknd",
+            "the beatles": "beatles",
+            "rolling stones": "rollingstones",
+            "guns n' roses": "gunsnroses",
+            "ac/dc": "acdc",
+            "p!nk": "pink",
+        }
+        
+        if norm in exceptions:
+            return exceptions[norm]
 
-        cleaned_lines = []
-        for line in lines:
-            if any(marker.lower() in line.lower() for marker in [
-                "translations", "you might also like", "embed", "read more",
-                "about", "contributors"
-            ]):
-                continue  # Skip metadata lines
-            if re.match(r'^\d+\s*contributors$', line.strip(), re.IGNORECASE):
-                continue  # Skip lines like "137 Contributors"
-            cleaned_lines.append(line.strip())
-
-        return "\n".join(cleaned_lines).strip()
-
-    def scrape_lyrics(self, query):
+        # Fallback: remove all non-alphanumeric characters
+        return re.sub(r'[^a-z0-9]', '', norm)
+    
+    def _scrape_lyrics_ovh(self, artist: str, title: str) -> str:
         try:
+            url = f"https://api.lyrics.ovh/v1/{quote(artist)}/{quote(title)}"
+            print(f"[KERO] Lyrics Link: {url}")
+            response = requests.get(url)
             
-            song = self.genius.search_song(query)
-            if song:
-                raw_lyrics = song.lyrics
-                print(f"[KERO] Got lyrics with {len(song.lyrics)} characters")
-                
-                cleaned = self._clean_lyrics(raw_lyrics)
-                print(f"[KERO] Cleaned lyrics with {len(cleaned)} characters")
-                return cleaned
+            if response.status_code == 200:
+                data = response.json()
+                raw_lyrics = data.get("lyrics", "").strip()
+                if raw_lyrics:
+                    cleaned_lyrics = self._normalize_lyrics_spacing(raw_lyrics)
+                    print(f"[KERO] OVH lyrics fetched successfully ({len(cleaned_lyrics)} chars)")
+                    return cleaned_lyrics
+                else:
+                    print("[KERO] OVH returned empty lyrics.")
+                    return None
             else:
-                print("[KERO] lyricsgenius: No result")
-                return "Lyrics not found."
+                print(f"[KERO] OVH error: {response.status_code}")
+                return None
+        
         except Exception as e:
-            print(f"[KERO] lyricsgenius error: {e}")
-            return "Lyrics not found."
+            print(f"[KERO] OVH lyrics error: {e}")
+            return None
+            
+    def _normalize_lyrics_spacing(self, text: str) -> str:
+        paragraphs = re.split(r'(?:\r?\n){3}', text.strip())
+    
+        # For each paragraph, join lines with space (not \n)
+        joined_paragraphs = []
+        for para in paragraphs:
+            lines = [line.strip() for line in para.splitlines() if line.strip()]
+            if lines:
+                joined_paragraphs.append("\n".join(lines))  # single line breaks inside stanza
+
+        return "\n\n".join(joined_paragraphs)
+
+    def _generate_azlyrics_url(self, artist: str, title: str) -> str:
+        
+        artist = artist.lower().split(" feat")[0]
+        artist = re.sub(r'[^a-z0-9]', '', artist)  # Strip non-alphanumerics
+        artist = self._sanitize(artist)
+        
+        title = title.lower()
+        title = re.sub(r'[^a-z0-9]', '', title)
+
+        return f"https://www.azlyrics.com/lyrics/{artist}/{title}.html"
+        
+    def _scrape_azlyrics(self, artist, title):
+
+        url = self._generate_azlyrics_url(artist, title)
+        print("[KERO] Song URL: "+url)
+        
+        headers = {
+            "User-Agent": "Mozilla/5.0"
+        }
+
+        try:
+            response = requests.get(url, headers=headers)
+            if response.status_code != 200:
+                print(f"[KERO] AZLyrics: HTTP {response.status_code}")
+                return None
+
+            soup = BeautifulSoup(response.text, "html.parser")
+
+            divs = soup.find_all("div")
+            for div in divs:
+                if div.attrs == {} and div.text.strip():
+                    raw_lyrics = div.get_text(separator="\n").strip()
+                    if len(raw_lyrics.splitlines()) > 5:
+                        cleaned_lyrics = self._normalize_lyrics_spacing(raw_lyrics)
+                        return cleaned_lyrics
+
+            print("[KERO] AZLyrics: Lyrics not found in HTML.")
+            return None
+
+        except Exception as e:
+            print(f"[KERO] AZLyrics error: {e}")
+            return None
+
+    def scrape_lyrics(self, artist, title, query):
+        try:
+            artist = artist if artist else "unknown"
+            title = title if title else query
+            
+            lyrics = self._scrape_lyrics_ovh(artist, title)
+            
+            if not lyrics:
+                print("[KERO] OVH failed, going to fallback scraper...")
+                lyrics = self._scrape_azlyrics(artist, title)
+                if lyrics:
+                    print("[KERO] Fallback Successfull!") 
+                else: 
+                    print("[KERO] Fallback failed.")
+                    
+                return lyrics
+            
+            return lyrics
+        except Exception as e:
+            print(e)
         
     def parse_time(self, time_str: str) -> int:
         """Parses time like 10s, 5m, 2h, 1d into seconds"""
@@ -800,8 +879,10 @@ class Fun(commands.Cog):
 
         print(f"[KERO] Song found: {song_info['title']} by {song_info['artist']}")
         print(f"[KERO] Fetching lyrics from: {song_info['url']}")
-
-        lyrics = self.scrape_lyrics(query)
+        
+        await msg.edit(content="Song Info aquired, scraping for lyrics... 🎶")
+        lyrics = self.scrape_lyrics(title=song_info['title'], artist=song_info["artist"], query=query)
+        
         if not lyrics or "Lyrics not found" in lyrics:
             print("[KERO] Lyrics not found.")
             return await ctx.send("❌ Couldn't fetch lyrics.")
@@ -852,6 +933,6 @@ class Fun(commands.Cog):
         except Exception as e:
             print(f"[KERO] Failed to send embed: {e}")
             await ctx.send("❌ Failed to send lyrics.")
-                
+        
 async def setup(bot):
     await bot.add_cog(Fun(bot))
