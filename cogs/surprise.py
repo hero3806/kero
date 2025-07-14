@@ -147,9 +147,20 @@ class Suprises(commands.Cog):
                 "# HAPPY BIRTHDAY <@1072157363345297448>!! 🥳\n\n"
                 "## From Hero:\n"
                 "We may have had our differences but one thing is for sure that you will be the greatest owner"
-                "of RB and the ONLY owner of RB that is actually good (aws fck u). "
+                "of RB and the ONLY owner of RB that is actually good (aws fck u), you've created something special for everyone and that's impressive in on itself. "
                 "You will always be remembered as someone who started something special for everyone.\n\n"
-                "We love you :heart:"
+                "We love you :heart:\n\n"
+                "## From Ant:\n"
+                "HAPPY BIRDAY WATCHER,honestly even though we have had some beef i still consider you as a good friend,"
+                "we have had our fair disagreements but i dont consider you a bad owner honestly continuing this server for a year is impressive" 
+                "and you are a big part too i hope you live a very happy life and  good luck on what comes next in your life\n\n"
+                "## From Boris:\n"
+                "happy birthday watcher. im so happy on what youve built here. this entire place, rb as a whole. its great."
+                "its had its ups and downs, but i damn sure wouldnt have spent my last year with anyone but you guys. "
+                " even with the sad bits and arguments and whatnot, i wouldnt trade it for anything. "
+                " especially withj you guys being my pretty much only friends. thanks. for everything. from the bottom of my heart, happy birthday ya nonce\n\n"
+                "“Age is just a number. It's totally irrelevant unless, of course, you happen to be a bottle of wine.” — Joan Collins\n\n"
+                "-# VIVA LA RB!!"
             )
             
             guild = self.client.get_guild(1290743571023925279)

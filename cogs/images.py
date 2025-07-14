@@ -5,18 +5,18 @@ from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 from imports.resourcefinder import Resource
 
-class Images(commands.Cog):
-    def __init__(self, client: commands.Bot):
-        self.client = client
+class ImageModel():
+    def __init__(self, attachment: discord.Attachment):
+        self.attachment = attachment
         
-    def convert_to_gif(self, image):
+    def _convert_to_gif(self, image):
         img = Image.open(image)
         buffer = io.BytesIO()
         img.save(buffer, format="GIF")
         buffer.seek(0)
         return buffer
     
-    def get_caption(self):
+    def _get_caption(self):
         captions = [
             "me when",
             "absolute bullshit",
@@ -62,24 +62,9 @@ class Images(commands.Cog):
         
         return random.choice(captions)
         
-    @commands.command()
-    async def randomcaption(self, ctx:commands.Context, caption_txt:str = None):
+    async def get_caption(self, caption_txt: str = None) -> io.BytesIO:
         
-        attachment = None
-        
-        if ctx.message.attachments:
-            attachment = ctx.message.attachments[0]
-            
-        if not attachment:
-            await ctx.send(embed=discord.Embed(
-                title="<:x1:1352897564625862656> Not a vaid attachment!",
-                description="No attachment found in the message or in the app command.",
-                color=discord.Color.red()
-            ), ephemeral=True)
-            return
-        
-        img_bytes = await attachment.read()
-        ctx.guild.get_role()
+        img_bytes = await self.attachment.read()
         with Image.open(io.BytesIO(img_bytes)) as img:
             
             try:
@@ -118,7 +103,7 @@ class Images(commands.Cog):
                 if caption_txt:
                     caption = caption_txt
                 else:
-                    caption = self.get_caption()
+                    caption = self._get_caption()
                     
                 font_path = Resource.get_font(font="Meme")
                 font_size = int(box_height * 0.3)
@@ -163,32 +148,121 @@ class Images(commands.Cog):
                 buffer = io.BytesIO()
                 final_img.save(buffer, format="PNG")
                 buffer.seek(0)
+                
+                return buffer
             except Exception as e:
                 print("error making image: ", e)
-
-        await ctx.send(file=discord.File(fp=buffer, filename="caption.png"))
+                
+    async def get_album(self, placement: str):
+        img_bytes = await self.attachment.read()
         
+        with Image.open(io.BytesIO(img_bytes)) as img:
+            img_width, img_height = img.size
+            
+            img_width, img_height = img.size
+            min_dim = min(img_width, img_height)
+            left = (img_width - min_dim) // 2
+            top = (img_height - min_dim) // 2
+            right = left + min_dim
+            bottom = top + min_dim
+            img = img.crop((left, top, right, bottom)).convert("RGBA")  # Ensure transparency works
+
+            img_width, img_height = img.size  # Update size after crop
+
+            # Load and resize advisory image
+            advisory_path = Resource.get_image("parentaladvisory")
+            advisory = Image.open(advisory_path).convert("RGBA")
+
+            # Safe resampling fallback
+            try:
+                resample_mode = Image.Resampling.LANCZOS
+            except AttributeError:
+                resample_mode = Image.LANCZOS
+
+            # Resize advisory image
+            advisory_width = int(img_width * 0.20)
+            aspect_ratio = advisory.width / advisory.height
+            advisory_height = int(advisory_width / aspect_ratio)
+            advisory = advisory.resize((advisory_width, advisory_height), resample=resample_mode)
+
+            # Placement logic
+            padding = 20
+            placement = placement.lower() if placement else "top_right"
+
+            if placement == "top_left":
+                advisory_x = padding
+                advisory_y = padding
+            elif placement == "bottom_right":
+                advisory_x = img_width - advisory_width - padding
+                advisory_y = img_height - advisory_height - padding
+            elif placement == "bottom_left":
+                advisory_x = padding
+                advisory_y = img_height - advisory_height - padding
+            else:  # default to top_right
+                advisory_x = img_width - advisory_width - padding
+                advisory_y = padding
+
+            # Paste advisory image using its alpha channel
+            img.paste(advisory, (advisory_x, advisory_y), advisory)
+            
+            buffer = io.BytesIO()
+            img.save(buffer, format="PNG")
+            buffer.seek(0)
+            
+            return buffer
+            
+    async def get_gif(self):
+        img_bytes = await self.attachment.read()
+        
+        buffer = self._convert_to_gif(io.BytesIO(img_bytes))
+        
+        return buffer
+        
+class Images(commands.Cog):
+    def __init__(self, client: commands.Bot):
+        self.client = client
+                
     @commands.command()
-    async def togif(self, ctx:commands.Context):
-        attachment = None
-        
-        if ctx.message.attachments:
-            attachment = ctx.message.attachments[0]
-        
-        if not attachment:
-            await ctx.send(embed=discord.Embed(
-                title="<:x1:1352897564625862656> Not a vaid attachment!",
-                description="No attachment found in the message.",
-                color=discord.Color.red()
-            ), ephemeral=True)
-            return
-        
-        img_bytes = await attachment.read()
-        
-        buffer = self.convert_to_gif(io.BytesIO(img_bytes))
-        
-        await ctx.send(file=discord.File(fp=buffer, filename="kero.gif"))
-
+    async def image(self, ctx:commands.Context, mode,*,args:str = None):
+        try:
+            attachment = None
+            
+            if ctx.message.attachments:
+                attachment = ctx.message.attachments[0]
+                
+            if not attachment:
+                await ctx.send(embed=discord.Embed(
+                    title="<:x1:1352897564625862656> Not a vaid attachment!",
+                    description="No attachment found in the message or in the app command.",
+                    color=discord.Color.red()
+                ), ephemeral=True)
+                return
+            
+            options = ["caption", "togif", "album"]
+            
+            img_model = ImageModel(attachment)
+            for method in options:
+                if mode == method:
+                    
+                    if mode == "caption":
+                        print("[KERO] Caption Parameter chosen")
+                        buffer = await img_model.get_caption(args)
+                        await ctx.send(file=discord.File(fp=buffer, filename="caption.png"))
+                        
+                    elif mode == "togif":
+                        print("[KERO] togif Parameter chosen")
+                        buffer = await img_model.get_gif()
+                        await ctx.send(file=discord.File(fp=buffer, filename="kero.gif"))
+                        
+                    elif mode == "album":
+                        print("[KERO] Album Parameter chosen")
+                        buffer = await img_model.get_album(args)
+                        await ctx.send(file=discord.File(fp=buffer, filename="album.png"))
+                    else:
+                        await ctx.send(f"This is not an option!\n\nCurrent Options: `{', '.join(option for option in options)}`")
+        except Exception as e:
+            print(e)
+                    
         
         
 async def setup(bot: commands.Bot):
