@@ -24,7 +24,7 @@ class Suprises(commands.Cog):
         self.bday_party_vc: discord.VoiceChannel = None
         
         if (now.day == 14 and now.month == 7 and 
-            now.hour == 23 and now.minute == 0 and 
+            now.hour == 23 and now.minute == 0 and
             not getattr(self.client, "_pre_surprise_triggered", False)):
 
             # dont repeat pls
