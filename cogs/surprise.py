@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import discord
 from discord.ext import commands
 from discord.ext import tasks
+import discord.opus
 
 class Suprises(commands.Cog):
     def __init__(self, client: commands.Bot):
@@ -11,6 +12,11 @@ class Suprises(commands.Cog):
         self.client._surprise_triggered = False
         self.client._pre_surprise_triggered = False
         self.voice_client: discord.VoiceClient = None
+        try:
+            discord.opus.load_opus('/opt/homebrew/lib/libopus.dylib')
+        except:
+            pass
+        
         self.check_midnight.start()
 
     def cog_unload(self):
@@ -27,7 +33,7 @@ class Suprises(commands.Cog):
                 await asyncio.sleep(1)
                 
     def after_song(self):
-        coro = self.play_loop(self.voice_client, "resources/buymepresents.mp3")
+        coro = self.play_loop(self.voice_client, "resources/audios/buymepresents.mp3")
         self.client.loop.create_task(coro)
                 
     @tasks.loop(minutes=1)
@@ -39,8 +45,8 @@ class Suprises(commands.Cog):
         self.category: discord.CategoryChannel = None
         self.bday_party_vc: discord.VoiceChannel = None
         
-        if (now.day == 14 and now.month == 7 and 
-            now.hour == 23 and now.minute == 0 and
+        if (now.day == 15 and now.month == 7 and 
+            now.hour == 16 and now.minute == 30 and
             not getattr(self.client, "_pre_surprise_triggered", False)):
 
             # dont repeat pls
@@ -83,7 +89,7 @@ class Suprises(commands.Cog):
             announcement = (
                 f"|| <@1291285050054410250> ||\n"
                 f"# WATCHER'S BIRTHDAY IN AN HOUR, PLEASE JOIN <#{self.waiting_room.id}>\n\n"
-                f"Let's wish Watcher a happy birthday!!! :D"
+                f"Let's wish Watcher a happy birthday!!! :D\nDefinitely not a reschedule..."
             )
             
             # Connect bot to the birthday VC
@@ -100,7 +106,7 @@ class Suprises(commands.Cog):
 
         # check for exactly 15th July, 00:00 britisih time
         if (now.day == 15 and now.month == 7 and 
-            now.hour == 0 and now.minute == 0 and 
+            now.hour == 17 and now.minute == 30 and 
             not self.client._surprise_triggered):
             
             # dont repeat pls
@@ -119,9 +125,11 @@ class Suprises(commands.Cog):
                     elif channel.name == "🥳┃BIRTHDAY PARTY":
                         self.bday_party_vc = channel
 
-            if self.voice_client and self.voice_client.is_connected():
-                self.voice_client.stop()
-                await self.voice_client.disconnect(force=True)
+            if self.voice_client:
+                if self.voice_client.is_connected():
+                    self.voice_client.stop()
+                else:
+                    self.voice_client = await self.bday_party_vc.connect()
 
             if self.bday_party_vc and self.waiting_room:
                 for member in self.waiting_room.members:
@@ -132,9 +140,6 @@ class Suprises(commands.Cog):
                 self.bday_party_vc.edit(overwrites={
                     guild.default_role: discord.PermissionOverwrite(connect=True, speak=True)
                 })
-                
-                if not self.voice_client or not self.voice_client.is_connected():
-                    self.voice_client = await self.bday_party_vc.connect()
                 
                 self.voice_client.play(
                     discord.FFmpegPCMAudio("resources/audios/hbdwatcher.mp3", options="-vn"),
@@ -160,6 +165,24 @@ class Suprises(commands.Cog):
                 " even with the sad bits and arguments and whatnot, i wouldnt trade it for anything. "
                 " especially withj you guys being my pretty much only friends. thanks. for everything. from the bottom of my heart, happy birthday ya nonce\n\n"
                 "“Age is just a number. It's totally irrelevant unless, of course, you happen to be a bottle of wine.” — Joan Collins\n\n"
+                "## From awstaples:\n"
+                "Happy birthday Sev! It’s just a day to chill, and enjoy yourself, maybe spend time with family. I can still remember rb smp s1, "
+                "when we pretty much first met each other properly, you was one of the chillest on that server , and if your the centre of most of us here, "
+                "I’m sure you’re even better irl. We had a little beef and I honestly apologise so much for that , but it’s a thing for the past , GCSE’s are out the way, "
+                "you can just focus on life. Hope you have a great day, and don’t drink too much 🤣\n\n"
+                "## From Rooh:"
+                "Happy Birthday Watcher. After tough work of non-stop revision for GCSEs. You can now fully relax and enjoy every moment of this special day. "
+                "Now that you are kinda old enough - according to the Uk- you can learn to drive, how exciting yung nigga. "
+                "Hope this year brings lots of good memories (maybe Boris gets a gf or hero becomes thin). Enjoy yung one!\n\n"
+                "## From Rex/Kloudy"
+                "Happy birthday watcher!!\n"
+                "I know we don’t talk much  and never really properly knew each other but uh yeah!!!!!! I have some birthday songs for u <3\n"
+                "“Happy birthday to u\n"
+                "Ur one hundred and two\n"
+                "U smell like a monkey\n"
+                "And you look like one two”\n"
+                "“One two three, one two three, one two three four, this is the new song we sing for birthdays. Bouncy and merry and not very scary, the new birthday song”\n"
+                "Love u daddy watcher\n\n"
                 "-# VIVA LA RB!!"
             )
             
@@ -168,7 +191,7 @@ class Suprises(commands.Cog):
             
             await channel.send(announcement)
         
-        if now.day == 16 and now.month == 7:
+        if now.day == 17 and now.month == 7:
             self.client._surprise_triggered = False
             self.client._pre_surprise_triggered = False
             
