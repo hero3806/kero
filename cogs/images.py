@@ -231,8 +231,7 @@ class ImageModel():
         img_bytes = await self.attachment.read()
         
         if vinyl:
-            buffer = self._generate_album_with_vinyl(img_bytes, placement)
-            img = Image.open(buffer).convert("RGBA")
+            return self._generate_album_with_vinyl(img_bytes, placement)
         else:
             img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
             img_width, img_height = img.size
