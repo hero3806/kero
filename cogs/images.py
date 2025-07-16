@@ -2,7 +2,7 @@ import io
 import random
 import discord
 from discord.ext import commands
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from imports.resourcefinder import Resource
 
 class ImageModel():
@@ -61,6 +61,80 @@ class ImageModel():
         ]
         
         return random.choice(captions)
+    
+    def _generate_album_with_vinyl(self, album_bytes: bytes, placement:str = None) -> io.BytesIO:
+        
+        vinyl_template_path = Resource.get_image("album")
+        
+        # Load template
+        template = Image.open(vinyl_template_path).convert("RGBA")
+        template_width, template_height = template.size
+        # Load and crop user image to square
+        album = Image.open(io.BytesIO(album_bytes)).convert("RGBA")
+        w, h = album.size
+        min_dim = min(w, h)
+        album = album.crop(((w - min_dim) // 2, (h - min_dim) // 2, (w + min_dim) // 2, (h + min_dim) // 2))
+        
+        background = Image.new("RGBA", (template_width, template_height), (255, 255, 255, 0))
+        background_album = album.copy()
+        
+        background_album = background_album.resize(size=(91, 91), resample=Image.Resampling.LANCZOS)
+        background_album = background_album.filter(ImageFilter.GaussianBlur(radius=2))
+        background_album = background_album.rotate(45, expand=True)
+        
+        bckg_x = 360
+        bckg_y = 204
+        offset_x = bckg_x - background_album.width // 2
+        offset_y = bckg_y - background_album.height // 2
+        background.paste(background_album, (offset_x, offset_y), background_album)
+        
+        # Define actual sleeve placement manually (visually estimated or measured)
+        cover_x, cover_y = 68, 61
+        cover_size = 285  # measured height of white sleeve in the template
+        
+        # Resize album image
+        album = album.resize((cover_size, cover_size), resample=Image.Resampling.LANCZOS)
+        
+        # Load and resize parental advisory image
+        advisory_path = Resource.get_image("parentaladvisory")
+        advisory = Image.open(advisory_path).convert("RGBA")
+
+        advisory_width = int(cover_size * 0.25)
+        aspect_ratio = advisory.width / advisory.height
+        advisory_height = int(advisory_width / aspect_ratio)
+        advisory = advisory.resize((advisory_width, advisory_height), resample=Image.Resampling.LANCZOS)
+
+        # Place in bottom right of the album image
+        placement = placement.lower() if placement else "top_right"
+        padding = 10
+
+        if placement == "top_left":
+            adv_x = padding
+            adv_y = padding
+        elif placement == "bottom_left":
+            adv_x = padding
+            adv_y = cover_size - advisory_height - padding
+        elif placement == "bottom_right":
+            adv_x = cover_size - advisory_width - padding
+            adv_y = cover_size - advisory_height - padding
+        elif placement == "hidden":
+            advisory = None
+        else:  # default to bottom_right
+            adv_x = cover_size - advisory_width - padding
+            adv_y = padding
+            
+        album.paste(advisory, (adv_x, adv_y), advisory)
+        
+        # Paste the album cover on the template
+        template.paste(album, (cover_x, cover_y), album)
+        
+        background.paste(template, (0,0), template)
+        
+        # Save result
+        buffer = io.BytesIO()
+        background.save(buffer, format="PNG")
+        buffer.seek(0)
+        return buffer
         
     async def get_caption(self, caption_txt: str = None) -> io.BytesIO:
         
@@ -77,7 +151,7 @@ class ImageModel():
                 if scale_factor > 1:
                     new_width = int(img_width * scale_factor)
                     new_height = int(img_height * scale_factor)
-                    img = img.resize((new_width, new_height), resample=Image.LANCZOS)
+                    img = img.resize((new_width, new_height), resample=Image.Resampling.LANCZOS)
                     img_width, img_height = img.size  # update dimensions
                     
                 # Set white box height to occupy top third
@@ -153,63 +227,65 @@ class ImageModel():
             except Exception as e:
                 print("error making image: ", e)
                 
-    async def get_album(self, placement: str):
+    async def get_album(self, placement: str, vinyl:bool = False):
         img_bytes = await self.attachment.read()
         
-        with Image.open(io.BytesIO(img_bytes)) as img:
-            img_width, img_height = img.size
-            
+        if vinyl:
+            buffer = self._generate_album_with_vinyl(img_bytes, placement)
+            img = Image.open(buffer).convert("RGBA")
+        else:
+            img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
             img_width, img_height = img.size
             min_dim = min(img_width, img_height)
             left = (img_width - min_dim) // 2
             top = (img_height - min_dim) // 2
             right = left + min_dim
             bottom = top + min_dim
-            img = img.crop((left, top, right, bottom)).convert("RGBA")  # Ensure transparency works
+            img = img.crop((left, top, right, bottom)).convert("RGBA")
 
-            img_width, img_height = img.size  # Update size after crop
+        img_width, img_height = img.size  # Update size after crop
 
-            # Load and resize advisory image
-            advisory_path = Resource.get_image("parentaladvisory")
-            advisory = Image.open(advisory_path).convert("RGBA")
+        # Safe resampling fallback
+        try:
+            resample_mode = Image.Resampling.LANCZOS
+        except AttributeError:
+            resample_mode = Image.LANCZOS
 
-            # Safe resampling fallback
-            try:
-                resample_mode = Image.Resampling.LANCZOS
-            except AttributeError:
-                resample_mode = Image.LANCZOS
+        # Load and resize advisory image
+        advisory_path = Resource.get_image("parentaladvisory")
+        advisory = Image.open(advisory_path).convert("RGBA")
 
-            # Resize advisory image
-            advisory_width = int(img_width * 0.20)
-            aspect_ratio = advisory.width / advisory.height
-            advisory_height = int(advisory_width / aspect_ratio)
-            advisory = advisory.resize((advisory_width, advisory_height), resample=resample_mode)
+        # Placement logic
+        padding = 20
+        placement = placement.lower() if placement else "top_right"
 
-            # Placement logic
-            padding = 20
-            placement = placement.lower() if placement else "top_right"
+        if placement == "top_left":
+            advisory_x = padding
+            advisory_y = padding
+        elif placement == "bottom_right":
+            advisory_x = img_width - advisory.width - padding
+            advisory_y = img_height - advisory.height - padding
+        elif placement == "bottom_left":
+            advisory_x = padding
+            advisory_y = img_height - advisory.height - padding
+        else:  # default to top_right
+            advisory_x = img_width - advisory.width - padding
+            advisory_y = padding
 
-            if placement == "top_left":
-                advisory_x = padding
-                advisory_y = padding
-            elif placement == "bottom_right":
-                advisory_x = img_width - advisory_width - padding
-                advisory_y = img_height - advisory_height - padding
-            elif placement == "bottom_left":
-                advisory_x = padding
-                advisory_y = img_height - advisory_height - padding
-            else:  # default to top_right
-                advisory_x = img_width - advisory_width - padding
-                advisory_y = padding
+        # Resize advisory image
+        advisory_width = int(img_width * 0.20)
+        aspect_ratio = advisory.width / advisory.height
+        advisory_height = int(advisory_width / aspect_ratio)
+        advisory = advisory.resize((advisory_width, advisory_height), resample=resample_mode)
 
-            # Paste advisory image using its alpha channel
-            img.paste(advisory, (advisory_x, advisory_y), advisory)
-            
-            buffer = io.BytesIO()
-            img.save(buffer, format="PNG")
-            buffer.seek(0)
-            
-            return buffer
+        # Paste advisory image using its alpha channel
+        img.paste(advisory, (advisory_x, advisory_y), advisory)
+        
+        buffer = io.BytesIO()
+        img.save(buffer, format="PNG")
+        buffer.seek(0)
+        
+        return buffer
             
     async def get_gif(self):
         img_bytes = await self.attachment.read()
@@ -223,7 +299,7 @@ class Images(commands.Cog):
         self.client = client
                 
     @commands.command()
-    async def image(self, ctx:commands.Context, mode,*,args:str = None):
+    async def image(self, ctx:commands.Context, mode, args1:str = None, args2:bool = False):
         try:
             attachment = None
             
@@ -246,7 +322,7 @@ class Images(commands.Cog):
                     
                     if mode == "caption":
                         print("[KERO] Caption Parameter chosen")
-                        buffer = await img_model.get_caption(args)
+                        buffer = await img_model.get_caption(args1)
                         await ctx.send(file=discord.File(fp=buffer, filename="caption.png"))
                         
                     elif mode == "togif":
@@ -256,7 +332,7 @@ class Images(commands.Cog):
                         
                     elif mode == "album":
                         print("[KERO] Album Parameter chosen")
-                        buffer = await img_model.get_album(args)
+                        buffer = await img_model.get_album(args1, args2)
                         await ctx.send(file=discord.File(fp=buffer, filename="album.png"))
                     else:
                         await ctx.send(f"This is not an option!\n\nCurrent Options: `{', '.join(option for option in options)}`")
