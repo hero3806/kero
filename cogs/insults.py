@@ -84,8 +84,10 @@ class Insults(commands.Cog):
             return
         
         await ctx.message.delete()
-        
-        insult = await self.get_insult()
+        if replying_to.author.id != self.client.user.id:
+            insult = await self.get_insult()
+        else:
+            insult = await self.get_compliment()
         
         await replying_to.reply(insult)
         

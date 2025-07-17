@@ -1,4 +1,5 @@
 import io
+import json
 import random
 import discord
 from discord.ext import commands
@@ -62,7 +63,7 @@ class ImageModel():
         
         return random.choice(captions)
     
-    def _generate_album_with_vinyl(self, album_bytes: bytes, placement:str = None) -> io.BytesIO:
+    def _generate_album_with_vinyl(self, album_bytes: bytes, placement:str = None, size:str = None) -> io.BytesIO:
         
         vinyl_template_path = Resource.get_image("album")
         
@@ -99,7 +100,14 @@ class ImageModel():
         advisory_path = Resource.get_image("parentaladvisory")
         advisory = Image.open(advisory_path).convert("RGBA")
 
-        advisory_width = int(cover_size * 0.25)
+        size = size.lower() if size else "normal"
+        size_multiplier = {
+            "small": 0.07,
+            "normal": 0.10,
+            "big": 0.12,
+        }.get(size, 0.25)
+        
+        advisory_width = int(w * size_multiplier)
         aspect_ratio = advisory.width / advisory.height
         advisory_height = int(advisory_width / aspect_ratio)
         advisory = advisory.resize((advisory_width, advisory_height), resample=Image.Resampling.LANCZOS)
@@ -136,7 +144,8 @@ class ImageModel():
         buffer.seek(0)
         return buffer
         
-    async def get_caption(self, caption_txt: str = None) -> io.BytesIO:
+    async def get_caption(self, args: dict) -> io.BytesIO:
+        caption_txt = args.get("caption", None)
         
         img_bytes = await self.attachment.read()
         with Image.open(io.BytesIO(img_bytes)) as img:
@@ -227,64 +236,82 @@ class ImageModel():
             except Exception as e:
                 print("error making image: ", e)
                 
-    async def get_album(self, placement: str, vinyl:bool = False):
-        img_bytes = await self.attachment.read()
-        
-        if vinyl:
-            return self._generate_album_with_vinyl(img_bytes, placement)
-        else:
-            img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
-            img_width, img_height = img.size
-            min_dim = min(img_width, img_height)
-            left = (img_width - min_dim) // 2
-            top = (img_height - min_dim) // 2
-            right = left + min_dim
-            bottom = top + min_dim
-            img = img.crop((left, top, right, bottom)).convert("RGBA")
-
-        img_width, img_height = img.size  # Update size after crop
-
-        # Safe resampling fallback
+    async def get_album(self, args: dict):
         try:
-            resample_mode = Image.Resampling.LANCZOS
-        except AttributeError:
-            resample_mode = Image.LANCZOS
+            vinyl = args.get("vinyl", None)
+            placement = args.get("placement", None)
+            size = args.get("size", "normal").lower() if args else "normal"
+            print("ARGS:", args)
+            print("VINYL:", vinyl)
+            print("PLACEMENT:", placement)
+            print("SIZE:", size)
+            
+            img_bytes = await self.attachment.read()
+            
+            if vinyl:
+                return self._generate_album_with_vinyl(img_bytes, placement, size)
+            else:
+                img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
+                img_width, img_height = img.size
+                min_dim = min(img_width, img_height)
+                left = (img_width - min_dim) // 2
+                top = (img_height - min_dim) // 2
+                right = left + min_dim
+                bottom = top + min_dim
+                img = img.crop((left, top, right, bottom)).convert("RGBA")
 
-        # Load and resize advisory image
-        advisory_path = Resource.get_image("parentaladvisory")
-        advisory = Image.open(advisory_path).convert("RGBA")
+            img_width, img_height = img.size  # Update size after crop
 
-        # Placement logic
-        padding = 20
-        placement = placement.lower() if placement else "top_right"
+            # Safe resampling fallback
+            try:
+                resample_mode = Image.Resampling.LANCZOS
+            except AttributeError:
+                resample_mode = Image.LANCZOS
 
-        if placement == "top_left":
-            advisory_x = padding
-            advisory_y = padding
-        elif placement == "bottom_right":
-            advisory_x = img_width - advisory.width - padding
-            advisory_y = img_height - advisory.height - padding
-        elif placement == "bottom_left":
-            advisory_x = padding
-            advisory_y = img_height - advisory.height - padding
-        else:  # default to top_right
-            advisory_x = img_width - advisory.width - padding
-            advisory_y = padding
+            # Load and resize advisory image
+            advisory_path = Resource.get_image("parentaladvisory")
+            advisory = Image.open(advisory_path).convert("RGBA")
 
-        # Resize advisory image
-        advisory_width = int(img_width * 0.20)
-        aspect_ratio = advisory.width / advisory.height
-        advisory_height = int(advisory_width / aspect_ratio)
-        advisory = advisory.resize((advisory_width, advisory_height), resample=resample_mode)
+            size_multiplier = {
+                "small": 0.15,
+                "normal": 0.25,
+                "big": 0.35
+            }.get(size, 0.25)
 
-        # Paste advisory image using its alpha channel
-        img.paste(advisory, (advisory_x, advisory_y), advisory)
-        
-        buffer = io.BytesIO()
-        img.save(buffer, format="PNG")
-        buffer.seek(0)
-        
-        return buffer
+            advisory_width = int(img_width * size_multiplier)
+            aspect_ratio = advisory.width / advisory.height
+            advisory_height = int(advisory_width / aspect_ratio)
+            advisory = advisory.resize((advisory_width, advisory_height), resample=resample_mode)
+            
+            # Placement logic
+            padding = 20
+            placement = placement.lower() if placement else "top_right"
+            print("Placement NEW: ", placement)
+
+            if placement == "top_left":
+                advisory_x = padding
+                advisory_y = padding
+            elif placement == "bottom_right":
+                advisory_x = img_width - advisory.width - padding
+                advisory_y = img_height - advisory.height - padding
+            elif placement == "bottom_left":
+                advisory_x = padding
+                advisory_y = img_height - advisory.height - padding
+            else:  # default to top_right
+                print("top_right")
+                advisory_x = img_width - advisory.width - padding
+                advisory_y = padding
+
+            # Paste advisory image using its alpha channel
+            img.paste(advisory, (advisory_x, advisory_y), advisory)
+            
+            buffer = io.BytesIO()
+            img.save(buffer, format="PNG")
+            buffer.seek(0)
+            
+            return buffer
+        except Exception as e:
+            print(e)
             
     async def get_gif(self):
         img_bytes = await self.attachment.read()
@@ -298,8 +325,19 @@ class Images(commands.Cog):
         self.client = client
                 
     @commands.command()
-    async def image(self, ctx:commands.Context, mode, args1:str = None, args2:bool = False):
+    async def image(self, ctx:commands.Context, mode,*, args: str = None):
         try:
+            print("[KERO] RAW mode:", mode)
+            print("[KERO] RAW args:", args)
+            if args:
+                try:
+                    args = json.loads(args)
+                except json.JSONDecodeError as e:
+                    print("[KERO] Failed to parse args JSON:", e)
+                    args = {}
+            else:
+                args = {}
+            print("[KERO] Parsed args:", args)
             attachment = None
             
             if ctx.message.attachments:
@@ -321,7 +359,7 @@ class Images(commands.Cog):
                     
                     if mode == "caption":
                         print("[KERO] Caption Parameter chosen")
-                        buffer = await img_model.get_caption(args1)
+                        buffer = await img_model.get_caption(args)
                         await ctx.send(file=discord.File(fp=buffer, filename="caption.png"))
                         
                     elif mode == "togif":
@@ -331,7 +369,7 @@ class Images(commands.Cog):
                         
                     elif mode == "album":
                         print("[KERO] Album Parameter chosen")
-                        buffer = await img_model.get_album(args1, args2)
+                        buffer = await img_model.get_album(args)
                         await ctx.send(file=discord.File(fp=buffer, filename="album.png"))
                     else:
                         await ctx.send(f"This is not an option!\n\nCurrent Options: `{', '.join(option for option in options)}`")

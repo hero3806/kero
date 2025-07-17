@@ -257,16 +257,6 @@ class APIs(commands.Cog):
         except:
             raise ValueError("Invalid amount")
         return amount * units[time_str[-1]]
-        
-    async def get_urban(self, query):
-        async with aiohttp.ClientSession() as session:
-            async with session.get(f"https://api.urbandictionary.com/v0/define?term={query}") as resp:
-                if resp.status != 200:
-                    return None
-                
-                data = resp.json()
-                
-        return data["list"][0]
                 
     def get_image(self, title: str):
         try:
