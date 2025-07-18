@@ -140,7 +140,6 @@ async def on_ready():
 async def sync(ctx:commands.Context):
     print("Syncing!")
     await ctx.send("Syncing Tree!")
-    await client.tree.sync()
     try:
         synced_commands = await client.tree.sync()
         print(f"Synced {len(synced_commands)} commands.")
