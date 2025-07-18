@@ -6,6 +6,7 @@ import discord
 from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from imports.resourcefinder import Resource
+from discord import app_commands
 
 class ImageModel():
     def __init__(self, attachment: discord.Attachment):
@@ -324,9 +325,9 @@ class ImageModel():
 class Images(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
+        self.options = ["caption", "togif", "album"]
                 
     def parse_args(self, arg_str):
-        """Parses a string like '--foo bar --baz qux' into a dict."""
         if not arg_str:
             return {}
         tokens = shlex.split(arg_str)  # Handles quotes and spacing properly
@@ -340,6 +341,76 @@ class Images(commands.Cog):
                 args[key] = token
                 key = None
         return args
+
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="image",
+        description="Generates a meme, album, or gif image."
+    )
+    @app_commands.describe(
+        mode="The type of image to generate",
+        vinyl="Use vinyl effect (for album)",
+        placement="Where to place the parental advisory label",
+        size="Size of the advisory label",
+        caption="Custom caption (for caption mode)"
+    )
+    @app_commands.choices(
+        mode=[
+            app_commands.Choice(name="caption", value="caption"),
+            app_commands.Choice(name="album", value="album"),
+            app_commands.Choice(name="togif", value="togif")
+        ],
+        placement=[
+            app_commands.Choice(name="top_left", value="top_left"),
+            app_commands.Choice(name="top_right", value="top_right"),
+            app_commands.Choice(name="bottom_left", value="bottom_left"),
+            app_commands.Choice(name="bottom_right", value="bottom_right"),
+            app_commands.Choice(name="hidden", value="hidden")
+        ],
+        size=[
+            app_commands.Choice(name="small", value="small"),
+            app_commands.Choice(name="normal", value="normal"),
+            app_commands.Choice(name="big", value="big")
+        ]
+    )
+    async def slashimage(
+        self,
+        inter: discord.Interaction,
+        mode: app_commands.Choice[str],
+        attachment: discord.Attachment,
+        vinyl: bool = False,
+        placement: app_commands.Choice[str] = None,
+        size: app_commands.Choice[str] = None,
+        caption: str = None
+    ):
+        args = {
+            "vinyl": vinyl,
+            "placement": placement,
+            "size": size,
+            "caption": caption
+        }
+        
+        img_model = ImageModel(attachment)
+        if mode == "caption":
+            print("[KERO] Caption Parameter chosen")
+            parsed_args = self.parse_args(args)
+            buffer = await img_model.get_caption(parsed_args)
+            await inter.response.send_message(file=discord.File(fp=buffer, filename="caption.png"))
+            
+        elif mode == "togif":
+            print("[KERO] togif Parameter chosen")
+            buffer = await img_model.get_gif()
+            await inter.response.send_message(file=discord.File(fp=buffer, filename="kero.gif"))
+            
+        elif mode == "album":
+            print("[KERO] Album Parameter chosen")
+            parsed_args = self.parse_args(args)
+            buffer = await img_model.get_album(parsed_args)
+            await inter.response.send_message(file=discord.File(fp=buffer, filename="album.png"))
+        
+        return await inter.response.send_message("ERROR: I don't know how the heck you get this message, but hi :D\n\nyou're probably not in RB but fun fact, i was born in RB, k bye")
+        
 
     @commands.command()
     async def image(self, ctx:commands.Context, mode,*, args: str = None):
@@ -359,30 +430,26 @@ class Images(commands.Cog):
                 ), ephemeral=True)
                 return
             
-            options = ["caption", "togif", "album"]
             
             img_model = ImageModel(attachment)
-            for method in options:
-                if mode == method:
-                    
-                    if mode == "caption":
-                        print("[KERO] Caption Parameter chosen")
-                        parsed_args = self.parse_args(args)
-                        buffer = await img_model.get_caption(parsed_args)
-                        await ctx.send(file=discord.File(fp=buffer, filename="caption.png"))
-                        
-                    elif mode == "togif":
-                        print("[KERO] togif Parameter chosen")
-                        buffer = await img_model.get_gif()
-                        await ctx.send(file=discord.File(fp=buffer, filename="kero.gif"))
-                        
-                    elif mode == "album":
-                        print("[KERO] Album Parameter chosen")
-                        parsed_args = self.parse_args(args)
-                        buffer = await img_model.get_album(parsed_args)
-                        await ctx.send(file=discord.File(fp=buffer, filename="album.png"))
-                    else:
-                        await ctx.send(f"This is not an option!\n\nCurrent Options: `{', '.join(option for option in options)}`")
+            if mode == "caption":
+                print("[KERO] Caption Parameter chosen")
+                parsed_args = self.parse_args(args)
+                buffer = await img_model.get_caption(parsed_args)
+                await ctx.send(file=discord.File(fp=buffer, filename="caption.png"))
+                
+            elif mode == "togif":
+                print("[KERO] togif Parameter chosen")
+                buffer = await img_model.get_gif()
+                await ctx.send(file=discord.File(fp=buffer, filename="kero.gif"))
+                
+            elif mode == "album":
+                print("[KERO] Album Parameter chosen")
+                parsed_args = self.parse_args(args)
+                buffer = await img_model.get_album(parsed_args)
+                await ctx.send(file=discord.File(fp=buffer, filename="album.png"))
+            else:
+                await ctx.send(f"This is not an option!\n\nCurrent Options: `{', '.join(option for option in self.options)}`")
         except Exception as e:
             print(e)
                     
