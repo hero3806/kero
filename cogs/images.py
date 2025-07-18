@@ -385,10 +385,10 @@ class Images(commands.Cog):
         caption: str = None
     ):
         args = {
-            "vinyl": vinyl,
-            "placement": placement,
-            "size": size,
-            "caption": caption
+            "vinyl": vinyl or None,
+            "placement": placement or None,
+            "size": size or None,
+            "caption": caption or None
         }
         
         img_model = ImageModel(attachment)
