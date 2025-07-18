@@ -1,6 +1,7 @@
 import io
 import json
 import random
+import shlex
 import discord
 from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -102,12 +103,12 @@ class ImageModel():
 
         size = size.lower() if size else "normal"
         size_multiplier = {
-            "small": 0.07,
-            "normal": 0.10,
-            "big": 0.12,
+            "small": 0.15,
+            "normal": 0.25,
+            "big": 0.35
         }.get(size, 0.25)
         
-        advisory_width = int(w * size_multiplier)
+        advisory_width = int(cover_size * size_multiplier)
         aspect_ratio = advisory.width / advisory.height
         advisory_height = int(advisory_width / aspect_ratio)
         advisory = advisory.resize((advisory_width, advisory_height), resample=Image.Resampling.LANCZOS)
@@ -324,20 +325,27 @@ class Images(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
                 
+    def parse_args(self, arg_str):
+        """Parses a string like '--foo bar --baz qux' into a dict."""
+        if not arg_str:
+            return {}
+        tokens = shlex.split(arg_str)  # Handles quotes and spacing properly
+        args = {}
+        key = None
+        for token in tokens:
+            if token.startswith('--'):
+                key = token[2:]
+                args[key] = True  # default to True in case it's a flag like --vinyl
+            elif key:
+                args[key] = token
+                key = None
+        return args
+
     @commands.command()
     async def image(self, ctx:commands.Context, mode,*, args: str = None):
         try:
             print("[KERO] RAW mode:", mode)
             print("[KERO] RAW args:", args)
-            if args:
-                try:
-                    args = json.loads(args)
-                except json.JSONDecodeError as e:
-                    print("[KERO] Failed to parse args JSON:", e)
-                    args = {}
-            else:
-                args = {}
-            print("[KERO] Parsed args:", args)
             attachment = None
             
             if ctx.message.attachments:
@@ -359,7 +367,8 @@ class Images(commands.Cog):
                     
                     if mode == "caption":
                         print("[KERO] Caption Parameter chosen")
-                        buffer = await img_model.get_caption(args)
+                        parsed_args = self.parse_args(args)
+                        buffer = await img_model.get_caption(parsed_args)
                         await ctx.send(file=discord.File(fp=buffer, filename="caption.png"))
                         
                     elif mode == "togif":
@@ -369,7 +378,8 @@ class Images(commands.Cog):
                         
                     elif mode == "album":
                         print("[KERO] Album Parameter chosen")
-                        buffer = await img_model.get_album(args)
+                        parsed_args = self.parse_args(args)
+                        buffer = await img_model.get_album(parsed_args)
                         await ctx.send(file=discord.File(fp=buffer, filename="album.png"))
                     else:
                         await ctx.send(f"This is not an option!\n\nCurrent Options: `{', '.join(option for option in options)}`")
