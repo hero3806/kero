@@ -100,12 +100,12 @@ async def handle_message(request: Request, body: MessageBody):
         return JSONResponse(content={"error": "Client not initialized"}, status_code=500)
 
 
-    #if request.cookies.get("auth") != "loggedin":
-    #    return JSONResponse(content={"error": "Unauthorized"}, status_code=403)
-   
-    #origin = request.headers.get("origin")
-    #if origin != "https://mere-xylina-kerosene-0475a61e.koyeb.app":
-    #    return JSONResponse(content={"error": "Unauthorized origin"}, status_code=403)
+    if request.cookies.get("auth") != "loggedin":
+        return JSONResponse(content={"error": "Unauthorized"}, status_code=403)
+
+    origin = request.headers.get("origin")
+    if origin != "https://mere-xylina-kerosene-0475a61e.koyeb.app":
+        return JSONResponse(content={"error": "Unauthorized origin"}, status_code=403)
     
     cog = client.get_cog("RBchat")
     if cog:
