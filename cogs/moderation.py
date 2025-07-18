@@ -628,7 +628,7 @@ class Moderation(commands.Cog):
 
     
     @commands.has_permissions(manage_guild=True)
-    @commands.hybrid_command(name="rules", description="Shows the current rule list.")
+    @commands.command(name="rules", description="Shows the current rule list.")
     async def rules(self,ctx:commands.Context, ruleType:str=None):
         """Rule template of the basement"""
         try:
