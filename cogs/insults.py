@@ -35,7 +35,7 @@ class Insults(commands.Cog):
                 compliment = data.get("compliment", "i hope you find someone special in your life")
                 
         return compliment
-    
+    """
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         if message.author.bot: return
@@ -60,7 +60,7 @@ class Insults(commands.Cog):
                 close_matches = difflib.get_close_matches(cmd_invoked, all_commands, n=1, cutoff=0.6)
                 if close_matches:
                     await message.reply(f'"{message.content.removeprefix("$")}" 🥀💔', mention_author=False)
-    
+    """
     @commands.command(name="compliment", aliases=["comp"])
     async def compliment(self, ctx:commands.Context):
         replying_to = ctx.message.reference.resolved

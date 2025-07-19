@@ -392,27 +392,30 @@ class Images(commands.Cog):
         }
         
         img_model = ImageModel(attachment)
+        await inter.response.defer(thinking=True)
+        
         if mode.value== "caption":
             print("[KERO] Caption Parameter chosen")
             parsed_args = self.parse_args(args)
             buffer = await img_model.get_caption(parsed_args)
-            await inter.response.send_message(file=discord.File(fp=buffer, filename="caption.png"))
+            await inter.followup.send(file=discord.File(fp=buffer, filename="caption.png"))
             return
+        
         elif mode.value == "togif":
             print("[KERO] togif Parameter chosen")
             buffer = await img_model.get_gif()
-            await inter.response.send_message(file=discord.File(fp=buffer, filename="kero.gif"))
+            await inter.followup.send(file=discord.File(fp=buffer, filename="kero.gif"))
             return
         
         elif mode.value == "album":
             print("[KERO] Album Parameter chosen")
             parsed_args = self.parse_args(args)
             buffer = await img_model.get_album(parsed_args)
-            await inter.response.send_message(file=discord.File(fp=buffer, filename="album.png"))
+            await inter.followup.send(file=discord.File(fp=buffer, filename="album.png"))
             return
         
         else:
-            await inter.response.send_message(
+            await inter.followup.send(
                 "Invalid mode selected.", ephemeral=True
             )
             return
