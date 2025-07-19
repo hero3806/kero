@@ -102,7 +102,7 @@ class ImageModel():
         advisory_path = Resource.get_image("parentaladvisory")
         advisory = Image.open(advisory_path).convert("RGBA")
 
-        size = size.lower() if size else "normal"
+        size = size.lower() if isinstance(size, str) else "normal"
         size_multiplier = {
             "small": 0.15,
             "normal": 0.25,
@@ -242,14 +242,15 @@ class ImageModel():
         try:
             vinyl = args.get("vinyl", None)
             placement = args.get("placement", None)
-            size = args.get("size", "normal").lower() if args else "normal"
+            size = args.get("size", "normal")
+            size = size.lower() if isinstance(size, str) else "normal"
             print("ARGS:", args)
             print("VINYL:", vinyl)
             print("PLACEMENT:", placement)
             print("SIZE:", size)
-            
+
             img_bytes = await self.attachment.read()
-            
+
             if vinyl:
                 return self._generate_album_with_vinyl(img_bytes, placement, size)
             else:
@@ -284,7 +285,7 @@ class ImageModel():
             aspect_ratio = advisory.width / advisory.height
             advisory_height = int(advisory_width / aspect_ratio)
             advisory = advisory.resize((advisory_width, advisory_height), resample=resample_mode)
-            
+
             # Placement logic
             padding = 20
             placement = placement.lower() if placement else "top_right"
@@ -306,11 +307,11 @@ class ImageModel():
 
             # Paste advisory image using its alpha channel
             img.paste(advisory, (advisory_x, advisory_y), advisory)
-            
+
             buffer = io.BytesIO()
             img.save(buffer, format="PNG")
             buffer.seek(0)
-            
+
             return buffer
         except Exception as e:
             print(e)
@@ -384,41 +385,42 @@ class Images(commands.Cog):
         size: app_commands.Choice[str] = None,
         caption: str = None
     ):
-        args = {
-            "vinyl": vinyl or None,
-            "placement": placement.value or None,
-            "size": size.value or None,
-            "caption": caption or None
-        }
-        
-        img_model = ImageModel(attachment)
-        await inter.response.defer(thinking=True)
-        
-        if mode.value== "caption":
-            print("[KERO] Caption Parameter chosen")
-            parsed_args = self.parse_args(args)
-            buffer = await img_model.get_caption(parsed_args)
-            await inter.followup.send(file=discord.File(fp=buffer, filename="caption.png"))
-            return
-        
-        elif mode.value == "togif":
-            print("[KERO] togif Parameter chosen")
-            buffer = await img_model.get_gif()
-            await inter.followup.send(file=discord.File(fp=buffer, filename="kero.gif"))
-            return
-        
-        elif mode.value == "album":
-            print("[KERO] Album Parameter chosen")
-            parsed_args = self.parse_args(args)
-            buffer = await img_model.get_album(parsed_args)
-            await inter.followup.send(file=discord.File(fp=buffer, filename="album.png"))
-            return
-        
-        else:
-            await inter.followup.send(
-                "Invalid mode selected.", ephemeral=True
-            )
-            return
+        try:
+            args = {
+                "vinyl": vinyl or None,
+                "placement": placement.value if placement else None,
+                "size": size.value if size else None,
+                "caption": caption or None
+            }
+            
+            img_model = ImageModel(attachment)
+            await inter.response.defer(thinking=True)
+            
+            if mode.value== "caption":
+                print("[KERO] Caption Parameter chosen")
+                buffer = await img_model.get_caption(args)
+                await inter.followup.send(file=discord.File(fp=buffer, filename="caption.png"))
+                return
+            
+            elif mode.value == "togif":
+                print("[KERO] togif Parameter chosen")
+                buffer = await img_model.get_gif()
+                await inter.followup.send(file=discord.File(fp=buffer, filename="kero.gif"))
+                return
+            
+            elif mode.value == "album":
+                print("[KERO] Album Parameter chosen")
+                buffer = await img_model.get_album(args)
+                await inter.followup.send(file=discord.File(fp=buffer, filename="album.png"))
+                return
+            
+            else:
+                await inter.followup.send(
+                    "Invalid mode selected.", ephemeral=True
+                )
+                return
+        except Exception as e:
+            await inter.followup.send("ERROR: ", e)
         
 
     @commands.command()
