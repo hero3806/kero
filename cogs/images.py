@@ -411,7 +411,11 @@ class Images(commands.Cog):
             await inter.response.send_message(file=discord.File(fp=buffer, filename="album.png"))
             return
         
-        return await inter.response.send_message("ERROR: I don't know how the heck you get this message, but hi :D\n\nyou're probably not in RB but fun fact, i was born in RB, k bye")
+        else:
+            await inter.response.send_message(
+                "Invalid mode selected.", ephemeral=True
+            )
+            return
         
 
     @commands.command()
