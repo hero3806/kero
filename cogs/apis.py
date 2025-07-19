@@ -335,7 +335,7 @@ class APIs(commands.Cog):
             
         return news_items
 
-    def get_meme(self, subreddit:str):
+    def get_meme(self, subreddit:str, is_owner: bool):
         url = f"https://meme-api.com/gimme/{subreddit}"
         try:
             response = requests.get(url, timeout=5)
@@ -352,7 +352,7 @@ class APIs(commands.Cog):
             if "message" in data:
                 return "Meme Not Found", None, "Error fetching meme: " + data["message"]
 
-            if data.get("nsfw", False):
+            if data.get("nsfw", False) and not is_owner:
                 return "🔞 NSFW Content Blocked", None, "The content is marked as NSFW and has been blocked."
             
             # Continue as normal

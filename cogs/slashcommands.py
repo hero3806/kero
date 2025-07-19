@@ -112,7 +112,7 @@ class SlashCommands(commands.Cog):
             else:
                 raise Exception(f"Failed to fetch avatar, status code: {response.status}")
             
-    def get_meme(self, subreddit:str):
+    def get_meme(self, subreddit:str, is_owner: bool):
         url = f"https://meme-api.com/gimme/{subreddit}"
         try:
             response = requests.get(url, timeout=5)
@@ -129,7 +129,7 @@ class SlashCommands(commands.Cog):
             if "message" in data:
                 return "Meme Not Found", None, "Error fetching meme: " + data["message"]
 
-            if data.get("nsfw", False):
+            if data.get("nsfw", False) and not is_owner:
                 return "🔞 NSFW Content Blocked", None, "The content is marked as NSFW and has been blocked."
             
             # Continue as normal
@@ -155,7 +155,10 @@ class SlashCommands(commands.Cog):
         if "r/" in subreddit:
             subreddit = subreddit[2:]
             
-        title, image_url = self.get_meme(subreddit=subreddit)
+        def is_owner():
+            return (inter.user.id == self.client.owner_id)
+        
+        title, image_url = self.get_meme(subreddit=subreddit, is_owner=is_owner())
         embed=discord.Embed(
             title=title,
             color=discord.Color.from_rgb(255, 52, 34)
