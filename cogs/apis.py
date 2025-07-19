@@ -352,7 +352,10 @@ class APIs(commands.Cog):
             if "message" in data:
                 return "Meme Not Found", None, "Error fetching meme: " + data["message"]
 
-            # Continue as normal    
+            if data.get("nsfw", False):
+                return "🔞 NSFW Content Blocked", None, "The content is marked as NSFW and has been blocked."
+            
+            # Continue as normal
             title = data.get("title", "Unknown Meme")
             image_url = data.get("url")
             description = data.get("selftext", "")
@@ -363,7 +366,6 @@ class APIs(commands.Cog):
             print(f"Error fetching meme: {e}")
             return "Meme Not Found", None, "Error fetching meme"
         
-    @commands.is_owner()
     @commands.command()
     async def reddit(self, ctx:commands.Context,*,subreddit:str):
         try:
