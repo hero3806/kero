@@ -363,6 +363,7 @@ class APIs(commands.Cog):
             print(f"Error fetching meme: {e}")
             return "Meme Not Found", None, "Error fetching meme"
         
+    @commands.is_owner()
     @commands.command()
     async def reddit(self, ctx:commands.Context,*,subreddit:str):
         try:
