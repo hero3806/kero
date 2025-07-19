@@ -386,25 +386,25 @@ class Images(commands.Cog):
     ):
         args = {
             "vinyl": vinyl or None,
-            "placement": placement or None,
-            "size": size or None,
+            "placement": placement.value or None,
+            "size": size.value or None,
             "caption": caption or None
         }
         
         img_model = ImageModel(attachment)
-        if mode == "caption":
+        if mode.value== "caption":
             print("[KERO] Caption Parameter chosen")
             parsed_args = self.parse_args(args)
             buffer = await img_model.get_caption(parsed_args)
             await inter.response.send_message(file=discord.File(fp=buffer, filename="caption.png"))
             return
-        elif mode == "togif":
+        elif mode.value == "togif":
             print("[KERO] togif Parameter chosen")
             buffer = await img_model.get_gif()
             await inter.response.send_message(file=discord.File(fp=buffer, filename="kero.gif"))
             return
         
-        elif mode == "album":
+        elif mode.value == "album":
             print("[KERO] Album Parameter chosen")
             parsed_args = self.parse_args(args)
             buffer = await img_model.get_album(parsed_args)
