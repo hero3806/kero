@@ -114,9 +114,34 @@ class SlashCommands(commands.Cog):
             
     def get_meme(self, subreddit:str):
         url = f"https://meme-api.com/gimme/{subreddit}"
-        response = requests.get(url).json()
-        
-        return response["title"], response["url"]
+        try:
+            response = requests.get(url, timeout=5)
+            
+            if response.status_code != 200:
+                return "Meme Not Found", None, f"Error fetching meme: HTTP {response.status_code}"
+
+            try:
+                data = response.json()
+            except ValueError:
+                return "Meme Not Found", None, "Error fetching meme: Invalid JSON returned"
+
+            # Check for API-specific error messages
+            if "message" in data:
+                return "Meme Not Found", None, "Error fetching meme: " + data["message"]
+
+            if data.get("nsfw", False):
+                return "🔞 NSFW Content Blocked", None, "The content is marked as NSFW and has been blocked."
+            
+            # Continue as normal
+            title = data.get("title", "Unknown Meme")
+            image_url = data.get("url")
+            description = data.get("selftext", "")
+
+            return title, image_url, description
+
+        except Exception as e:
+            print(f"Error fetching meme: {e}")
+            return "Meme Not Found", None, "Error fetching meme"
             
     @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     @discord.app_commands.user_install()
