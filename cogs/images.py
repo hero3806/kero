@@ -397,17 +397,19 @@ class Images(commands.Cog):
             parsed_args = self.parse_args(args)
             buffer = await img_model.get_caption(parsed_args)
             await inter.response.send_message(file=discord.File(fp=buffer, filename="caption.png"))
-            
+            return
         elif mode == "togif":
             print("[KERO] togif Parameter chosen")
             buffer = await img_model.get_gif()
             await inter.response.send_message(file=discord.File(fp=buffer, filename="kero.gif"))
-            
+            return
+        
         elif mode == "album":
             print("[KERO] Album Parameter chosen")
             parsed_args = self.parse_args(args)
             buffer = await img_model.get_album(parsed_args)
             await inter.response.send_message(file=discord.File(fp=buffer, filename="album.png"))
+            return
         
         return await inter.response.send_message("ERROR: I don't know how the heck you get this message, but hi :D\n\nyou're probably not in RB but fun fact, i was born in RB, k bye")
         
