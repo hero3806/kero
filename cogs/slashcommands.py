@@ -156,7 +156,7 @@ class SlashCommands(commands.Cog):
             subreddit = subreddit[2:]
             
         def is_owner():
-            return (inter.user.id == self.client.owner_id)
+            return (inter.user.id == 725371378517147668)
         
         title, image_url, _ = self.get_meme(subreddit=subreddit, is_owner=is_owner())
         embed=discord.Embed(
