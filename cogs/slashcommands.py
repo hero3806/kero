@@ -158,7 +158,7 @@ class SlashCommands(commands.Cog):
         def is_owner():
             return (inter.user.id == self.client.owner_id)
         
-        title, image_url = self.get_meme(subreddit=subreddit, is_owner=is_owner())
+        title, image_url, _ = self.get_meme(subreddit=subreddit, is_owner=is_owner())
         embed=discord.Embed(
             title=title,
             color=discord.Color.from_rgb(255, 52, 34)

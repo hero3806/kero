@@ -371,27 +371,23 @@ class APIs(commands.Cog):
         try:
             if "r/" in subreddit:
                 subreddit = subreddit[2:]
-
-            title, image_url, description = self.get_meme(subreddit=subreddit)
-
-            embed = discord.Embed(
+                
+            def is_owner():
+                return (ctx.author.id == self.client.owner_id)
+            
+            title, image_url, _ = self.get_meme(subreddit=subreddit, is_owner=is_owner())
+            embed=discord.Embed(
                 title=title,
                 color=discord.Color.from_rgb(255, 52, 34)
             )
-
-            if image_url and image_url.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp")):  
-                embed.set_image(url=image_url)  
-            elif description:  
-                embed.description = description[:4096] 
-            else:  
-                embed.description = "No image or description available."
-
-            embed.set_footer(text=f"From r/{subreddit}") 
-
+            
+            embed.set_image(url=image_url)
+            embed.set_footer(text=f"From `r/{subreddit}`")
+            
             await ctx.send(embed=embed)
         except Exception as e:
-            print(f"Error in /reddit command: {e}")
-            await ctx.send("An error occurred while fetching the meme.")
+            print(e)
+        
             
     @commands.command()
     async def news(self, ctx:commands.Context, *, args: str = None):
