@@ -82,34 +82,6 @@ class Fun(commands.Cog):
             counts = {}
             
         return counts
-    
-    def get_meme(self, subreddit:str):
-        url = f"https://meme-api.com/gimme/{subreddit}"
-        try:
-            response = requests.get(url, timeout=5)
-            
-            if response.status_code != 200:
-                return "Meme Not Found", None, f"Error fetching meme: HTTP {response.status_code}"
-
-            try:
-                data = response.json()
-            except ValueError:
-                return "Meme Not Found", None, "Error fetching meme: Invalid JSON returned"
-
-            # Check for API-specific error messages
-            if "message" in data:
-                return "Meme Not Found", None, "Error fetching meme: " + data["message"]
-
-            # Continue as normal    
-            title = data.get("title", "Unknown Meme")
-            image_url = data.get("url")
-            description = data.get("selftext", "")
-
-            return title, image_url, description
-
-        except Exception as e:
-            print(f"Error fetching meme: {e}")
-            return "Meme Not Found", None, "Error fetching meme"
         
     @commands.Cog.listener()
     async def on_ready(self):
@@ -466,6 +438,10 @@ class Fun(commands.Cog):
             await ctx.send(f":white_check_mark: Command `${command}` deleted.")
         except Exception as e:
             print(e)
+    
+    @commands.command()
+    async def duck(self, ctx:commands.Context):
+        await ctx.send("https://tenor.com/view/duck-sigma-duck-money-duck-duck-money-duck-sigma-gif-17190389745518007712")
         
 async def setup(bot):
     await bot.add_cog(Fun(bot))

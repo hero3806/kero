@@ -21,3 +21,5 @@ asyncpg
 feedparser
 pyspellchecker
 lyricsgenius
+lavalink
+interactions-lavalink

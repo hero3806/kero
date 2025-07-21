@@ -8,3 +8,4 @@ credentials.json
 secrets
 Unstable/lastfm.py
 imports/lastfmcallback.py
+.cache

@@ -21,6 +21,7 @@ token1 = os.getenv(TOKEN1)
 token2 = os.getenv(TOKEN2)
 
 intents = discord.Intents.all() 
+intents.voice_states = True
 
 client=commands.Bot(command_prefix=PREFIX, intents=intents)
 foxy=commands.Bot(command_prefix=FOXY_PREFIX, intents=intents)
