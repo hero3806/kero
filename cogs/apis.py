@@ -464,7 +464,7 @@ class APIs(commands.Cog):
                 
                 return [{
                     "title": "Meme Not Found",
-                    "url": "https://ibb.co/WL6ffsw",  # Placeholder image
+                    "url": "https://i.ibb.co/KJXWWmk/Untitled-32.png",  # Placeholder image
                     "error": f"HTTP {response.status_code}"
                 }]
 
@@ -473,7 +473,7 @@ class APIs(commands.Cog):
             except ValueError:
                 return [{
                     "title": "Post Not Found",
-                    "url": "https://ibb.co/WL6ffsw",  # Placeholder image
+                    "url": "https://i.ibb.co/KJXWWmk/Untitled-32.png",  # Placeholder image
                     "error": f"No Post was found"
                 }]
 
@@ -483,7 +483,7 @@ class APIs(commands.Cog):
                 
                 return [{
                     "title": "Post Error",
-                    "url": "https://ibb.co/WL6ffsw",  # Placeholder image
+                    "url": "https://i.ibb.co/KJXWWmk/Untitled-32.png",  # Placeholder image
                     "error": f"Error Message: {data['message']}"
                 }]
 
@@ -494,7 +494,7 @@ class APIs(commands.Cog):
             if not posts:
                 return [{
                     "title": "🔞 No SFW Posts",
-                    "url": "https://ibb.co/WL6ffsw",  # Placeholder image
+                    "url": "https://i.ibb.co/KJXWWmk/Untitled-32.png",  # Placeholder image
                     "error": f"No SFW Posts were found."
                 }]
 
@@ -506,7 +506,7 @@ class APIs(commands.Cog):
             print(f"Error fetching meme: {e}")
             return [{
                 "title": "Meme Not Found",
-                "url": "https://ibb.co/WL6ffsw",
+                "url": "https://i.ibb.co/KJXWWmk/Untitled-32.png",
                 "error": "An unexpected error occurred while fetching memes."
             }]
         
