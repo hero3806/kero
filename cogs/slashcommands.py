@@ -7,6 +7,7 @@ import discord
 from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 import requests
+from cogs.apis import PaginationView
 from imports.resourcefinder import Resource
 
 class SlashCommands(commands.Cog):
@@ -159,14 +160,13 @@ class SlashCommands(commands.Cog):
             def is_owner():
                 return (inter.user.id == 725371378517147668)
             
-            cog = self.client.get_cog("apis")
+            cog = self.client.get_cog("APIs")
             posts = cog.get_meme(subreddit=subreddit, is_owner=is_owner())
 
-            view = cog.PaginationView(posts=posts, subreddit=subreddit)
+            view = PaginationView(posts=posts, subreddit=subreddit)
             
             first = posts[0]
             embed = view.render_embed(first['title'], first['url'])
-            
             
             await inter.followup.send(embed=embed, view=view)
             
