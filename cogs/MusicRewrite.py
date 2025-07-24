@@ -1,54 +1,165 @@
 import datetime
+import os
 import traceback
 import discord
 from discord.ext import commands
+from discord import FFmpegOpusAudio
 import lavalink
 from lavalink.errors import ClientError
 from lavalink.events import TrackStartEvent
 import spotipy
 from spotipy.oauth2 import SpotifyClientCredentials
 
-
-class Controller(discord.ui.View):
-    def __init__(self, *, timeout = None, player: lavalink.DefaultPlayer):
+class ControllerView(discord.ui.View):
+    def __init__(self, *, timeout = 800, player: lavalink.DefaultPlayer):
         super().__init__(timeout=timeout)
         self.player = player
         
     @discord.ui.button(style=discord.ButtonStyle.danger, label="Stop")
-    async def stop_button(self, inter:discord.Interaction):
+    async def stop_button(self, inter:discord.Interaction, button: discord.ui.Button):
         try:
             if self.player:
                 await inter.response.defer()
                 await self.player.stop()
                 self.player.queue.clear()
-                await inter.response.send_message(f"🛑 Stopped all music!\n`Requested By: `{inter.user.display_name}")
+                await inter.followup.send(f"🛑 Stopped all music!\n`Requested By: {inter.user.display_name}`")
+                return
+            
+            await inter.followup.send("Something went wrong.")
         except Exception as e:
             print(e)
-            
+            if not inter.response.is_done():
+                await inter.response.send_message("An error occurred.", ephemeral=True)
+                
     @discord.ui.button(style=discord.ButtonStyle.green, label="Skip ⏭️")
-    async def skip_button(self, inter:discord.Interaction):
+    async def skip_button(self, inter:discord.Interaction, button: discord.ui.Button):
         try:
             if self.player:
                 await inter.response.defer()
                 self.player.skip()
-                await inter.response.send_message(f"Skipped to `{self.player.current.title}`!\n`Requested By: `{inter.user.display_name}")
+                await inter.followup.send(f"Skipped to `{self.player.current.title}`!\n\n`Requested By: {inter.user.display_name}`")
+                return
+            
+            await inter.followup.send("Something went wrong.")
         except Exception as e:
             print(e)
+            if not inter.response.is_done():
+                await inter.response.send_message("An error occurred.", ephemeral=True)
             
-    @discord.ui.button(style=discord.ButtonStyle.green, label="Loop 🔄")
-    async def loop_button(self, inter:discord.Interaction):
+    @discord.ui.button(style=discord.ButtonStyle.green, label="Loop Track 🔄")
+    async def loop_song_button(self, inter:discord.Interaction, button: discord.ui.Button):
         try:
             if self.player:
                 await inter.response.defer()
-                self.player.loop = True
-                await inter.response.send_message(f"Looping Current Song: `{self.player.current.title}`!\n\n`Requested By: `{inter.user.display_name}")
+                self.player.set_loop(loop=1)
+
+                # Create Turn Off Loop button
+                off_loop_button = discord.ui.Button(style=discord.ButtonStyle.red, label="Turn Off Loop 🔁")
+
+                async def disable_loop(interaction: discord.Interaction):
+                    try:
+                        off_loop_button.disabled = True
+                        self.player.set_loop(loop=0)
+                        await interaction.response.send_message(
+                            f"🔁 Loop mode turned off!\n\n`Requested By: {interaction.user.display_name}`",
+                            ephemeral=True
+                        )
+                    except Exception as e:
+                        print("[Loop Off ERROR]:", e)
+                        if not interaction.response.is_done():
+                            await interaction.response.send_message("An error occurred.", ephemeral=True)
+
+                off_loop_button.callback = disable_loop
+                dynamic_view = discord.ui.View(timeout=30)
+                dynamic_view.add_item(off_loop_button)
+                await inter.followup.send(f"Looping Current Song: `{self.player.current.title}`!\n\n`Requested By: {inter.user.display_name}`", view=dynamic_view)
+                return
+            
+            await inter.followup.send("Something went wrong.")
         except Exception as e:
             print(e)
+            if not inter.response.is_done():
+                await inter.response.send_message("An error occurred.", ephemeral=True)
+                
+    @discord.ui.button(style=discord.ButtonStyle.green, label="Loop Queue 🔄")
+    async def loop_queue_button(self, inter:discord.Interaction, button: discord.ui.Button):
+        try:
+            if self.player:
+                await inter.response.defer()
+                self.player.set_loop(loop=2)
+                
+                # Create Turn Off Loop button
+                off_loop_button = discord.ui.Button(style=discord.ButtonStyle.red, label="Turn Off Loop 🔁")
+
+                async def disable_loop(interaction: discord.Interaction):
+                    try:
+                        off_loop_button.disabled = True
+                        self.player.set_loop(loop=0)
+                        await interaction.response.send_message(
+                            f"🔁 Loop mode turned off!\n\n`Requested By: {interaction.user.display_name}`",
+                            ephemeral=True
+                        )
+                    except Exception as e:
+                        print("[Loop Off ERROR]:", e)
+                        if not interaction.response.is_done():
+                            await interaction.response.send_message("An error occurred.", ephemeral=True)
+
+                off_loop_button.callback = disable_loop
+                dynamic_view = discord.ui.View(timeout=30)
+                dynamic_view.add_item(off_loop_button)
+                await inter.followup.send(f"🚶‍♂️‍➡️🚶‍♂️‍➡️Looping Current Queue!\n\n`Requested By: {inter.user.display_name}`", view=dynamic_view)
+                return
+            
+            await inter.followup.send("Something went wrong.")
+        except Exception as e:
+            print(e)
+            if not inter.response.is_done():
+                await inter.response.send_message("An error occurred.", ephemeral=True)
             
     @discord.ui.button(style=discord.ButtonStyle.grey, label="Pause ⏸️")
-    async def pause_button(self, inter:discord.Interaction):
-        print("wip")
-                
+    async def pause_button(self, inter:discord.Interaction, button: discord.ui.Button):
+        if self.player:
+            await inter.response.defer()
+            self.player.set_pause(pause=True)
+            
+            unpause_button = discord.ui.Button(style=discord.ButtonStyle.red, label="Turn Off Loop 🔁")
+            async def unpause(interaction: discord.Interaction):
+                    try:
+                        unpause_button.disabled = True
+                        self.player.set_pause(pause=False)
+                        await interaction.response.send_message(
+                            f"▶️ Unpaused!\n\n`Requested By: {interaction.user.display_name}`",
+                            ephemeral=True
+                        )
+                    except Exception as e:
+                        print("[Unpause ERROR]:", e)
+                        if not interaction.response.is_done():
+                            await interaction.response.send_message("An error occurred.", ephemeral=True)
+
+            unpause_button.callback = unpause
+            dynamic_view = discord.ui.View(timeout=30)
+            dynamic_view.add_item(unpause_button)
+            
+            await inter.followup.send(f"Pausing Current Song: `{self.player.current.title}`!\n\n`Requested By: {inter.user.display_name}`", view=dynamic_view)
+            return
+        
+        await inter.followup.send("Something went wrong.")
+        
+    @discord.ui.button(style=discord.ButtonStyle.green, label="Start Over")
+    async def start_over(self, inter:discord.Interaction, button: discord.ui.Button):
+        print(f"[DEBUG] Start Over clicked by {inter.user}")
+        try:
+            if self.player:
+                await inter.response.defer()
+                self.player.play(self.player.current)
+                await inter.followup.send(f"Starting Over Current Song: `{self.player.current.title}`!\n\n`Requested By: {inter.user.display_name}`")
+                return
+            
+            await inter.followup.send("Something went wrong.")
+        except Exception as e:
+            print("[Start Over ERROR]:", e)
+            if not inter.response.is_done():
+                await inter.response.send_message("An error occurred.", ephemeral=True)
 
 class LavalinkVoiceClient(discord.VoiceProtocol):
     """
@@ -163,11 +274,12 @@ class Music(commands.Cog):
             if "youtube.com/watch?v=" in query or "youtu.be/" in query or "https://www.youtube.com/shorts" in query:
                 return query
             # Use Spotify Client IF AND ONLY IF it's a spotify link
+            
             if "https://open.spotify.com" in query:
                 
                 # Spotify Credentials
-                client_id = "ef70920026c2446589b90a2e49338da4"
-                client_secret = "0eec6db72a32406c8372a2e1d6bbf455"
+                client_id = os.getenv("CLIENT_ID")
+                client_secret = os.getenv("CLIENT_SECRET")
                 spotify = spotipy.Spotify(auth_manager=SpotifyClientCredentials(client_id=client_id,client_secret=client_secret))
                 
                 if "track" in query:
@@ -178,6 +290,7 @@ class Music(commands.Cog):
                     
                     term = self._build_spotify_query(song)
                     print("[DEBUG] Spotify Query:", term)
+                    
                     return f"ytsearch:{term}"
                 
                 if "playlist" in query:
@@ -192,7 +305,7 @@ class Music(commands.Cog):
                         if not track_data:
                             continue
                         track_query = self._build_spotify_query(track_data)
-                        tracks.append(f"ytsearch:{track_query}")
+                        tracks.append(f"ytsearch:{track_query}", track_data['album']['images'][0]['url'])
                     
                     return tracks
                 
@@ -206,7 +319,7 @@ class Music(commands.Cog):
                     tracks = []
                     for track_data in album["items"]:
                         track_query = self._build_spotify_query(track_data)
-                        tracks.append(f"ytsearch:{track_query}")
+                        tracks.append((f"ytsearch:{track_query}", track_data['album']['images'][0]['url']))
                         
                     return tracks
                 
@@ -256,6 +369,7 @@ class Music(commands.Cog):
     @commands.Cog.listener()
     async def on_ready(self):
         await self.client.wait_until_ready()
+
         if not hasattr(self.client, "music"):
             self.client.music = lavalink.Client(self.client.user.id)
             self.client.music.add_node(
@@ -289,15 +403,38 @@ class Music(commands.Cog):
         if not channel:
             return
 
-        view = Controller(player=player)
+        view = ControllerView(player=player)
         embed = self.get_play_embed(event.track)
         
-        await channel.send(embed=embed)
+        await channel.send(embed=embed, view=view)
             
     
     @commands.command(name="play", aliases=["p"])
-    async def play(self, ctx:commands.Context,*, query:str):
+    async def play(self, ctx:commands.Context,*, query:str= None):
         try:
+            if not query and not ctx.message.attachments: return
+            
+            attachments = ctx.message.attachments
+
+            for attachment in attachments:
+                if attachment.content_type and (
+                    attachment.content_type.startswith("video/") or 
+                    attachment.content_type.startswith("audio/")
+                ):
+                    print("This is an attachment!")
+                    if not ctx.voice_client:
+                        vc_client = await ctx.author.voice.channel.connect()
+                    
+                    FFMPEG_OPTIONS = {
+                        'before_options': '-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5',
+                        'options': '-vn',
+                    }
+                    
+                    vc_client.play(
+                        FFmpegOpusAudio(source=attachment.url, options=FFMPEG_OPTIONS)
+                    )
+                    return
+                    
             player = self.client.music.player_manager.create(ctx.guild.id)
 
             if not ctx.voice_client:
@@ -350,7 +487,7 @@ class Music(commands.Cog):
             player.queue.clear()
             await ctx.send("🛑 Stopped all music!")
         
-    @commands.command(name="disconnect", aliases=["leave", "l"])
+    @commands.command(name="disconnect", aliases=["leave", "dc"])
     async def leave(self, ctx:commands.Context):
         player = self.client.music.player_manager.get(ctx.guild.id)
         if ctx.voice_client:
@@ -374,7 +511,7 @@ class Music(commands.Cog):
         current = player.current
         description = ""
         if current:
-            description += f"## ▶️ Now Playing: {current['title']} - `{self.format_duration(current['duration'])}`\n"
+            description += f"### ▶️ Now Playing: {current['title']} - `{self.format_duration(current['duration'])}`\n"
             
         embed = discord.Embed(
             title="Song Queue",
@@ -390,6 +527,55 @@ class Music(commands.Cog):
         embed.add_field(name="Song List:", value=description[:1024])
         await ctx.send(embed=embed)
         
-
+    @commands.command(name="pause")
+    async def pause(self, ctx:commands.Context):
+        player = self.client.music.player_manager.get(ctx.guild.id)
+        if not player.current:
+            return await ctx.send("Play a song to Pause!")
+        
+        player.set_pause(pause=True)
+        
+        await ctx.send("Paused the current song")
+        
+    @commands.command(name="unpause")
+    async def unpause(self, ctx:commands.Context):
+        player = self.client.music.player_manager.get(ctx.guild.id)
+        if not player.current:
+            return await ctx.send("Play a song to Unpause!")
+        
+        player.set_pause(pause=False)
+        
+        await ctx.send("Unpaused the current song")
+        
+    @commands.command(name="loop", aliases=['l'])
+    async def loop(self, ctx:commands.Context, mode:str):
+        player = self.client.music.player_manager.get(ctx.guild.id)
+        
+        if not player.current:
+            return await ctx.send("Play a song to loop!")
+        
+        if mode == "song":
+            player.set_loop(loop=1)
+            await ctx.send(f"Looping Current Song: {player.current.title}")
+            
+        elif mode == "queue" or mode == "q":
+            player.set_loop(loop=2)
+            await ctx.send(f"🚶‍♂️‍➡️🚶‍♂️‍➡️Looping Entire Queue")
+        
+        else:
+            player.set_loop(loop=1)
+            await ctx.send(f"Looping Current Song: **{player.current.title}**")
+            
+    @commands.command(name="startover")
+    async def startover(self, ctx:commands.Context):
+        player = self.client.music.player_manager.get(ctx.guild.id)
+        if not player.current:
+            return await ctx.send("Play a song to start over!")
+        
+        player.play(player.current)
+        
+        await ctx.send("🔃 Starting over Current Song!")
+            
+            
 async def setup(bot:commands.Bot):
     await bot.add_cog(Music(bot))

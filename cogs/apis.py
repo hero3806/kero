@@ -4,7 +4,6 @@ import re
 import shlex
 import time
 from urllib.parse import parse_qs, quote, unquote, urlparse
-import aiohttp
 from bs4 import BeautifulSoup
 import discord
 from discord.ext import commands
@@ -12,6 +11,127 @@ import feedparser
 import requests
 
 from imports.resourcefinder import Resource
+
+class PaginationView(discord.ui.View):
+    def __init__(self, posts: list, subreddit: str):
+        super().__init__(timeout=None)
+        self.posts = posts
+        self.page = 0
+        self.subreddit = subreddit
+        
+        if len(posts) <= 1:
+            for child in self.children:
+                if isinstance(child, discord.ui.Button) and (child.label == ">" or child.label == ">>"):
+                    child.disabled = True
+
+    def render_embed(self, title, image_url):
+        embed=discord.Embed(
+            title=title,
+            color=discord.Color.from_rgb(255, 52, 34)
+        )
+        
+        embed.set_image(url=image_url)
+        embed.set_footer(text=f"Page {self.page+1}/{len(self.posts)} - From `r/{self.subreddit}`")
+        
+        return embed
+    
+    def get_post_details(self, post):
+        return post.get('title', None), post.get('url', None)
+    
+    def refresh_buttons(self):
+        total_pages = len(self.posts)
+
+        for item in self.children:
+            if not isinstance(item, discord.ui.Button):
+                continue
+
+            if item.label == "<<":
+                item.disabled = self.page == 0
+            elif item.label == "<":
+                item.disabled = self.page == 0
+            elif item.label == ">":
+                item.disabled = self.page >= total_pages - 1
+            elif item.label == ">>":
+                item.disabled = self.page >= total_pages - 1
+    
+    @discord.ui.button(style=discord.ButtonStyle.blurple, label="<<", disabled=True)
+    async def first_page(self, inter:discord.Interaction, button: discord.ui.Button):
+        if self.page != 0:
+            self.page = 0
+            
+            post = self.posts[self.page]
+
+            title, image_url = self.get_post_details(post)
+            
+            self.page = 0
+            
+            embed=self.render_embed(title, image_url)
+            
+            if post.get("error", None):
+                embed.description = post.get("error", None)
+                embed.color = discord.Color.red()
+                
+            self.refresh_buttons()
+            await inter.response.edit_message(embed=embed, view=self)
+            
+    @discord.ui.button(style=discord.ButtonStyle.blurple, label="<", disabled=True)
+    async def back_page(self, inter:discord.Interaction, button: discord.ui.Button):
+        if self.page != 0:
+            self.page -= 1
+            
+            post = self.posts[self.page]
+            
+            title, image_url = self.get_post_details(post)
+            
+            embed=self.render_embed(title, image_url)
+            
+            if post.get("error", None):
+                embed.description = post.get("error", None)
+                embed.color = discord.Color.red()
+                
+            self.refresh_buttons()
+            await inter.response.edit_message(embed=embed, view=self)
+            
+    @discord.ui.button(style=discord.ButtonStyle.blurple, label=">")
+    async def next_page(self, inter:discord.Interaction, button: discord.ui.Button):
+        try:
+            if self.page < len(self.posts)-1:
+                self.page += 1
+                
+                post = self.posts[self.page]
+                
+                title, image_url = self.get_post_details(post)
+                
+                embed=self.render_embed(title, image_url)
+                
+                if post.get("error", None):
+                    embed.description = post.get("error", None)
+                    embed.color = discord.Color.red()
+                    
+                self.refresh_buttons()
+                await inter.response.edit_message(embed=embed, view=self)
+        except Exception as e:
+            print(e)
+            await inter.response.edit_message("An error occured!", view=self)
+            
+    @discord.ui.button(style=discord.ButtonStyle.blurple, label=">>")
+    async def last_page(self, inter:discord.Interaction, button: discord.ui.Button):
+        if self.page < len(self.posts)-1:
+            self.page = len(self.posts)-1
+            
+            post = self.posts[self.page]
+            
+            title, image_url = self.get_post_details(post)
+            
+            embed=self.render_embed(title, image_url)
+            
+            if post.get("error", None):
+                embed.description = post.get("error", None)
+                embed.color = discord.Color.red()
+                
+            self.refresh_buttons()
+            await inter.response.edit_message(embed=embed, view=self)
+
 
 class LyricsFetcher:
     def __init__(self, genius_token):
@@ -336,35 +456,59 @@ class APIs(commands.Cog):
         return news_items
 
     def get_meme(self, subreddit:str, is_owner: bool):
-        url = f"https://meme-api.com/gimme/{subreddit}"
+        url = f"https://meme-api.com/gimme/{subreddit}/10"
         try:
             response = requests.get(url, timeout=5)
             
             if response.status_code != 200:
-                return "Meme Not Found", None, f"Error fetching meme: HTTP {response.status_code}"
+                
+                return [{
+                    "title": "Meme Not Found",
+                    "url": "https://ibb.co/WL6ffsw",  # Placeholder image
+                    "error": f"HTTP {response.status_code}"
+                }]
 
             try:
                 data = response.json()
             except ValueError:
-                return "Meme Not Found", None, "Error fetching meme: Invalid JSON returned"
+                return [{
+                    "title": "Post Not Found",
+                    "url": "https://ibb.co/WL6ffsw",  # Placeholder image
+                    "error": f"No Post was found"
+                }]
+
 
             # Check for API-specific error messages
             if "message" in data:
-                return "Meme Not Found", None, "Error fetching meme: " + data["message"]
+                
+                return [{
+                    "title": "Post Error",
+                    "url": "https://ibb.co/WL6ffsw",  # Placeholder image
+                    "error": f"Error Message: {data['message']}"
+                }]
 
-            if data.get("nsfw", False) and not is_owner:
-                return "🔞 NSFW Content Blocked", None, "The content is marked as NSFW and has been blocked."
+            posts = data.get("memes", [])
+            if not is_owner:
+                posts = [post for post in posts if not post.get("nsfw", False)]
+                
+            if not posts:
+                return [{
+                    "title": "🔞 No SFW Posts",
+                    "url": "https://ibb.co/WL6ffsw",  # Placeholder image
+                    "error": f"No SFW Posts were found."
+                }]
+
             
             # Continue as normal
-            title = data.get("title", "Unknown Meme")
-            image_url = data.get("url")
-            description = data.get("selftext", "")
-
-            return title, image_url, description
+            return posts
 
         except Exception as e:
             print(f"Error fetching meme: {e}")
-            return "Meme Not Found", None, "Error fetching meme"
+            return [{
+                "title": "Meme Not Found",
+                "url": "https://ibb.co/WL6ffsw",
+                "error": "An unexpected error occurred while fetching memes."
+            }]
         
     @commands.command()
     async def reddit(self, ctx:commands.Context,*,subreddit:str):
@@ -375,16 +519,15 @@ class APIs(commands.Cog):
             def is_owner():
                 return (ctx.author.id == 725371378517147668)
             
-            title, image_url, _ = self.get_meme(subreddit=subreddit, is_owner=is_owner())
-            embed=discord.Embed(
-                title=title,
-                color=discord.Color.from_rgb(255, 52, 34)
-            )
+            posts = self.get_meme(subreddit=subreddit, is_owner=is_owner())
+
+            view = PaginationView(posts=posts, subreddit=subreddit)
             
-            embed.set_image(url=image_url)
-            embed.set_footer(text=f"From `r/{subreddit}`")
+            first = posts[0]
+            embed = view.render_embed(first['title'], first['url'])
             
-            await ctx.send(embed=embed)
+            
+            await ctx.send(embed=embed, view=view)
         except Exception as e:
             print(e)
         

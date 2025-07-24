@@ -11,6 +11,9 @@ from discord.ext import commands
 from googletrans import Translator
 from discord.ext import commands
 from imports.keep_alive import start_web_server
+from dotenv import load_dotenv
+
+load_dotenv()
 
 TOKEN1 = 'TOKEN1'
 TOKEN2 = 'TOKEN2'
@@ -31,7 +34,7 @@ apiserver.client = foxy
 client.description="An all-in-one bot with features such as Games, Karma, Grabbers[Profile Pics, etc.] and moderation!"
 client.help_command=None
 foxy.help_command=None
-
+    
 LOCK_FILE = "bot.lock"
 lock_file = None
 

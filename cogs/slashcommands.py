@@ -152,22 +152,26 @@ class SlashCommands(commands.Cog):
     async def reddit(self, inter:discord.Interaction, subreddit:str):
         await inter.response.defer(thinking=True)
         
-        if "r/" in subreddit:
-            subreddit = subreddit[2:]
+        try:
+            if "r/" in subreddit:
+                subreddit = subreddit[2:]
+                
+            def is_owner():
+                return (inter.user.id == 725371378517147668)
             
-        def is_owner():
-            return (inter.user.id == 725371378517147668)
-        
-        title, image_url, _ = self.get_meme(subreddit=subreddit, is_owner=is_owner())
-        embed=discord.Embed(
-            title=title,
-            color=discord.Color.from_rgb(255, 52, 34)
-        )
-        
-        embed.set_image(url=image_url)
-        embed.set_footer(text=f"From `r/{subreddit}`")
-        
-        await inter.followup.send(embed=embed)
+            cog = self.client.get_cog("apis")
+            posts = cog.get_meme(subreddit=subreddit, is_owner=is_owner())
+
+            view = cog.PaginationView(posts=posts, subreddit=subreddit)
+            
+            first = posts[0]
+            embed = view.render_embed(first['title'], first['url'])
+            
+            
+            await inter.followup.send(embed=embed, view=view)
+            
+        except Exception as e:
+            print(e)
         
     @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     @discord.app_commands.user_install()
