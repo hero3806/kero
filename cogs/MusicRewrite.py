@@ -305,7 +305,7 @@ class Music(commands.Cog):
                         if not track_data:
                             continue
                         track_query = self._build_spotify_query(track_data)
-                        tracks.append(f"ytsearch:{track_query}", track_data['album']['images'][0]['url'])
+                        tracks.append(f"ytsearch:{track_query}")
                     
                     return tracks
                 
@@ -319,7 +319,7 @@ class Music(commands.Cog):
                     tracks = []
                     for track_data in album["items"]:
                         track_query = self._build_spotify_query(track_data)
-                        tracks.append((f"ytsearch:{track_query}", track_data['album']['images'][0]['url']))
+                        tracks.append(f"ytsearch:{track_query}")
                         
                     return tracks
                 
@@ -442,7 +442,9 @@ class Music(commands.Cog):
 
             player.channel_id = ctx.author.voice.channel.id
             player.ctx_channel = ctx.channel.id
+            print("[DEBUG] Raw query:", query)
             term = self.get_term(query)
+            print("[DEBUG] Processed term:", term)
 
             if isinstance(term, list):
 
