@@ -36,7 +36,7 @@ class ControllerView(discord.ui.View):
         try:
             if self.player:
                 await inter.response.defer()
-                self.player.skip()
+                await self.player.skip()
                 await inter.followup.send(f"Skipped to `{self.player.current.title}`!\n\n`Requested By: {inter.user.display_name}`")
                 return
             
@@ -120,13 +120,13 @@ class ControllerView(discord.ui.View):
     async def pause_button(self, inter:discord.Interaction, button: discord.ui.Button):
         if self.player:
             await inter.response.defer()
-            self.player.set_pause(pause=True)
+            await self.player.set_pause(pause=True)
             
             unpause_button = discord.ui.Button(style=discord.ButtonStyle.red, label="Turn Off Loop 🔁")
             async def unpause(interaction: discord.Interaction):
                     try:
                         unpause_button.disabled = True
-                        self.player.set_pause(pause=False)
+                        await self.player.set_pause(pause=False)
                         await interaction.response.send_message(
                             f"▶️ Unpaused!\n\n`Requested By: {interaction.user.display_name}`",
                             ephemeral=True
@@ -535,7 +535,7 @@ class Music(commands.Cog):
         if not player.current:
             return await ctx.send("Play a song to Pause!")
         
-        player.set_pause(pause=True)
+        await player.set_pause(pause=True)
         
         await ctx.send("Paused the current song")
         
@@ -545,7 +545,7 @@ class Music(commands.Cog):
         if not player.current:
             return await ctx.send("Play a song to Unpause!")
         
-        player.set_pause(pause=False)
+        await player.set_pause(pause=False)
         
         await ctx.send("Unpaused the current song")
         

@@ -511,13 +511,15 @@ class APIs(commands.Cog):
             }]
         
     @commands.command()
-    async def reddit(self, ctx:commands.Context,*,subreddit:str):
+    async def reddit(self, ctx:commands.Context,*,subreddit:str=None):
         try:
             if "r/" in subreddit:
                 subreddit = subreddit[2:]
                 
             def is_owner():
                 return (ctx.author.id == 725371378517147668)
+            
+            
             
             posts = self.get_meme(subreddit=subreddit, is_owner=is_owner())
 
@@ -655,6 +657,41 @@ class APIs(commands.Cog):
         except Exception as e:
             print(f"[KERO] Failed to send embed: {e}")
             await ctx.send("❌ Failed to send lyrics.")
+            
+    @commands.command()
+    async def fact(self, ctx:commands.Context):
+        """Very Useful Facts"""
+        try:
+            url = "https://uselessfacts.jsph.pl/api/v2/facts/random"
+            resp = requests.get(url)
+            
+            if resp.status_code != 200:
+                await ctx.send("Did you know: Your mom actually slept with exactly 90 femboys?\n||URL did not respond correctly! sorry for the roast||")
+                return
+            
+            data = resp.json()
+            text = data['text']
+            
+            await ctx.send(text)
+        except Exception as e:
+            print(e)
+            
+    @commands.command()
+    async def poll_test(self, ctx:commands.Context):
+        try:
+            poll = discord.Poll(
+                question="Is boris retarded?", 
+                duration=datetime.timedelta(seconds=40),
+                multiple=False,
+                layout_type=discord.PollLayoutType.default
+            )
+            
+            poll.add_answer(text="Yes")
+            poll.add_answer(text="No")
+
+            await ctx.send(poll=poll)
+        except Exception as e:
+            print(e)
             
 async def setup(bot):
     await bot.add_cog(APIs(bot))
