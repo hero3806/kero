@@ -17,7 +17,7 @@ load_dotenv()
 
 TOKEN1 = 'TOKEN1'
 TOKEN2 = 'TOKEN2'
-PREFIX = '$'
+PREFIX = '%'
 FOXY_PREFIX = '%'
 
 token1 = os.getenv(TOKEN1)

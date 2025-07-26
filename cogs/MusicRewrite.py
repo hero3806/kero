@@ -18,6 +18,9 @@ class ControllerView(discord.ui.View):
     @discord.ui.button(style=discord.ButtonStyle.danger, label="Stop")
     async def stop_button(self, inter:discord.Interaction, button: discord.ui.Button):
         try:
+            if not inter.user.voice.channel:
+                return await inter.response.send_message("You are not in a voice channel!", ephemeral=True)
+            
             if self.player:
                 await inter.response.defer()
                 await self.player.stop()
@@ -34,6 +37,8 @@ class ControllerView(discord.ui.View):
     @discord.ui.button(style=discord.ButtonStyle.green, label="Skip ⏭️")
     async def skip_button(self, inter:discord.Interaction, button: discord.ui.Button):
         try:
+            if not inter.user.voice.channel:
+                return await inter.response.send_message("You are not in a voice channel!", ephemeral=True)
             if self.player:
                 await inter.response.defer()
                 await self.player.skip()
@@ -49,6 +54,8 @@ class ControllerView(discord.ui.View):
     @discord.ui.button(style=discord.ButtonStyle.green, label="Loop Track 🔄")
     async def loop_song_button(self, inter:discord.Interaction, button: discord.ui.Button):
         try:
+            if not inter.user.voice.channel:
+                return await inter.response.send_message("You are not in a voice channel!", ephemeral=True)
             if self.player:
                 await inter.response.defer()
                 self.player.set_loop(loop=1)
@@ -84,6 +91,8 @@ class ControllerView(discord.ui.View):
     @discord.ui.button(style=discord.ButtonStyle.green, label="Loop Queue 🔄")
     async def loop_queue_button(self, inter:discord.Interaction, button: discord.ui.Button):
         try:
+            if not inter.user.voice.channel:
+                return await inter.response.send_message("You are not in a voice channel!", ephemeral=True)
             if self.player:
                 await inter.response.defer()
                 self.player.set_loop(loop=2)
@@ -119,6 +128,8 @@ class ControllerView(discord.ui.View):
     @discord.ui.button(style=discord.ButtonStyle.grey, label="Pause ⏸️")
     async def pause_button(self, inter:discord.Interaction, button: discord.ui.Button):
         if self.player:
+            if not inter.user.voice.channel:
+                return await inter.response.send_message("You are not in a voice channel!", ephemeral=True)
             await inter.response.defer()
             await self.player.set_pause(pause=True)
             
@@ -149,6 +160,8 @@ class ControllerView(discord.ui.View):
     async def start_over(self, inter:discord.Interaction, button: discord.ui.Button):
         print(f"[DEBUG] Start Over clicked by {inter.user}")
         try:
+            if not inter.user.voice.channel:
+                return await inter.response.send_message("You are not in a voice channel!", ephemeral=True)
             if self.player:
                 await inter.response.defer()
                 self.player.play(self.player.current)
@@ -160,7 +173,7 @@ class ControllerView(discord.ui.View):
             print("[Start Over ERROR]:", e)
             if not inter.response.is_done():
                 await inter.response.send_message("An error occurred.", ephemeral=True)
-
+                
 class LavalinkVoiceClient(discord.VoiceProtocol):
     """
     This is the preferred way to handle external voice sending
@@ -373,13 +386,14 @@ class Music(commands.Cog):
         if not hasattr(self.client, "music"):
             self.client.music = lavalink.Client(self.client.user.id)
             self.client.music.add_node(
-                host="69.30.219.180",
+                host=os.getenv("HOST"),
                 port=1047,
-                password="yothisnodeishostedbymushroom0162",
+                password=os.getenv("PASSWORD"),
                 region='frankfurt',
                 name="kero-node1",
                 ssl=False
             )
+            
             self.client.music.add_event_hook(self.track_start_event)
             
             print("Nodes:", self.client.music.nodes)
@@ -485,6 +499,10 @@ class Music(commands.Cog):
     async def stop(self, ctx:commands.Context):
         player = self.client.music.player_manager.get(ctx.guild.id)
         if player:
+            if not ctx.author.voice.channel:
+                await ctx.send("You are not in a voice channel!")
+                return
+            
             await player.stop()
             player.queue.clear()
             await ctx.send("🛑 Stopped all music!")

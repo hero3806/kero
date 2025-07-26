@@ -13,11 +13,17 @@ import requests
 from imports.resourcefinder import Resource
 
 class PaginationView(discord.ui.View):
-    def __init__(self, posts: list, subreddit: str):
+    def __init__(self, posts: list, subreddit: str, footer:str =None, description:str = None):
         super().__init__(timeout=None)
         self.posts = posts
         self.page = 0
         self.subreddit = subreddit
+        if not footer:
+            self.footer = f"From `r/{self.subreddit}`"
+        else:
+            self.footer = footer
+            
+        self.description = description
         
         if len(posts) <= 1:
             for child in self.children:
@@ -31,7 +37,10 @@ class PaginationView(discord.ui.View):
         )
         
         embed.set_image(url=image_url)
-        embed.set_footer(text=f"Page {self.page+1}/{len(self.posts)} - From `r/{self.subreddit}`")
+        embed.set_footer(text=f"Page {self.page+1}/{len(self.posts)} - {self.footer}")
+        
+        if self.description:
+            embed.description = self.description
         
         return embed
     
@@ -361,6 +370,68 @@ class APIs(commands.Cog):
         }
         self.API_TOKEN = "-vLQn_yO9W6hc1PIbJl6ousiedLXGLHZWl33mw8rNG7eus53LvlP1hu5MZf-6dzN"
         
+    def duckduckgo_search(query):
+        headers = {"User-Agent": "Mozilla/5.0"}
+        url = f"https://html.duckduckgo.com/html/?q={quote(query)}"
+
+        try:
+            response = requests.get(url, headers=headers, timeout=5)
+            soup = BeautifulSoup(response.text, "html.parser")
+            results = soup.find_all("a", class_="result__a", limit=10)
+
+            output = []
+            for r in results:
+                title = r.text.strip()
+                raw_link = r["href"]
+                parsed = urlparse(raw_link)
+                real_link = unquote(parse_qs(parsed.query).get("uddg", [""])[0])
+
+                # Try to extract the snippet/abstract
+                snippet = "No description available"
+                parent_div = r.find_parent("div", class_="result")
+                if parent_div:
+                    snippet_tag = parent_div.find("a", class_="result__snippet")
+                    # Some versions use <div class="result__snippet"> instead of <a>
+                    if not snippet_tag:
+                        snippet_tag = parent_div.find("div", class_="result__snippet")
+                    if snippet_tag:
+                        snippet = snippet_tag.text.strip()
+
+                output.append({
+                    "title": title,
+                    "link": real_link,
+                    "abstract": snippet
+                })
+
+            # Now get abstract info from the JSON API
+            try:
+                abstract_res = requests.get(
+                    "https://api.duckduckgo.com/",
+                    params={
+                        "q": query,
+                        "format": "json",
+                        "no_html": 1,
+                        "skip_disambig": 1
+                    },
+                    timeout=5
+                )
+                abstract_data = abstract_res.json()
+                output.insert(0, {
+                    "title": abstract_data.get("Heading", "No title found"),
+                    "link": abstract_data.get("AbstractURL", "No abstract URL"),
+                    "abstract": abstract_data.get("Abstract", "No abstract available")
+                })
+                
+            except Exception as e:
+                print(f"[DuckDuckGo JSON Error] {e}")
+
+            return output
+        except Exception as e:
+            print(f"[DuckDuckGo Error] {e}")
+            return []
+    
+    
+    
     def get_image_from_file(self, filename: str) -> discord.File:
         path = Resource.get_image(filename)
         file = discord.File(path, filename="file.png")
@@ -658,40 +729,10 @@ class APIs(commands.Cog):
             print(f"[KERO] Failed to send embed: {e}")
             await ctx.send("❌ Failed to send lyrics.")
             
+    @commands.is_owner()
     @commands.command()
-    async def fact(self, ctx:commands.Context):
-        """Very Useful Facts"""
-        try:
-            url = "https://uselessfacts.jsph.pl/api/v2/facts/random"
-            resp = requests.get(url)
-            
-            if resp.status_code != 200:
-                await ctx.send("Did you know: Your mom actually slept with exactly 90 femboys?\n||URL did not respond correctly! sorry for the roast||")
-                return
-            
-            data = resp.json()
-            text = data['text']
-            
-            await ctx.send(text)
-        except Exception as e:
-            print(e)
-            
-    @commands.command()
-    async def poll_test(self, ctx:commands.Context):
-        try:
-            poll = discord.Poll(
-                question="Is boris retarded?", 
-                duration=datetime.timedelta(seconds=40),
-                multiple=False,
-                layout_type=discord.PollLayoutType.default
-            )
-            
-            poll.add_answer(text="Yes")
-            poll.add_answer(text="No")
+    async def search(self, ctx:commands.Context,*, query:str):
+        print("gurt")
 
-            await ctx.send(poll=poll)
-        except Exception as e:
-            print(e)
-            
 async def setup(bot):
     await bot.add_cog(APIs(bot))

@@ -9,7 +9,6 @@ import re
 import discord
 from discord.ext import commands
 import praw
-import requests
 from imports.jsonloaders import DBManager
      
     
