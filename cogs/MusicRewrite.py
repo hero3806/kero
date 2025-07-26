@@ -283,11 +283,15 @@ class Music(commands.Cog):
     
     def get_term(self, query:str):
         try:
-            term = ""
-            if "youtube.com/watch?v=" in query or "youtu.be/" in query or "https://www.youtube.com/shorts" in query:
+            if any(domain in query for domain in [
+                "youtube.com/watch?v=",
+                "youtu.be/",
+                "www.youtube.com/shorts",
+                "youtube.com/playlist",
+                "music.youtube.com/playlist"
+            ]):
                 if "music.youtube.com" in query:
                     query = query.replace("music.youtube.com", "www.youtube.com")
-                    
                 return query
             
             # Use Spotify Client IF AND ONLY IF it's a spotify link
