@@ -285,7 +285,11 @@ class Music(commands.Cog):
         try:
             term = ""
             if "youtube.com/watch?v=" in query or "youtu.be/" in query or "https://www.youtube.com/shorts" in query:
+                if "music.youtube.com" in query:
+                    query = query.replace("music.youtube.com", "www.youtube.com")
+                    
                 return query
+            
             # Use Spotify Client IF AND ONLY IF it's a spotify link
             
             if "https://open.spotify.com" in query:
