@@ -490,9 +490,16 @@ class Music(commands.Cog):
                 return await ctx.send("No results found.")
             was_playing = player.is_playing
             
-            track_info = results['tracks'][0]
-            track = lavalink.AudioTrack(track_info, ctx.author.id)
-            player.add(requester=ctx.author.id, track=track)
+            if term.startswith("ytsearch:"):
+                # For searches, only take the first result
+                track_info = results['tracks'][0]
+                track = lavalink.AudioTrack(track_info, ctx.author.id)
+                player.add(requester=ctx.author.id, track=track)
+            else:
+                # For direct links (e.g. YouTube playlist), add all
+                for track_info in results['tracks']:
+                    track = lavalink.AudioTrack(track_info, ctx.author.id)
+                    player.add(requester=ctx.author.id, track=track)
 
             if not was_playing:
                 await player.play()
