@@ -26,7 +26,7 @@ class PaginationView(discord.ui.View):
                 if isinstance(child, discord.ui.Button) and (child.label == ">" or child.label == ">>"):
                     child.disabled = True
 
-    def render_embed(self, title, image_url, subreddit=None):
+    def render_embed(self, title, image_url, subreddit=None, link = None):
         embed = discord.Embed(
             title=title,
             color=discord.Color.from_rgb(255, 52, 34)
@@ -44,13 +44,15 @@ class PaginationView(discord.ui.View):
 
         embed.set_footer(text=footer_text)
 
-        if self.description:
+        if self.description is not None:
             embed.description = self.description
+        elif link:
+            embed.description = f"🔗 {link}"
 
         return embed
     
     def get_post_details(self, post):
-        return post.get('title', None), post.get('url', None), post.get('subreddit', None)
+        return post.get('title', None), post.get('url', None), post.get('subreddit', None), post.get('postLink', None)
     
     def refresh_buttons(self):
         total_pages = len(self.posts)
@@ -75,11 +77,11 @@ class PaginationView(discord.ui.View):
             
             post = self.posts[self.page]
 
-            title, image_url, subreddit = self.get_post_details(post)
+            title, image_url, subreddit, link = self.get_post_details(post)
             
             self.page = 0
             
-            embed=self.render_embed(title, image_url, subreddit)
+            embed=self.render_embed(title, image_url, subreddit, link)
             
             if post.get("error", None):
                 embed.description = post.get("error", None)
@@ -95,9 +97,9 @@ class PaginationView(discord.ui.View):
             
             post = self.posts[self.page]
             
-            title, image_url, subreddit = self.get_post_details(post)
+            title, image_url, subreddit, link = self.get_post_details(post)
             
-            embed=self.render_embed(title, image_url, subreddit)
+            embed=self.render_embed(title, image_url, subreddit, link)
             
             if post.get("error", None):
                 embed.description = post.get("error", None)
@@ -114,9 +116,9 @@ class PaginationView(discord.ui.View):
                 
                 post = self.posts[self.page]
                 
-                title, image_url, subreddit = self.get_post_details(post)
+                title, image_url, subreddit, link = self.get_post_details(post)
                 
-                embed=self.render_embed(title, image_url, subreddit)
+                embed=self.render_embed(title, image_url, subreddit, link)
                 
                 if post.get("error", None):
                     embed.description = post.get("error", None)
@@ -135,9 +137,9 @@ class PaginationView(discord.ui.View):
             
             post = self.posts[self.page]
             
-            title, image_url, subreddit = self.get_post_details(post)
+            title, image_url, subreddit, link = self.get_post_details(post)
             
-            embed=self.render_embed(title, image_url, subreddit)
+            embed=self.render_embed(title, image_url, subreddit, link)
             
             if post.get("error", None):
                 embed.description = post.get("error", None)
@@ -606,7 +608,8 @@ class APIs(commands.Cog):
             view = PaginationView(posts=posts)
             
             first = posts[0]
-            embed = view.render_embed(first['title'], first['url'], first['subreddit'])
+
+            embed = view.render_embed(first['title'], first['url'], first['subreddit'], first['postLink'])
             
             
             await ctx.send(embed=embed, view=view)
