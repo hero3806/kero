@@ -12,9 +12,9 @@ class annoyboris(commands.Cog):
         
         cog = self.client.get_cog("Insults")
         
-        for i in range(4):
+        for i in range(90):
             insult = await cog.get_insult()
-            await message.reply(insult)
+            await message.reply(insult, mention_author=True)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(annoyboris(bot))
