@@ -13,15 +13,11 @@ import requests
 from imports.resourcefinder import Resource
 
 class PaginationView(discord.ui.View):
-    def __init__(self, posts: list, subreddit: str, footer:str =None, description:str = None):
+    def __init__(self, posts: list, footer:str =None, description:str = None):
         super().__init__(timeout=None)
         self.posts = posts
         self.page = 0
-        self.subreddit = subreddit
-        if not footer:
-            self.footer = f"From `r/{self.subreddit}`"
-        else:
-            self.footer = footer
+        self.footer = footer
             
         self.description = description
         
@@ -30,22 +26,31 @@ class PaginationView(discord.ui.View):
                 if isinstance(child, discord.ui.Button) and (child.label == ">" or child.label == ">>"):
                     child.disabled = True
 
-    def render_embed(self, title, image_url):
-        embed=discord.Embed(
+    def render_embed(self, title, image_url, subreddit=None):
+        embed = discord.Embed(
             title=title,
             color=discord.Color.from_rgb(255, 52, 34)
         )
-        
+
         embed.set_image(url=image_url)
-        embed.set_footer(text=f"Page {self.page+1}/{len(self.posts)} - {self.footer}")
-        
+
+        # Logic for footer fallback
+        if subreddit:
+            footer_text = f"Page {self.page+1}/{len(self.posts)} - From r/{subreddit}"
+        elif self.footer:
+            footer_text = f"Page {self.page+1}/{len(self.posts)} - {self.footer}"
+        else:
+            footer_text = f"Page {self.page+1}/{len(self.posts)}"
+
+        embed.set_footer(text=footer_text)
+
         if self.description:
             embed.description = self.description
-        
+
         return embed
     
     def get_post_details(self, post):
-        return post.get('title', None), post.get('url', None)
+        return post.get('title', None), post.get('url', None), post.get('subreddit', None)
     
     def refresh_buttons(self):
         total_pages = len(self.posts)
@@ -70,11 +75,11 @@ class PaginationView(discord.ui.View):
             
             post = self.posts[self.page]
 
-            title, image_url = self.get_post_details(post)
+            title, image_url, subreddit = self.get_post_details(post)
             
             self.page = 0
             
-            embed=self.render_embed(title, image_url)
+            embed=self.render_embed(title, image_url, subreddit)
             
             if post.get("error", None):
                 embed.description = post.get("error", None)
@@ -90,9 +95,9 @@ class PaginationView(discord.ui.View):
             
             post = self.posts[self.page]
             
-            title, image_url = self.get_post_details(post)
+            title, image_url, subreddit = self.get_post_details(post)
             
-            embed=self.render_embed(title, image_url)
+            embed=self.render_embed(title, image_url, subreddit)
             
             if post.get("error", None):
                 embed.description = post.get("error", None)
@@ -109,9 +114,9 @@ class PaginationView(discord.ui.View):
                 
                 post = self.posts[self.page]
                 
-                title, image_url = self.get_post_details(post)
+                title, image_url, subreddit = self.get_post_details(post)
                 
-                embed=self.render_embed(title, image_url)
+                embed=self.render_embed(title, image_url, subreddit)
                 
                 if post.get("error", None):
                     embed.description = post.get("error", None)
@@ -130,9 +135,9 @@ class PaginationView(discord.ui.View):
             
             post = self.posts[self.page]
             
-            title, image_url = self.get_post_details(post)
+            title, image_url, subreddit = self.get_post_details(post)
             
-            embed=self.render_embed(title, image_url)
+            embed=self.render_embed(title, image_url, subreddit)
             
             if post.get("error", None):
                 embed.description = post.get("error", None)
@@ -403,34 +408,35 @@ class APIs(commands.Cog):
                     "abstract": snippet
                 })
 
-            # Now get abstract info from the JSON API
-            try:
-                abstract_res = requests.get(
-                    "https://api.duckduckgo.com/",
-                    params={
-                        "q": query,
-                        "format": "json",
-                        "no_html": 1,
-                        "skip_disambig": 1
-                    },
-                    timeout=5
-                )
-                abstract_data = abstract_res.json()
-                output.insert(0, {
-                    "title": abstract_data.get("Heading", "No title found"),
-                    "link": abstract_data.get("AbstractURL", "No abstract URL"),
-                    "abstract": abstract_data.get("Abstract", "No abstract available")
-                })
-                
-            except Exception as e:
-                print(f"[DuckDuckGo JSON Error] {e}")
-
             return output
         except Exception as e:
             print(f"[DuckDuckGo Error] {e}")
             return []
     
-    
+    def get_quote(self, mode: str):
+        if not mode or mode.lower() in ("kanye", "kanye west"):
+            url = "https://api.kanye.rest"
+            is_kanye = True
+        else:
+            url = "https://api.breakingbadquotes.xyz/v1/quotes/"
+            is_kanye = False
+
+        resp = requests.get(url)
+        if resp.status_code != 200:
+            return "Error getting quote.", "err"
+
+        data = resp.json()
+
+        if is_kanye:
+            strquote = data['quote']
+            author = "Kanye West"
+        else:
+            strquote = data[0]['quote']
+            author = data[0].get('author', "Unknown")
+
+        return strquote, author
+        
+        
     
     def get_image_from_file(self, filename: str) -> discord.File:
         path = Resource.get_image(filename)
@@ -525,8 +531,11 @@ class APIs(commands.Cog):
         }
             
         return news_items
-
+    
     def get_meme(self, subreddit:str, is_owner: bool):
+        
+        subreddit = subreddit if subreddit else "all"
+        
         url = f"https://meme-api.com/gimme/{subreddit}/10"
         try:
             response = requests.get(url, timeout=5)
@@ -584,7 +593,7 @@ class APIs(commands.Cog):
     @commands.command()
     async def reddit(self, ctx:commands.Context,*,subreddit:str=None):
         try:
-            if "r/" in subreddit:
+            if subreddit and "r/" in subreddit:
                 subreddit = subreddit[2:]
                 
             def is_owner():
@@ -594,10 +603,10 @@ class APIs(commands.Cog):
             
             posts = self.get_meme(subreddit=subreddit, is_owner=is_owner())
 
-            view = PaginationView(posts=posts, subreddit=subreddit)
+            view = PaginationView(posts=posts)
             
             first = posts[0]
-            embed = view.render_embed(first['title'], first['url'])
+            embed = view.render_embed(first['title'], first['url'], first['subreddit'])
             
             
             await ctx.send(embed=embed, view=view)
@@ -729,10 +738,35 @@ class APIs(commands.Cog):
             print(f"[KERO] Failed to send embed: {e}")
             await ctx.send("❌ Failed to send lyrics.")
             
-    @commands.is_owner()
     @commands.command()
-    async def search(self, ctx:commands.Context,*, query:str):
-        print("gurt")
+    async def fact(self, ctx:commands.Context):
+        """Very Useful Facts"""
+        try:
+            url = "https://uselessfacts.jsph.pl/api/v2/facts/random"
+            resp = requests.get(url)
+            
+            if resp.status_code != 200:
+                await ctx.send("Did you know: Your mom actually slept with exactly 90 femboys?\n||URL did not respond correctly! sorry for the roast||")
+                return
+            
+            data = resp.json()
+            text = data['text']
+            
+            await ctx.send(text)
+        except Exception as e:
+            print(e)
+            
+    @commands.command()
+    async def quote(self, ctx:commands.Context,*, mode:str=None):
+        try:
+            
+            strquote, author = self.get_quote(mode)
+            
+            await ctx.send(f"*❝{strquote}❞*\n-{author}")
+            
+        except Exception as e:
+            print(e)
+        
 
 async def setup(bot):
     await bot.add_cog(APIs(bot))

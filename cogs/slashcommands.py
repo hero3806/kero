@@ -163,10 +163,10 @@ class SlashCommands(commands.Cog):
             cog = self.client.get_cog("APIs")
             posts = cog.get_meme(subreddit=subreddit, is_owner=is_owner())
 
-            view = PaginationView(posts=posts, subreddit=subreddit)
+            view = PaginationView(posts=posts)
             
             first = posts[0]
-            embed = view.render_embed(first['title'], first['url'])
+            embed = view.render_embed(first['title'], first['url'], first['subreddit'])
             
             await inter.followup.send(embed=embed, view=view)
             
