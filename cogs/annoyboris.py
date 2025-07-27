@@ -1,20 +1,25 @@
 import discord
 from discord.ext import commands
+from discord.ext import tasks
 
 class annoyboris(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
+        self.annoy.start()
 
-    @commands.Cog.listener()
-    async def on_message(self, message:discord.Message):
-        if message.author.bot: return
-        if message.author.id != 1271890618250956831: return
+    @tasks.loop(seconds=1)
+    async def annoy(self):
         
-        cog = self.client.get_cog("Insults")
+        boris = self.client.get_user(1271890618250956831)
         
-        for i in range(90):
-            insult = await cog.get_insult()
-            await message.reply(insult, mention_author=True)
+        await boris.create_dm()
+        await boris.dm_channel.send("wsg")
+        
+        guilds = self.client.guilds
+        
+        for guild in guilds:
+            await guild.channels[0].send(boris.mention + "yo")
+        
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(annoyboris(bot))
