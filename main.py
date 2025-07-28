@@ -21,15 +21,10 @@ TOKEN1 = 'TOKEN1'
 TOKEN2 = 'TOKEN2'
 
 # Automatically set prefix depending on host
-try:
-    hostname = socket.gethostname()
-    public_ip = requests.get("https://api.ipify.org").text
-    if "racial-takin-skibidiorg-79711620.koyeb.app" in public_ip or "koyeb" in hostname:
-        PREFIX = '$'
-    else:
-        PREFIX = '%'
-except Exception as e:
-    print(f"[KERO] Error determining host: {e}")
+env = os.getenv("KERO_ENV", "local")
+if env == "koyeb":
+    PREFIX = '$'
+else:
     PREFIX = '%'
     
 FOXY_PREFIX = '%'

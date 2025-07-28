@@ -190,6 +190,7 @@ class Games(commands.Cog):
     @commands.Cog.listener()
     async def on_close(self):
         await self.session.close()
+
             
     @commands.command()
     async def skibidiclicker(self,ctx:commands.Context):

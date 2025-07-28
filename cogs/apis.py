@@ -812,7 +812,7 @@ class APIs(commands.Cog):
     @commands.command()
     async def quote(self, ctx:commands.Context,*, mode:str=None):
         try:
-            
+
             if not mode or  mode.lower() in ("aot", "attack of titan", "eren", "levi", "mikasa", "kanye", "kanye west", "bb", "breaking bad", "breaking_bad"):
                 strquote, author = self.get_quote(mode)
             else:
@@ -822,7 +822,6 @@ class APIs(commands.Cog):
             
         except Exception as e:
             print(e)
-        
 
 async def setup(bot):
     await bot.add_cog(APIs(bot))
