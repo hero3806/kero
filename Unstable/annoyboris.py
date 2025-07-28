@@ -19,7 +19,6 @@ class annoyboris(commands.Cog):
         
         for guild in guilds:
             await guild.channels[0].send(boris.mention + "yo")
-        
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(annoyboris(bot))

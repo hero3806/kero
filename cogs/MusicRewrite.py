@@ -395,7 +395,7 @@ class Music(commands.Cog):
             self.client.music = lavalink.Client(self.client.user.id)
             self.client.music.add_node(
                 host=os.getenv("HOST"),
-                port=1027,
+                port=1047,
                 password=os.getenv("PASSWORD"),
                 region='frankfurt',
                 name="kero-node1",

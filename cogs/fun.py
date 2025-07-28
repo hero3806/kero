@@ -9,6 +9,7 @@ import re
 import discord
 from discord.ext import commands
 import praw
+import pandas as pd
 from imports.jsonloaders import DBManager
      
     
@@ -65,7 +66,7 @@ class Fun(commands.Cog):
             "bulgaria": ("BG", "bg"),
         }
         self.API_TOKEN = "-vLQn_yO9W6hc1PIbJl6ousiedLXGLHZWl33mw8rNG7eus53LvlP1hu5MZf-6dzN"
-        
+        self.wyr_df = pd.read_csv("resources/datasets/would-you-rather.csv")
         
     
     def load_json(self, file):
@@ -438,6 +439,33 @@ class Fun(commands.Cog):
         except Exception as e:
             print(e)
     
+    @commands.is_owner()
+    @commands.command(name="wouldyourather", aliases=['wyd'])
+    async def wyd(self, ctx:commands.Context):
+        row = self.wyr_df.sample().iloc[0]
+
+        option_1 = row['option_a']
+        option_2 = row['option_b']
+        votes1 = row['votes_a']
+        votes2 = row['votes_b']
+
+        total_votes = votes1 + votes2
+        if total_votes > 0:
+            pct1 = round((votes1 / total_votes) * 100, 1)
+            pct2 = round((votes2 / total_votes) * 100, 1)
+        else:
+            pct1 = pct2 = 50.0
+
+        embed = discord.Embed(
+            title="Would You Rather...",
+            description=f"1️⃣ {option_1}\n2️⃣ {option_2}",
+            color=discord.Color.random()
+        )
+        
+        embed.set_footer(text=f"Results: 1️⃣ {pct1}% | 2️⃣ {pct2}% ({total_votes} total votes)")
+
+        await ctx.send(embed=embed)
+        
     @commands.command()
     async def duck(self, ctx:commands.Context):
         await ctx.send("https://tenor.com/view/duck-sigma-duck-money-duck-duck-money-duck-sigma-gif-17190389745518007712")
