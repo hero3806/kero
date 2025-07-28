@@ -402,6 +402,15 @@ class Music(commands.Cog):
                 ssl=False
             )
             
+            self.client.music.add_node(
+                host=os.getenv("HOST2"),
+                port=80,
+                password=os.getenv("PASSWORD2"),
+                region='frankfurt',
+                name="kero-node2",
+                ssl=False
+            )
+            
             self.client.music.add_event_hook(self.track_start_event)
             
             print("Nodes:", self.client.music.nodes)
