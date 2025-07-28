@@ -12,12 +12,26 @@ from googletrans import Translator
 from discord.ext import commands
 from imports.keep_alive import start_web_server
 from dotenv import load_dotenv
+import socket
+import requests
 
 load_dotenv()
 
 TOKEN1 = 'TOKEN1'
 TOKEN2 = 'TOKEN2'
-PREFIX = '$'
+
+# Automatically set prefix depending on host
+try:
+    hostname = socket.gethostname()
+    public_ip = requests.get("https://api.ipify.org").text
+    if "racial-takin-skibidiorg-79711620.koyeb.app" in public_ip or "koyeb" in hostname:
+        PREFIX = '$'
+    else:
+        PREFIX = '%'
+except Exception as e:
+    print(f"[KERO] Error determining host: {e}")
+    PREFIX = '%'
+    
 FOXY_PREFIX = '%'
 
 token1 = os.getenv(TOKEN1)

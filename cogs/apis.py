@@ -9,6 +9,7 @@ import discord
 from discord.ext import commands
 import feedparser
 import requests
+import wikiquote
 
 from imports.resourcefinder import Resource
 
@@ -415,13 +416,63 @@ class APIs(commands.Cog):
             print(f"[DuckDuckGo Error] {e}")
             return []
     
+    def get_wikiquote(self, name: str):
+        try:
+            # Try exact match first
+            quotes = wikiquote.quotes(name, max_quotes=5)
+            if quotes:
+                return random.choice(quotes), name
+        except wikiquote.utils.DisambiguationPageException as e:
+            print(f"[KERO] Disambiguation: {e}")
+            # Try to pick best match from disambiguation list
+            for option in e.args[0]:
+                if name.lower() in option.lower():
+                    try:
+                        quotes = wikiquote.quotes(option, max_quotes=5)
+                        if quotes:
+                            return random.choice(quotes), option
+                    except Exception as inner_e:
+                        print(f"[KERO] Inner disambiguation error: {inner_e}")
+        except Exception as e:
+            print(f"[KERO] Wikiquote direct fetch failed: {e}")
+        
+        try:
+            matches = wikiquote.search(name)
+            if matches:
+                print(f"[KERO] Search matches for '{name}': {matches}")
+                # Try to find a more relevant match
+                for match in matches:
+                    if name.lower() in match.lower():
+                        try:
+                            quotes = wikiquote.quotes(match, max_quotes=5)
+                            if quotes:
+                                return random.choice(quotes), match
+                        except Exception as e:
+                            print(f"[KERO] Match '{match}' failed: {e}")
+                
+                # fallback to first if nothing fits better
+                try:
+                    quotes = wikiquote.quotes(matches[0], max_quotes=5)
+                    if quotes:
+                        return random.choice(quotes), matches[0]
+                except Exception as e:
+                    print(f"[KERO] Fallback search failed: {e}")
+        except Exception as e:
+            print(f"[KERO] Wikiquote search error: {e}")
+        
+        # Final fallback
+        return self.get_quote(name)
+        
     def get_quote(self, mode: str):
         if not mode or mode.lower() in ("kanye", "kanye west"):
             url = "https://api.kanye.rest"
-            is_kanye = True
+            source = "kanye"
+        elif mode.lower() in ("aot", "attack of titan", "eren", "levi", "mikasa"):
+            url = "https://aot-api.vercel.app/quote"
+            source = "aot"
         else:
             url = "https://api.breakingbadquotes.xyz/v1/quotes/"
-            is_kanye = False
+            source = "bb"
 
         resp = requests.get(url)
         if resp.status_code != 200:
@@ -429,14 +480,12 @@ class APIs(commands.Cog):
 
         data = resp.json()
 
-        if is_kanye:
-            strquote = data['quote']
-            author = "Kanye West"
-        else:
-            strquote = data[0]['quote']
-            author = data[0].get('author', "Unknown")
-
-        return strquote, author
+        if source == "kanye":
+            return data["quote"], "Kanye West"
+        elif source == "aot":
+            return data["quote"], data["author"]
+        elif source == "bb":
+            return data[0]["quote"], data[0].get("author", "Unknown")
         
         
     
@@ -745,6 +794,7 @@ class APIs(commands.Cog):
     async def fact(self, ctx:commands.Context):
         """Very Useful Facts"""
         try:
+            
             url = "https://uselessfacts.jsph.pl/api/v2/facts/random"
             resp = requests.get(url)
             
@@ -763,7 +813,10 @@ class APIs(commands.Cog):
     async def quote(self, ctx:commands.Context,*, mode:str=None):
         try:
             
-            strquote, author = self.get_quote(mode)
+            if not mode or  mode.lower() in ("aot", "attack of titan", "eren", "levi", "mikasa", "kanye", "kanye west", "bb", "breaking bad", "breaking_bad"):
+                strquote, author = self.get_quote(mode)
+            else:
+                strquote, author = self.get_wikiquote(mode)
             
             await ctx.send(f"*❝{strquote}❞*\n-{author}")
             

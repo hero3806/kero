@@ -11,7 +11,6 @@ from discord.ext import commands
 import praw
 import pandas as pd
 from imports.jsonloaders import DBManager
-     
     
 
 class Fun(commands.Cog):
