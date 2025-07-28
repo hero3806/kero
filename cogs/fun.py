@@ -66,7 +66,7 @@ class Fun(commands.Cog):
             "bulgaria": ("BG", "bg"),
         }
         self.API_TOKEN = "-vLQn_yO9W6hc1PIbJl6ousiedLXGLHZWl33mw8rNG7eus53LvlP1hu5MZf-6dzN"
-        self.wyr_df = pd.read_csv("resources/datasets/would-you-rather.csv")
+        #self.wyr_df = pd.read_csv("resources/datasets/would-you-rather.csv")
         
     
     def load_json(self, file):
