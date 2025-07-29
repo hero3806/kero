@@ -12,8 +12,6 @@ from googletrans import Translator
 from discord.ext import commands
 from imports.keep_alive import start_web_server
 from dotenv import load_dotenv
-import socket
-import requests
 
 load_dotenv()
 

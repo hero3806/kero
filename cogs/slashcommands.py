@@ -158,7 +158,7 @@ class SlashCommands(commands.Cog):
                 subreddit = subreddit[2:]
                 
             def is_owner():
-                return (inter.user.id == 725371378517147668)
+                return isinstance(inter.channel, discord.DMChannel)
             
             cog = self.client.get_cog("APIs")
             posts = cog.get_meme(subreddit=subreddit, is_owner=is_owner())
