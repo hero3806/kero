@@ -196,14 +196,10 @@ async def load_rbchat():
     await foxy.load_extension(f"cogs.rbchat")    
 
 async def main():
-    async with client, foxy:
+    async with client:
         start_web_server()
         await load()
-        await load_rbchat()
-        await asyncio.gather(
-            client.start(token1),
-            foxy.start(token2)
-        )
+        await client.start(token1),
         
 try:
     asyncio.run(main())
