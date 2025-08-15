@@ -41,27 +41,7 @@ apiserver.client = foxy
 client.description="An all-in-one bot with features such as Games, Karma, Grabbers[Profile Pics, etc.] and moderation!"
 client.help_command=None
 foxy.help_command=None
-    
-LOCK_FILE = "bot.lock"
-lock_file = None
 
-def acquire_lock():
-    global lock_file    
-    try:    
-        lock_file = open(LOCK_FILE, "w")
-        fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        print("The bot is already running.")
-        exit(1)
-
-def release_lock():
-    global lock_file
-    if lock_file:
-        fcntl.flock(lock_file, fcntl.LOCK_UN)
-        lock_file.close()
-        os.remove(LOCK_FILE)
-        
-acquire_lock()
 
 @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
 @discord.app_commands.user_install()
@@ -201,7 +181,4 @@ async def main():
         await load()
         await client.start(token1),
         
-try:
-    asyncio.run(main())
-finally:
-    release_lock()
+asyncio.run(main())

@@ -703,7 +703,7 @@ class Moderation(commands.Cog):
             for rule_num, rule_txt in sorted(rules.items(), key=lambda x: int(x[0])):
                 embed.add_field(name=f"<:star:1352674534733385749> Rule #{rule_num}", value=rule_txt, inline=False)
 
-            embed.set_footer(text="Have a safe and sound time in Rishy's Basement! :)")
+            embed.set_footer(text=f"Have a safe and sound time in {ctx.guild.name}! :)")
             
             with open(rules_image_path, "rb") as rules_img:
                 rules_discord_file = discord.File(rules_img, filename="rules.png")
@@ -804,9 +804,11 @@ class Moderation(commands.Cog):
         
         await channel.send(msg)
         
+    @commands.is_owner()
     @commands.has_permissions(manage_guild=True)
     @commands.command(name="clear", aliases=["clr"])
     async def clear(self, ctx:commands.Context, amount:int = 10, user: commands.UserConverter = None,*, query:str):
+        """soon"""
         reply = ctx.message.reference.resolved
         
         if not query:

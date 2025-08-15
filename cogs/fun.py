@@ -10,7 +10,6 @@ import discord
 from discord.ext import commands
 import praw
 import pandas as pd
-from imports.jsonloaders import DBManager
     
 
 class Fun(commands.Cog):
@@ -27,7 +26,6 @@ class Fun(commands.Cog):
         )
         self.messages = defaultdict(list)
         self.afkpings = defaultdict(list)
-        self.db = DBManager()
         self.country_language_map = {
             "united states": ("US", "en"),
             "usa": ("US", "en"),

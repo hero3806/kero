@@ -25,3 +25,4 @@ lavalink
 interactions-lavalink
 pandas
 wikiquote
+supabase

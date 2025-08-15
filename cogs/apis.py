@@ -801,7 +801,7 @@ class APIs(commands.Cog):
             if resp.status_code != 200:
                 await ctx.send("Did you know: Your mom actually slept with exactly 90 femboys?\n||URL did not respond correctly! sorry for the roast||")
                 return
-            
+ 
             data = resp.json()
             text = data['text']
             
