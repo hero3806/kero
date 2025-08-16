@@ -248,7 +248,7 @@ class Ooc(commands.Cog):
             
             image_data = await self.get_message_image(messages)
             
-            ooc_channel = ctx.guild.get_channel(1392853789001650276)
+            ooc_channel = ctx.guild.get_channel(1406289466007490651)
             
             file = discord.File(image_data, filename="ooc_message.png")
             
