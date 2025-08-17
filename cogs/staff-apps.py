@@ -22,7 +22,9 @@ def load_json(file):
 def dump_json(file, data):
     with open(file, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4)
-        
+       
+# @deprecated not used anymore...
+@DeprecationWarning 
 class GiveRole(discord.ui.Select):
     def __init__(self, user:discord.User|discord.Member):
         super().__init__(
@@ -73,24 +75,93 @@ class GiveRole(discord.ui.Select):
             await self.user.send(embed=embed)
         except Exception as e:
             print(e)
-            
+         
+class DenyButton(discord.ui.Button):
+    def __init__(self, user: discord.Member):
+        super().__init__(
+            label="Deny",
+            style=discord.ButtonStyle.danger
+        )
+        self.user = user
+        
+    async def callback(self, interaction: discord.Interaction):
+        
+        await interaction.message.delete()
+        
+        embed = discord.Embed(
+            description=f"<:x1:1352897564625862656> Application has been denied!",
+            color=discord.Colour.red()
+        )
+        embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+        
+        await interaction.response.send_message(embed=embed)
+        
+    
+    
 class AcceptButton(discord.ui.Button):
-    def __init__(self, user):
+    def __init__(self, user: discord.Member):
         super().__init__(
             label="Accept!",
             style=discord.ButtonStyle.green
         )
         self.user = user
         
+    async def dm_user(self):
+        user_dm = await self.user.create_dm()
+        
+        if user_dm:
+            embed = discord.Embed(
+                title="Congrats!",
+                description=f"**<:tick:1352674451099095180> You have been promoted!**\nMake sure to check out https://discord.com/channels/1396434900801818685/1406410448710013119 for more info",
+                color=discord.Colour.from_rgb(224, 200, 255)
+            )
+            await self.user.send(embed=embed)
+            
+    async def send_info_embed(self):
+        channel = self.user.guild.get_channel(1406410294854553690)
+        
+        if channel:
+            embed = discord.Embed(
+                title="<:tick:1352674451099095180> Welcome to the staff team!",
+                description="Make sure to check out <#1406410448710013119> to start moderating!",
+                color=discord.Colour.from_rgb(224, 200, 255)
+            )
+            
+            embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+            
+            await channel.send(content=self.user.mention, embed=embed)
+        
     async def callback(self, interaction:discord.Interaction):
-        if not interaction.user.get_role(1359919637562789908):
-            await interaction.response.send_message("nuh uh", ephemeral=True)
-            return
-        
-        accept_view = discord.ui.View(timeout=None)
-        
-        accept_view.add_item(GiveRole(user=self.user))
-        await interaction.response.send_message("Select a role to be given.",view=accept_view, ephemeral=True)
+        try:
+            if not interaction.user.guild_permissions.manage_guild:
+                await interaction.response.send_message("You are not authorized!", ephemeral=True)
+                return
+            
+            role = interaction.guild.get_role(1406409449798897796)
+            if role:
+                await self.user.add_roles(role)
+            else:
+                embed = discord.Embed(
+                    description=f"<:x1:1352897564625862656> An error occured while giving out role.",
+                    color=discord.Colour.red()
+                )
+                return await interaction.response.send_message(embed=embed)
+            
+            embed = discord.Embed(
+                description=f"<:tick:1352674451099095180> Succesfully promoted {self.user.display_name}",
+                color=discord.Colour.from_rgb(224, 200, 255)
+            )
+            
+            embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+            
+            await self.dm_user()
+            await self.send_info_embed()
+            
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+            
+            await interaction.message.edit(view=None)
+        except Exception as e:
+            print(e)
         
 class StaffAppModal(discord.ui.Modal):
     def __init__(self):
@@ -103,28 +174,28 @@ class StaffAppModal(discord.ui.Modal):
             required=True
         )
         self.q2 = discord.ui.TextInput(
-            label="Do You have experience with discord bots? ",
-            style= discord.TextStyle.long,
-            placeholder="if yes,Tell us the bots you've used for moderation",
+            label="Which football/soccer team do you support? ",
+            style= discord.TextStyle.short,
+            placeholder="Type any",
             required=True
         )
         
         self.q3 = discord.ui.TextInput(
             label="Do you have any experience in moderation?",
-            style= discord.TextStyle.paragraph,
+            style= discord.TextStyle.long,
             placeholder="if yes,Tell us the server you've modded in",
             required=True
         )
         
         self.q4 = discord.ui.TextInput(
-            label="How can you help in moderation?",
-            style= discord.TextStyle.paragraph,
+            label="Can you be moderately active on the server?",
+            style= discord.TextStyle.short,
             required=True
         )
         
         self.q5 = discord.ui.TextInput(
             label="Anything else?",
-            style=discord.TextStyle.long,
+            style=discord.TextStyle.paragraph,
             required=False
         )
         
@@ -134,7 +205,7 @@ class StaffAppModal(discord.ui.Modal):
             self.add_item(question)
         
     async def on_submit(self, inter:discord.Interaction):
-        channel = inter.guild.get_channel(1359886085479469169)
+        channel = inter.guild.get_channel(1396434901544341623)
         file = f"serverSetting/{inter.guild.id}/submitted.json"
         users = load_json(file=file)
         guild_id = str(inter.guild.id)
@@ -161,6 +232,7 @@ class StaffAppModal(discord.ui.Modal):
         recorded_view = discord.ui.View(timeout=None)
         
         recorded_view.add_item(AcceptButton(user=inter.user))
+        recorded_view.add_item(DenyButton(user=inter.user))
         
         await inter.response.send_message("<:tick:1352674451099095180> Your application has been recorded successfully!", ephemeral=True)
         await channel.send(embed=embed, view=recorded_view)
@@ -224,14 +296,14 @@ class StaffApps(commands.Cog):
     async def modapp(self, ctx:commands.Context):
         
         embed = discord.Embed(
-            title="<:help:1352921220038922314> Welcome! Staff Applications are OPEN!!!",
-            description="Good luck on the staff applications!\nTake it easy <:silly:1352921704376045638>\n-# (no long paragraphs please!)",
+            title="<:help:1352921220038922314> Staff Applications are Open.",
+            description="Good luck on the staff applications!\n-# (no troll applications!)",
             color=discord.Color.from_rgb(224, 200, 255)
         )
         
         embed.set_footer(text="Report any issues to Hero!")
         
-        view = discord.ui.View(timeout=86400)
+        view = discord.ui.View(timeout=None)
         
         view.add_item(StaffAppButton())
         
