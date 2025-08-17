@@ -309,6 +309,43 @@ class StaffApps(commands.Cog):
         
         await ctx.send(embed=embed, view=view)
     
+    @commands.command()
+    @commands.has_permissions(administrator=True)
+    async def trainee_info(self, ctx:commands.Context):
+        embed = discord.Embed(
+            title="__<:help:1352921220038922314> Trainee Info__",
+            description="Welcome to the trainee program! This message will show you the basics of moderating with a moderation bot called `Sapphire`!\nOur prefix for this server is `s!` or `!`",
+            color=discord.Color.dark_red()
+        )
+        
+        embed.add_field(
+            name="<:warning:1352674332928774144> Warns",
+            value="You shall warn people to punish them, after **3 warns**, you should mute them for 10m. ``` s!warn <user/user_id> <reason>```",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="<:mute:1356506728933621770> Mutes",
+            value="After a person has aquired 3 warns or in other exceptions, you should mute them like this: ``` s!mute <user/user_id> <reason>```",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="<:file:1406591583595266168> Cases",
+            value="You will be using this command a lot! This command helps you see a person's warns, mutes, kicks or bans! You will be using this to view amount of warns and mutes: ``` s!cases <user/user_id>```",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="<:star:1352674534733385749> Moderation System",
+            value="We have a specific system of moderating people with offenses, anyone who breaks rules will go through this process:\n\n`3` Warns → `10m` Mute\n`3` Mutes → Permanent Ban",
+            inline=False
+        )
+        
+        #embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+        
+        await ctx.send(embed=embed)
+        await ctx.message.delete()
 
 async def setup(bot):
     await bot.add_cog(StaffApps(bot))
