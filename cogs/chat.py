@@ -17,7 +17,7 @@ class Chat(commands.Cog):
             
             await connected_channel.send(f"{msg.author.display_name}: {msg.content}")
     
-    @commands.command()
+    @commands.command(aliases=["t"])
     async def talk(self, ctx:commands.Context):
         msg = await ctx.send("Connecting!")
         talker = Talker(ctx.channel, self.client)
@@ -40,7 +40,7 @@ class Chat(commands.Cog):
         else:
             await msg.edit(content="No server found.")
         
-    @commands.command()
+    @commands.command(aliases=["s"])
     async def stop(self, ctx:commands.Context):
         channel_id = ctx.channel.id
         
@@ -73,11 +73,12 @@ class Queue:
         if searching in cls.queue:
             cls.queue.remove(searching)
             
+            
+            
     @classmethod
     def new_connection(cls, ch1_id:int, ch2_id:int):
         cls.connections[ch1_id] = ch2_id
         cls.connections[ch2_id] = ch1_id
-        
         
     @classmethod
     def get_connection(cls, channel_id : int):
