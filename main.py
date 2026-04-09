@@ -27,9 +27,12 @@ async def on_ready():
     print(f"Logged in as: {client.user.name}#{client.user.discriminator}")
 
 async def load():   
-    for filename in os.listdir("./cogs"):
-        if filename.endswith(".py"):
-            await client.load_extension(f"cogs.{filename[:-3]}")
+    for command_dir_name in os.listdir("./cogs"):
+        if command_dir_name == "__pycache__": continue
+        
+        for filename in os.listdir(os.path.join("./cogs", command_dir_name)):
+            if filename == "main.py":
+                await client.load_extension(f"cogs.{command_dir_name}.{filename[:-3]}")
             
 async def main():
     async with client:

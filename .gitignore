@@ -1,4 +1,5 @@
 .venv
 .env
 cogs.__pycache__
-structs__pycache__
+__pycache__/
+*.pyc
