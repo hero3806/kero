@@ -28,7 +28,7 @@ async def on_ready():
 
 async def load():   
     for filename in os.listdir("./cogs"):
-        if filename.endswith(".py") and not filename.endswith("rbchat.py"):
+        if filename.endswith(".py"):
             await client.load_extension(f"cogs.{filename[:-3]}")
             
 async def main():

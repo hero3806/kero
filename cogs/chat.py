@@ -92,7 +92,6 @@ class Queue:
         if connected_channel_id:
             cls.connections.pop(connected_channel_id)
         
-        
 class Server:
     def __init__(self, current : int, channel_id: int, client : commands.Bot):
         self.current = current

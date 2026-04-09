@@ -18,7 +18,7 @@ class Misc(commands.Cog):
         inches = random.randint(0,11)
         
         if user.name == self.client.user.name:
-            await ctx.send(f"`{user.display_name}` is {12}\'{11}n## SIX SEVENNNNNNNNNNNNNNNNNNNNNN")
+            await ctx.send(f"`{user.display_name}` is 12\'11")
             return
             
         if foot == 6 and inches == 7:
@@ -29,6 +29,18 @@ class Misc(commands.Cog):
             return
         
         await ctx.send(f"`{user.display_name}` is {foot}\'{inches}")
+        
+    # for the funnies #2
+    @commands.command()
+    async def dyk2(self, ctx:commands.Context):
+        
+        embed = discord.Embed(
+            title="Did you know you can kick a person! CRAZY RIGHT?!?",
+            color=discord.Color.blurple()
+        )
+        embed.set_image(url="https://i.ibb.co/F4Dnmb5h/Screenshot-2026-04-02-at-5-59-34-PM.png")
+        
+        await ctx.send(embed=embed)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Misc(bot))
