@@ -18,7 +18,7 @@ else:
 intents = discord.Intents.all()
 
 client=commands.Bot(
-    command_prefix=PREFIX, 
+    command_prefix=PREFIX,
     intents=intents
 )
 

@@ -13,13 +13,28 @@ class Admin(commands.Cog):
     @commands.command()
     async def update(self, ctx: commands.Context):
         categories = 0
-        for filename in os.listdir("./cogs"):
-            if filename.endswith(".py"):
-                await self.client.reload_extension(f"cogs.{filename[:-3]}")
-                categories += 1
+        for command_dir_name in os.listdir("./cogs"):
+            if command_dir_name == "__pycache__": continue
+            
+            for filename in os.listdir(os.path.join("./cogs", command_dir_name)):
+                if filename == "main.py":
+                    await self.client.load_extension(f"cogs.{command_dir_name}.{filename[:-3]}")
+                    categories += 1
                 
         await ctx.send(f"Successfully reloaded {categories} cogs")
         
+    @commands.is_owner()
+    @commands.command()
+    async def stfu(self, ctx:commands.Context):
+        try:
+            await ctx.send("Shutting down")
+            print("[KERO] Shutting down")
+            await self.client.close()
+        except:
+            print("EnvironmentError")
+            self.client.clear()
+    
+    
     @commands.is_owner()
     @commands.command()
     async def run(self, ctx:commands.Context,*,command:str):
