@@ -3,10 +3,11 @@ import datetime
 import discord
 from discord.ext import commands
 
+from structs import enum
+
 
 class Help(commands.HelpCommand):
     
-    color = 0xE0C8FF
     
     def footer(self) -> str:
         return f"To check a specific command's help, use `{self.context.clean_prefix}{self.context.invoked_with} [command]`"
@@ -22,7 +23,7 @@ class Help(commands.HelpCommand):
         embed = discord.Embed(
             title=title,
             description=description,
-            color= self.color
+            color= enum.color
         )
         
         embed.set_author(

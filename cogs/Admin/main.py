@@ -64,6 +64,21 @@ class Admin(commands.Cog):
             if len(error_text) > 1990:
                 error_text = error_text[:1990] + "..."
             await ctx.send(f"An error occurred:\n```py\n{error_text}```")
+            
+    @commands.is_owner()
+    @commands.command()
+    async def sync(self, ctx: commands.Context):
+        try:
+            synced = await self.client.tree.sync()
+            
+            print(f"[KERO] Synced {len(synced)} global commands")
+            await ctx.send(f"Synced {len(synced)} global commands")
+            
+            for c in await self.client.tree.fetch_commands():
+                print(f"{c.name} contexts: {c.allowed_contexts}")
+                
+        except Exception as e:
+            print(f"[KERO] Sync error: {repr(e)}")
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Admin(bot))
