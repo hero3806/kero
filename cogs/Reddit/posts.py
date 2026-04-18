@@ -1,8 +1,7 @@
-import asyncpraw
-import discord
-import os
+import pprint
 
-from .container import Container
+import asyncpraw
+import os
 
 class Posts:
     
@@ -13,48 +12,80 @@ class Posts:
             client_secret= os.getenv("CLIENT_SECRET"),
             user_agent= "redditFM Discord Bot by u/WhoTheHeckIsHero"
         )
-        
-        self.container = Container()
-
-        # Create ActionRow
-        self.controls = discord.ActionRow()
-
-        # Create buttons
-        self.first_btn = discord.ui.Button(label="<<", style=discord.ButtonStyle.blurple, disabled=True)
-        self.prev_btn  = discord.ui.Button(label="<",  style=discord.ButtonStyle.blurple, disabled=True)
-        self.next_btn  = discord.ui.Button(label=">",  style=discord.ButtonStyle.blurple)
-        self.last_btn  = discord.ui.Button(label=">>", style=discord.ButtonStyle.blurple)
-
-        self.first_btn.callback = self.first_cb
-        self.prev_btn.callback = self.prev_cb
-        self.next_btn.callback = self.next_cb
-        self.last_btn.callback = self.last_cb
-        self.upvote_btn.callback = self.upvote_cb
-        
-        # Add buttons to ActionRow
-        self.controls.add_item(self.first_btn)
-        self.controls.add_item(self.prev_btn)
-        self.controls.add_item(self.next_btn)
-        self.controls.add_item(self.last_btn)
-
-        self.add_item(self.container)  # layout
-        self.add_item(self.controls)   # buttons directly in the view
-
-        
+  
         
     def _parse_subreddit(self, subreddit: str):
         return subreddit.removeprefix("r/")
     
-    def get_posts(self, amount: int = 10):
-        # TODO
-        return
-    
-    def get_post(self):
-        # TODO
-        return
+    async def __parse_posts(self, posts: dict, amount: int, nsfw: bool = False):
+        results = []
+        
+        async for post in posts:
+                        
+            if post.stickied:
+                continue
+            if post.over_18 and not nsfw:
+                continue
 
-    def render_embed(self, posts: dict):
-        # TODO
-        return
-    
-    
+            image_urls = []
+
+            # Single image
+            if post.url.lower().endswith(("jpg", "png", "gif", "jpeg", "webp")):
+                image_urls.append(post.url)
+
+            # Gallery (multiple images)
+            elif hasattr(post, "gallery_data") and post.gallery_data and post.media_metadata:
+                for item in post.gallery_data["items"]:
+                    media_id = item["media_id"]
+                    meta = post.media_metadata.get(media_id)
+                    if meta and "s" in meta:
+                        image_urls.append(meta["s"]["u"].replace("&amp;", "&"))
+                        
+            is_text = post.is_self and post.selftext.strip()
+
+            if not image_urls and not is_text:
+                continue
+
+            results.append({
+                "title": post.title,
+                "images": image_urls or None,
+                "text": post.selftext if is_text else None,
+                "subreddit": post.subreddit.display_name,
+                "link": f"https://reddit.com{post.permalink}",
+                "ups": post.score,
+                "author": str(post.author) if post.author else None
+            })
+            
+            if len(results) >= amount:
+                break
+        
+        if len(results) == 0:
+            return [{
+                "title": "Post Not Found",
+                "images": ["https://i.ibb.co/KJXWWmk/Untitled-32.png"],  # Placeholder image
+                "link": f"https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ&start_radio=1&pp=ygUJcmljayByb2xsoAcB",
+                "author": "user",
+                "ups": 0,
+                "error": f"No Available Posts!",
+                "subreddit": "unknown"
+            }]
+            
+        #pprint.pprint(results)
+        return results
+                    
+    async def get_posts(self, amount: int = 10, filter="hot", nsfw: bool = False):
+        try:
+            sub = await self.RedditAPI.subreddit(self.subreddit)
+            
+            if filter == "top":
+                posts = sub.top(limit=25, time_filter="week")
+            elif filter == "new":
+                posts = sub.new(limit=25)
+            else: # hot
+                posts = sub.hot(limit=25)
+                
+            parsed = await self.__parse_posts(posts, amount, nsfw)
+            
+            return parsed            
+        except Exception as e:
+            print(e)    

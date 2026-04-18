@@ -38,11 +38,11 @@ class Image(commands.Cog):
         name="caption",
         description="Generates a caption image."
     )
-    async def app_caption(self, inter: discord.Interaction, attachment: discord.Attachment):
+    async def app_caption(self, inter: discord.Interaction, attachment: discord.Attachment, caption:str = None):
         await inter.response.defer(thinking=True)
         
         model = Model(attachment)
-        buffer = await model.generate_caption_image()
+        buffer = await model.generate_caption_image(caption)
         
         view = discord.ui.View()
         view.add_item(GIFButton())

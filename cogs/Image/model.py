@@ -48,8 +48,8 @@ class Model:
         
         return alignment, caption
 
-    async def generate_caption_image(self):
-        alignment, caption = self._parse_caption(self._get_caption())
+    async def generate_caption_image(self, caption_arg:str = None):
+        alignment, caption = self._parse_caption(caption_arg if caption_arg else self._get_caption())
         
         bytes = await self.attachment.read()
         
@@ -131,8 +131,14 @@ class Model:
             # Draw each line centered
             current_y = (box_height - total_text_height) / 2
             for (line, (text_width, text_height)) in zip(wrapped_lines, line_sizes):
-                text_x = (img_width - text_width) / 2
-                draw.text((text_x, current_y), line, font=font, fill=(0, 0, 0), align=alignment)
+                if alignment == "left":
+                    text_x = 10
+                elif alignment == "right":
+                    text_x = img_width - text_width - 10
+                else:  # center
+                    text_x = (img_width - text_width) / 2
+
+                draw.text((text_x, current_y), line, font=font, fill=(0, 0, 0))
                 current_y += text_height + line_spacing
 
             # Save final image
@@ -141,3 +147,5 @@ class Model:
             buffer.seek(0)
             
             return buffer
+        
+    
