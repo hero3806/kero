@@ -1,3 +1,4 @@
+from builtins import len
 from datetime import datetime, timezone
 import html
 import traceback
@@ -5,6 +6,8 @@ import traceback
 from dateutil.relativedelta import relativedelta
 import discord
 import requests
+
+from structs.emojis import Emojis
 
 from .container import Container
 from .linkbutton import LinkButton
@@ -99,9 +102,9 @@ class Layout(discord.ui.LayoutView):
 
             created_text = self.parse_unix(created) if created else "Unknown"
             
-            user_details_content = f"## <:point:1494954028692410558> [u/{author_details['name'] or '[deleted]'}](https://reddit.com{sub_url})\n"
-            user_details_content += f"<:upvote:1494953912057204806> - `{karma}`\n"
-            user_details_content += f"<:clock:1494954256791244900> - `{created_text}`"
+            user_details_content = f"## {Emojis.POINT} [u/{author_details['name'] or '[deleted]'}](https://reddit.com{sub_url})\n"
+            user_details_content += f"{Emojis.UPVOTE} - `{karma}`\n"
+            user_details_content += f"{Emojis.CLOCK} - `{created_text}`"
             
             self.container.author.children[0].content = user_details_content
             self.container.author.accessory = discord.ui.Thumbnail(
@@ -163,7 +166,7 @@ class Layout(discord.ui.LayoutView):
             
             reddit_upvotes = post.get("ups", 0)
             
-            self.container.upvotes.content = f"### <:upvote:1494953912057204806> `{reddit_upvotes}`"
+            self.container.upvotes.content = f"### {Emojis.UPVOTE} `{reddit_upvotes}`"
                 
             if post.get("text"):
                 self.container.description.content = truncate(post["text"], MAX_DESC)

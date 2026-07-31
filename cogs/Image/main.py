@@ -2,6 +2,9 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from .utils.convert import get_image_bytes
+from structs import attachments
+
 from .model import Model
 from .togif import GIFButton
 from structs.messages import Messages
@@ -11,13 +14,9 @@ class Image(commands.Cog):
         self.client = client
 
     
+    @attachments.require_attachment()
     @commands.command()
-    async def caption(self, ctx: commands.Context):
-        if len(ctx.message.attachments) == 0:
-            return await ctx.send(embed=Messages.error("No valid attachments!"))
-                
-        attachment = ctx.message.attachments[0]
-        
+    async def caption(self, ctx: commands.Context, attachment: discord.Attachment):
         model = Model(attachment)
         buffer = await model.generate_caption_image()
         
@@ -31,6 +30,21 @@ class Image(commands.Cog):
             ),
             view=view
         )
+    
+    @attachments.require_attachment()
+    @commands.command()
+    async def togif(self, ctx:commands.Context, attachment: discord.Attachment):
+        bytes = await get_image_bytes(attachment)
+        gif = Model.convert_to_gif(bytes)
+        
+        await ctx.send(
+            content="Converted to GIF!",
+            file=discord.File(
+                fp=gif,
+                filename="kero.gif"
+            )
+        )
+        
     
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     @app_commands.user_install()
@@ -54,6 +68,25 @@ class Image(commands.Cog):
             ),
             view=view
         )
+        
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="imagetogif",
+        description="Generates a GIF."
+    )
+    async def app_togif(self, inter:discord.Interaction, attachment: discord.Attachment):
+        bytes = await get_image_bytes(attachment)
+        gif = Model.convert_to_gif(bytes)
+        
+        await inter.response.send_message(
+            content="",
+            file=discord.File(
+                fp=gif,
+                filename="kero.gif"
+            )
+        )
+    
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Image(bot))

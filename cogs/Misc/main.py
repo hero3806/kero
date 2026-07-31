@@ -31,7 +31,7 @@ class Misc(commands.Cog):
         await ctx.send(f"`{user.display_name}` is {foot}\'{inches}")
         
     # for the funnies #2
-    @commands.command()
+    @commands.hybrid_command()
     async def dyk2(self, ctx:commands.Context):
         
         embed = discord.Embed(

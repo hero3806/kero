@@ -1,12 +1,13 @@
 import discord
 
+from .emojis import Emojis
 
 class Messages:
     
     # Helper function that creates a success embed that is customizable.
     def success(description:str, title: str = None):
         return discord.Embed(
-            title=f"<:tick:1352674451099095180> Successfully {title}",
+            title=f"{Emojis.TICK}Success: {title}",
             description=description,
             color=discord.Color.green()
         )
@@ -14,7 +15,7 @@ class Messages:
     # Helper function taht creates an error embed that is customizable.
     def error(description:str, title: str = None):
         return discord.Embed(
-            title=f"<:x1:1352897564625862656> An error occured: {title}",
+            title=f"{Emojis.X1} An error occured: {title}",
             description=description,
             color=discord.Color.red()
         )

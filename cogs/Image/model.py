@@ -1,9 +1,9 @@
-import asyncio
 import io
 import random
 from PIL import Image, ImageDraw, ImageFont
 import discord
 
+from .utils.convert import get_image_bytes
 from structs.json import JSON
 from structs import resource
 
@@ -14,6 +14,32 @@ class Model:
     def __init__(self, attachment: discord.Attachment):
         self.attachment = attachment
     
+    @classmethod
+    def convert_to_gif(cls, image):
+        # Use controlled quantization to avoid color shifting
+        img = Image.open(image).convert("RGB")
+        buffer = io.BytesIO()
+
+        # Better palette generation
+        img = img.quantize(
+            colors=256,
+            method=Image.MEDIANCUT,
+            dither=Image.FLOYDSTEINBERG
+        )
+        # Remove any accidental transparency metadata
+        if "transparency" in img.info:
+            img.info.pop("transparency")
+
+        img.save(
+            buffer,
+            format="GIF",
+            optimize=False,
+            transparency=None,
+            disposal=2
+        )
+
+        buffer.seek(0)
+        return buffer
     
     def _get_font(self, font_name, size):
         key = (font_name, size)
@@ -51,9 +77,9 @@ class Model:
     async def generate_caption_image(self, caption_arg:str = None):
         alignment, caption = self._parse_caption(caption_arg if caption_arg else self._get_caption())
         
-        bytes = await self.attachment.read()
+        bytes = await get_image_bytes(self.attachment)
         
-        with Image.open(io.BytesIO(bytes)) as img:
+        with Image.open(bytes) as img:
             img_width, img_height = img.size
             
             # Enlarge small images if needed

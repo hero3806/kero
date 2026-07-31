@@ -8,19 +8,59 @@ from discord.ext import commands
 class Admin(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
+    
+    def get_base_dir(self):
+        return os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 
+    async def generate(self):
+        base_dir = self.get_base_dir()
+        file_path = os.path.join(base_dir, "structs", "emojis.py")
+        os.makedirs(os.path.dirname(file_path), exist_ok=True)
+
+        with open(file_path, "w") as f:
+            f.write("from enum import Enum\n\n")
+            f.write("class Emojis(str, Enum):\n")
+            emojis = await self.client.fetch_application_emojis()
+            for emoji in emojis:
+                f.write(f"    {emoji.name.upper()} = '{str(emoji)}'\n")
+                
+    @commands.is_owner()
+    @commands.command()
+    async def generate_emojis(self, ctx:commands.Context):
+        await self.generate()
+        await ctx.send("Succesfully generated.")
+    
     @commands.is_owner()
     @commands.command()
     async def update(self, ctx: commands.Context):
         categories = 0
-        for command_dir_name in os.listdir("./cogs"):
-            if command_dir_name == "__pycache__": continue
-            
-            for filename in os.listdir(os.path.join("./cogs", command_dir_name)):
-                if filename == "main.py":
-                    await self.client.load_extension(f"cogs.{command_dir_name}.{filename[:-3]}")
+        base_dir = os.path.join(self.get_base_dir(), "cogs")
+        
+        for command_dir_name in os.listdir(base_dir):
+            if command_dir_name == "__pycache__":
+                continue
+
+            command_dir = os.path.join(base_dir, command_dir_name)
+
+            for filename in os.listdir(command_dir):
+                if (
+                    not filename.endswith(".py") or 
+                    filename == "__init__.py" or
+                    filename != "main.py"
+                ):
+                    continue
+
+                extension = f"cogs.{command_dir_name}.main"
+
+                try:
+                    if extension in self.client.extensions:
+                        await self.client.reload_extension(extension)
+                    else:
+                        await self.client.load_extension(extension)
                     categories += 1
-                
+                except Exception as e:
+                    print(f"Failed to load {extension}: {e}")
+                    
         await ctx.send(f"Successfully reloaded {categories} cogs")
         
     @commands.is_owner()

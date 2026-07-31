@@ -8,7 +8,8 @@ import imageio.v3 as iio
 import numpy as np
 
 from structs.messages import Messages
-
+from .utils.convert import get_image_bytes
+from .model import Model
 
 class GIFButton(discord.ui.Button):
     def __init__(self):
@@ -16,34 +17,6 @@ class GIFButton(discord.ui.Button):
             style= ButtonStyle.blurple, 
             label= "Create GIF", 
         )
-        
-    def _convert_to_gif(self, image):
-        # Use controlled quantization to avoid color shifting
-        img = Image.open(image).convert("RGB")
-
-        buffer = io.BytesIO()
-
-
-        # Better palette generation
-        img = img.quantize(
-            colors=256,
-            method=Image.MEDIANCUT,
-            dither=Image.FLOYDSTEINBERG
-        )
-        # Remove any accidental transparency metadata
-        if "transparency" in img.info:
-            img.info.pop("transparency")
-
-        img.save(
-            buffer,
-            format="GIF",
-            optimize=False,
-            transparency=None,
-            disposal=2
-        )
-
-        buffer.seek(0)
-        return buffer
     
     async def callback(self, inter: discord.Interaction):
         
@@ -55,8 +28,8 @@ class GIFButton(discord.ui.Button):
             
         attachment = inter.message.attachments[0]
 
-        bytes = await attachment.read()
-        buffer = self._convert_to_gif(io.BytesIO(bytes))
+        bytes = await get_image_bytes(attachment)
+        buffer = Model.convert_to_gif(bytes)
         
         await inter.response.send_message(
             content=":white_check_mark: Converted to GIF!",

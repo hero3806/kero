@@ -26,13 +26,18 @@ client=commands.Bot(
 async def on_ready():
     print(f"Logged in as: {client.user.name}#{client.user.discriminator}")
 
-async def load():   
+async def load():
     for command_dir_name in os.listdir("./cogs"):
-        if command_dir_name == "__pycache__": continue
-        
-        for filename in os.listdir(os.path.join("./cogs", command_dir_name)):
-            if filename == "main.py":
-                await client.load_extension(f"cogs.{command_dir_name}.{filename[:-3]}")
+        cog_dir = os.path.join("./cogs", command_dir_name)
+
+        if not os.path.isdir(cog_dir):
+            continue
+
+        for filename in os.listdir(cog_dir):
+            if (filename.endswith(".py") and not filename.startswith("__")) and filename.startswith("main"):
+                await client.load_extension(
+                    f"cogs.{command_dir_name}.{filename[:-3]}"
+                )
             
 async def main():
     async with client:
