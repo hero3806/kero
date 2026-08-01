@@ -1,3 +1,5 @@
+import random
+
 import discord
 from discord import ButtonStyle, app_commands
 from discord.ext import commands
@@ -18,8 +20,15 @@ class PlayButton(discord.ui.Button):
             )
             return
         
-        game = TicTacToe(self.host, inter.user)
-        await inter.response.edit_message(content=f"# ❌ {self.host.display_name}'s turn!", view=game.populate())
+        rand = random.randint(0,1)
+        
+        game : TicTacToe
+        if rand == 0:
+            game = TicTacToe(self.host, inter.user)
+        else:
+            game = TicTacToe(inter.user, self.host)
+            
+        await inter.response.edit_message(content=f"# ❌ {game.player1.display_name}'s turn!\n`{game.player1.display_name} vs. {game.player2.display_name}`", view=game.populate())
 
 class Games(commands.Cog):
     def __init__(self, client: commands.Bot):

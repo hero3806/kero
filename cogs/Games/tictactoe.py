@@ -75,7 +75,12 @@ class TicTacToe:
             await self.end_game(inter)
             return
         
-        message = f"# {label} {next_player.display_name}'s turn!"
+        # tie
+        if all(cell != 0 for row in self.board for cell in row):
+            await self.end_game(inter)
+            return
+        
+        message = f"# {"❌"  if self.turn == 1 else Emojis.TICTACTOEO} {next_player.display_name}'s turn!\n`{self.player1.display_name} vs. {self.player2.display_name}`"
         await inter.response.edit_message(content=message, view=self.view)
         
     async def end_game(self, inter: discord.Interaction):
@@ -83,7 +88,7 @@ class TicTacToe:
             for cell in row:
                 if cell is not None:
                     cell.disabled = True
-                    
+        
         if not self.winner:
             return await inter.response.edit_message(content="## Game has ended!", view=self.view)
                     
