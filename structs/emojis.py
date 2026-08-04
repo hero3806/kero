@@ -1,6 +1,4 @@
-from enum import Enum
-
-class Emojis():
+class Emojis:
     TICTACTOEO = '<:tictactoeO:1324713508507746315>'
     GRIMACE = '<:GRIMACE:1329367037381836880>'
     CURSOR = '<:cursor:1329367545462915075>'
@@ -24,3 +22,15 @@ class Emojis():
     UPVOTE = '<:upvote:1494953912057204806>'
     POINT = '<:point:1494954028692410558>'
     CLOCK = '<:clock:1494954256791244900>'
+    WHITE_KNIGHT = '<:white_knight:1533490660085338249>'
+    WHITE_QUEEN = '<:white_queen:1533490662341869638>'
+    BLACK_KNIGHT = '<:black_knight:1533490664455536670>'
+    BLACK_KING = '<:black_king:1533490666334720110>'
+    BLACK_BISHOP = '<:black_bishop:1533490668159369382>'
+    WHITE_KING = '<:white_king:1533490670680150136>'
+    BLACK_PAWN = '<:black_pawn:1533490673041543290>'
+    BLACK_QUEEN = '<:black_queen:1533490675272913018>'
+    WHITE_BISHOP = '<:white_bishop:1533490677231517827>'
+    WHITE_PAWN = '<:white_pawn:1533490679685058712>'
+    BLACK_ROOK = '<:black_rook:1533490682642301121>'
+    WHITE_ROOK = '<:white_rook:1533490685213409441>'

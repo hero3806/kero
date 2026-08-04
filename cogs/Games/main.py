@@ -1,16 +1,23 @@
 import random
+from typing import Callable
 
 import discord
 from discord import ButtonStyle, app_commands
 from discord.ext import commands
 
-from .tictactoe import TicTacToe
+from .TicTacToe.tictactoe import TicTacToe
+from .Chess.chess import Chess
+from .typing import Types
 from structs.messages import Messages
 
-class PlayButton(discord.ui.Button):
-    def __init__(self, host: discord.Member | discord.User):
+class GameJoinButton(discord.ui.Button):
+    def __init__(self, host: Types.Player, game: Callable[[Types.Player, Types.Player], object], opening_message: Callable[[object], str]):
         super().__init__(style = ButtonStyle.blurple, label="Join!")
         self.host = host
+        
+        self.factory = game
+        self.opening_message = opening_message
+        
         
     async def callback(self, inter: discord.Interaction):
         if inter.user.id == self.host.id:
@@ -20,17 +27,22 @@ class PlayButton(discord.ui.Button):
             )
             return
         
-        rand = random.randint(0,1)
+        first, second = (
+            (self.host, inter.user)
+            if random.randint(0, 1) == 0
+            else (inter.user, self.host)
+        )
         
-        game : TicTacToe
-        if rand == 0:
-            game = TicTacToe(self.host, inter.user)
-        else:
-            game = TicTacToe(inter.user, self.host)
-            
-        await inter.response.edit_message(content=f"# ❌ {game.player1.display_name}'s turn!\n`{game.player1.display_name} vs. {game.player2.display_name}`", view=game.populate())
+        game = self.factory(first, second)
+        
+        await inter.response.edit_message(
+            content=self.opening_message(game),
+            view=game.populate()
+        )
+        
 
 class Games(commands.Cog):
+    
     def __init__(self, client: commands.Bot):
         self.client = client
 
@@ -42,9 +54,32 @@ class Games(commands.Cog):
     )
     async def tictactoe(self, inter: discord.Interaction):
         view = discord.ui.View()
-        view.add_item(PlayButton(inter.user))
+        view.add_item(GameJoinButton(
+            host=inter.user,
+            game=TicTacToe,
+            opening_message=lambda game:
+                f"# ❌ {game.player1.display_name}'s turn!\n`{game.player1.display_name} [X] vs. {game.player2.display_name} [O]`"
+        ))
         
         await inter.response.send_message("## Play TicTacToe with me!\nClick the `Join!` below!", view=view)
+        
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="chess",
+        description="Challenge your friends in a chess match!"
+    )
+    async def chess(self, inter: discord.Interaction):
+        view = discord.ui.View()
+        view.add_item(GameJoinButton(
+            host=inter.user,
+            game=Chess,
+            opening_message= lambda game:
+                f"`{game.white_player} [W] vs. {game.black_player} [B]`"
+        ))
+        
+        
+        await inter.response.send_message("## Play Chess with me!\nClick the `Join!` below!", view=view)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Games(bot))

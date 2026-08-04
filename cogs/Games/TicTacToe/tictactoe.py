@@ -2,12 +2,11 @@ from dataclasses import dataclass
 
 import discord
 
+from ..typing import Types
 from structs.emojis import Emojis
 
-type Player = discord.User | discord.Member
-
 class TicTacToe:
-    def __init__(self, player1: Player, player2: Player):
+    def __init__(self, player1: Types.Player, player2: Types.Player):
         self.player1 = player1
         self.player2 = player2
         self.turn = 1
@@ -19,7 +18,8 @@ class TicTacToe:
         ]
         
         self.view : discord.ui.View = None
-        self.winner : Player = None
+        self.winner : Types.Player = None
+        
     
     def populate(self) -> discord.ui.View:
         self.view = discord.ui.View(timeout=None)
