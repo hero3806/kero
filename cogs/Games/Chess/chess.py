@@ -1,7 +1,7 @@
 import discord
 from discord.utils import MISSING
 
-from cogs.Games.typing import Types
+from ..typing import Types
 
 from .enum import PieceEnum
 from .enum import PieceColor
@@ -362,9 +362,9 @@ class Chess:
                     button.board_col,
                 )
                     
-    def promote_piece(self, inter: discord.Interaction, piece: Piece, piece_row, piece_col):
-        self.board[piece_row, piece_col] = piece
-        button : BoardButton = self.buttons[piece_row, piece_col]
+    def promote_piece(self, piece: Piece, piece_row, piece_col):
+        self.board[piece_row][piece_col] = piece
+        button : BoardButton = self.buttons[piece_row][piece_col]
         button.piece = piece
         button.emoji = button.get_piece_emoji(piece)
         
@@ -436,23 +436,19 @@ class PromotionChooser(discord.ui.Select):
 
         self.game.switch_turn()
         self.game.reset_board_styles()
-
-        # Close the private promotion menu.
+        
         await inter.response.edit_message(
             content="Pawn promoted!",
             view=None,
         )
 
         # Update the public chessboard separately.
-        emoji = (
-            Emojis.WHITE_KING
-            if self.game.turn == PieceColor.WHITE
-            else Emojis.BLACK_KING
-        )
-
-        await self.game.board_message.edit(
-            content=f"{emoji} {self.game.current_player.mention}'s turn.",
-            view=self.game.view,
+        message = BoardButton.get_message(self.game)
+        
+        await inter.followup.edit_message(
+            message_id=self.game.board_message.id,
+            content=message,
+            view=self.game.view
         )
         
 
@@ -496,42 +492,40 @@ class BoardButton(discord.ui.Button):
             if (row + col) % 2 == 0
             else discord.ButtonStyle.green
         )
-        
-    async def edit_message(self, inter: discord.Interaction):
-        emoji = Emojis.WHITE_KING if self.game.current_player.id == self.game.white_player.id else Emojis.BLACK_KING
-        message = f"{emoji} {self.game.current_player.mention}'s turn."
-        if self.game.is_checkmate(self.game.turn):
-            message = f"## {emoji} Checkmate — {self.game.current_player.mention} loses!\naura loss"
+    
+    @staticmethod
+    def get_message(game : Chess):
+        emoji = Emojis.WHITE_KING if game.current_player.id == game.white_player.id else Emojis.BLACK_KING
+        message = f"{emoji} {game.current_player.mention}'s turn."
+        if game.is_checkmate(game.turn):
+            message = f"## {emoji} Checkmate — {game.current_player.mention} loses!\naura loss"
 
-            for row in self.game.buttons:
+            for row in game.buttons:
                 for button in row:
                     button.disabled = True
 
-        elif self.game.is_stalemate(self.game.turn):
+        elif game.is_stalemate(game.turn):
             message = "## 🤝 Stalemate — the game is a draw!1\nyall suck lowk"
 
-            for row in self.game.buttons:
+            for row in game.buttons:
                 for button in row:
                     button.disabled = True
 
         else:
-            message = f"{emoji} {self.game.current_player.mention}'s turn."
+            message = f"{emoji} {game.current_player.mention}'s turn."
 
-            if self.game.is_in_check(self.game.turn):
-                message += f"\n**⚠️ {self.game.current_player.mention} is in check!**"
+            if game.is_in_check(game.turn):
+                message += f"\n**⚠️ {game.current_player.mention} is in check!**"
 
-                king_square = self.game.get_king_square_button(self.game.turn)
+                king_square = game.get_king_square_button(game.turn)
                 king_square.style = discord.ButtonStyle.danger
 
         message += (
-            f"\n`{self.game.white_player.display_name} [W] vs. "
-            f"{self.game.black_player.display_name} [B]`"
+            f"\n`{game.white_player.display_name} [W] vs. "
+            f"{game.black_player.display_name} [B]`"
         )
         
-        await inter.response.edit_message(
-            content=message,
-            view=self.game.view,
-        )
+        return message
         
     async def callback(self, inter: discord.Interaction):
         game = self.game
@@ -602,9 +596,10 @@ class BoardButton(discord.ui.Button):
                 )
             )
 
+            emoji = Emojis.WHITE_KING if game.current_player.id == game.white_player.id else Emojis.BLACK_KING
             game.board_message = inter.message
             await inter.response.edit_message(
-                content="Choose a piece to promote your pawn to.",
+                content=f"**{emoji} {game.current_player.mention} is currently choosing their piece for promotion.**",
                 view=game.view,
             )
             await inter.followup.send(
@@ -616,5 +611,10 @@ class BoardButton(discord.ui.Button):
         
         game.switch_turn()
         game.reset_board_styles()
+
+        message = self.get_message(game)
         
-        await self.edit_message(inter, game)
+        await inter.response.edit_message(
+            content=message,
+            view=game.view,
+        )

@@ -5,8 +5,10 @@ import discord
 from discord import ButtonStyle, app_commands
 from discord.ext import commands
 
+from .Battleship.battleship import Battleship
 from .TicTacToe.tictactoe import TicTacToe
 from .Chess.chess import Chess
+
 from .typing import Types
 from structs.messages import Messages
 
@@ -39,6 +41,11 @@ class GameJoinButton(discord.ui.Button):
             content=self.opening_message(game),
             view=game.populate()
         )
+        
+        setup_callback = getattr(game, "on_message_send", None)
+
+        if setup_callback is not None:
+            await setup_callback()
         
 
 class Games(commands.Cog):
@@ -80,6 +87,23 @@ class Games(commands.Cog):
         
         
         await inter.response.send_message("## Play Chess with me!\nClick the `Join!` below!", view=view)
+        
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="battleship",
+        description="Be the captain and defeat your opponent!"
+    )
+    async def battleship(self, inter: discord.Interaction):
+        view = discord.ui.View()
+        view.add_item(GameJoinButton(
+            host=inter.user,
+            game=Battleship,
+            opening_message= lambda game:
+                f"## Controller\nClick `Ready!` when you've placed all your pieces!"
+        ))
+        
+        await inter.response.send_message("## Play Battleship with me!\nClick the `Join!` below!", view=view)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Games(bot))
