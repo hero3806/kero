@@ -1,4 +1,8 @@
+import datetime
+
 import discord
+
+from structs.emojis import Emojis
 
 from .enum import ItemEnum
 from .enum import SIZE_MAP
@@ -9,12 +13,16 @@ from ..typing import Types
 class Battleship:
     def __init__(self, player1 : Types.Player, player2 : Types.Player):
         self.players : list[Types.Player] = [player1, player2]
-        self.turn = 1
+        self.ready_players = set()
+        self.turn = 0
         
         self.player_info = {
             player1.id: self.make_player_info(),
             player2.id: self.make_player_info(),
         }
+        
+        self.board_message : discord.Message = None
+        self.board_inter : discord.Interaction = None
         
     @staticmethod
     def make_player_info():
@@ -25,6 +33,8 @@ class Battleship:
             "next_item_id": 1,
             "view": None,
             "controller_view": None,
+            "board_message": None,
+            "controller_message": None,
             "item_select": None,
             "lives": 3,
             "items": {
@@ -39,6 +49,24 @@ class Battleship:
         
     def populate(self) -> discord.ui.View:
         return None
+    
+    def hasUsedAllItems(self, player_id : int):
+        return all(
+            amount == 0
+            for amount in self.player_info[player_id]["items"].values()
+        )
+    
+    def isReady(self, player_id : int):
+        return player_id in self.ready_players
+    
+    def everyone_ready(self):
+        return len(self.ready_players) == 2
+        
+    def readyUpPlayer(self, player_id : int):
+        self.ready_players.add(player_id)
+    
+    async def start(self, inter: discord.Interaction):
+        return
     
     def create_setup_board(self, player_id: int) -> discord.ui.View:
         view = discord.ui.View(timeout=None)
@@ -72,13 +100,21 @@ class Battleship:
         return view
         
 
-    async def on_message_send(self):
+    async def on_message_send(self, inter: discord.Interaction, message : discord.Message):
+        print(message.id)
+        self.board_message = message
+        self.board_inter = inter
+        
         for player in self.players:
             board_view = self.create_setup_board(player.id)
             controller_view = self.create_controller(player.id)
             
-            await player.send(view=board_view)
-            await player.send(content="## __Options__",view=controller_view)
+            board_message = await player.send(view=board_view)
+            controller_message = await player.send(content="## __Options__",view=controller_view)
+            
+            info = self.player_info[player.id]
+            info["board_message"] = board_message
+            info["controller_message"] = controller_message
         
         
         
@@ -90,7 +126,45 @@ class ReadyButton(discord.ui.Button):
             style=discord.ButtonStyle.green
         )
         
-    
+        self.game = game
+        self.player_id = player_id
+        
+    def make_embed(self):
+        game = self.game
+        embed = discord.Embed(
+            title=f"{Emojis.LOADING} Waiting for players to setup their board.", 
+            description=f"Check your DMs to edit your ship positions!\n{Emojis.TICK} `{len(game.ready_players)}/2` Ready"
+        )
+        
+        embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+        
+        return embed
+        
+    async def callback(self, inter : discord.Interaction):
+        if not self.game.hasUsedAllItems(self.player_id):
+            return await inter.response.send_message("You haven't placed all your items yet!", ephemeral=True)
+            
+        if self.game.isReady(self.player_id):
+            return await inter.response.send_message("You are already ready!", ephemeral=True)
+
+        self.game.readyUpPlayer(self.player_id)
+        
+        await inter.response.send_message("You're now Ready!", ephemeral=True)
+        
+        if self.game.everyone_ready():
+            return await self.game.start(inter)
+        
+        """
+        embed = self.make_embed()
+        try:
+            await self.game.board_inter.followup.edit_message(
+                content="",
+                message_id=self.game.board_message.id,
+                embed=embed
+            )
+        except Exception as e:
+            print("[GAMES.BATTLESHIP] An Error occured: ", e)
+        """
         
 class RotateButton(discord.ui.Button):
     def __init__(self, game: Battleship, player_id : int):
@@ -154,7 +228,32 @@ class ItemSelect(discord.ui.Select):
         self.game.player_info[self.player_id]["selected"] = int(self.values[0])
             
         await inter.response.edit_message(view=self.view)
+   
+class GuessCellButton(discord.ui.Select):
+    def __init__(self, game : Battleship, player_id : int, row : int, col : int):
+        super().__init__(
+            label="\u200b",
+            row=row
+        )
         
+        self.game = game
+        self.player_id = player_id
+        
+        self.cell_row = row
+        self.cell_col = col
+    
+    async def callback(self, inter : discord.Interaction):
+        game = self.game
+        
+        turn = game.turn
+        info_list = list(game.player_info.values())
+        
+        selected = info_list[turn]["board"][self.cell_row][self.cell_col]
+        
+        if selected == 0:
+            return inter.response.send_message("")
+    
+     
 class CellButton(discord.ui.Button):
     def __init__(self, game : Battleship, player_id : int, row : int, col : int):
         super().__init__(
@@ -210,14 +309,14 @@ class CellButton(discord.ui.Button):
             )
             return
         
-        if not isVertical:
+        if isVertical:
             cells = [
-                (self.cell_row, self.cell_col + offset)
+                (self.cell_row + offset, self.cell_col)
                 for offset in range(size)
             ]
         else:
             cells = [
-                (self.cell_row + offset, self.cell_col)
+                (self.cell_row, self.cell_col + offset)
                 for offset in range(size)
             ]
 

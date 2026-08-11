@@ -1,18 +1,83 @@
+import datetime
+import random
+import re
+from urllib.parse import parse_qs, unquote, urlparse
+
 import discord
 from discord import app_commands
 from discord.ext import commands
+import requests
 
 from .utils.convert import get_image_bytes
-from structs import attachments
+from structs import attachments, enum
 
 from .model import Model
 from .togif import GIFButton
-from structs.messages import Messages
 
 class Image(commands.Cog):
     def __init__(self, client: commands.Bot):
         self.client = client
+        
+        
+    celebrity_appcommand = app_commands.Group(
+        name="celebrity",
+        description="Fetch your favourite celebrities' random images!",
+        allowed_contexts=app_commands.AppCommandContext(guild=True, dm_channel=True, private_channel=True),
+        allowed_installs=app_commands.AppInstallationType(user=True)
+    )
+    
+    def get_image(self, title : str):
+        try:
+            headers = {
+                "User-Agent": (
+                    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/139.0.0.0 Safari/537.36"
+                ),
+                "Referer": "https://duckduckgo.com/",
+            }
 
+            # Get a proper VQD token
+            response = requests.get(
+                "https://duckduckgo.com/",
+                params={"q": title},
+                headers=headers,
+                timeout=10,
+            )
+            response.raise_for_status()
+
+            match = re.search(r'vqd=["\']?(\d+-\d+)', response.text)
+
+            if not match:
+                raise RuntimeError("Could not obtain DuckDuckGo VQD token")
+
+            vqd = match.group(1)
+
+            # Image search
+            response = requests.get(
+                "https://duckduckgo.com/i.js",
+                params={
+                    "q": title,
+                    "o": "json",
+                    "vqd": vqd,
+                    "f": ",,,",
+                    "p": "1",
+                },
+                headers=headers,
+                timeout=10,
+            )
+            response.raise_for_status()
+
+            results = response.json().get("results", [])
+
+            if not results:
+                return None
+
+            return random.choice(results)["image"]
+
+        except Exception as e:
+            print(f"[Image Search Error] {e}")
+            return None
     
     @attachments.require_attachment()
     @commands.command()
@@ -86,6 +151,23 @@ class Image(commands.Cog):
                 filename="kero.gif"
             )
         )
+        
+    @celebrity_appcommand.command(
+        name="sabrinacarpenter", 
+        description="Get the latest sabrina carpenter pictures!"
+    )
+    async def celeb_sabrinacarpenter(self, inter: discord.Interaction, extra_query: str = ""):
+        await inter.response.defer(thinking=True)
+        image = self.get_image(f"sabrina carpenter {extra_query}")
+        
+        embed = discord.Embed(
+            title="Search Results for Sabrina Carpenter",
+            url=image,
+            color=enum.color
+        )
+        embed.set_image(url=image)
+        embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+        await inter.followup.send(embed=embed)
     
 
 async def setup(bot: commands.Bot):
