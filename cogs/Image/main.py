@@ -1,4 +1,5 @@
 import datetime
+import io
 import random
 import re
 from urllib.parse import parse_qs, unquote, urlparse
@@ -8,11 +9,16 @@ from discord import app_commands
 from discord.ext import commands
 import requests
 
+from structs.emojis import Emojis
+from structs.messages import Messages
+
 from .utils.convert import get_image_bytes
 from structs import attachments, enum
 
 from .model import Model
 from .togif import GIFButton
+
+import qrcode
 
 class Image(commands.Cog):
     def __init__(self, client: commands.Bot):
@@ -152,6 +158,32 @@ class Image(commands.Cog):
             )
         )
         
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="qr",
+        description="Generates a QR code from the given text."
+    )
+    async def qr(self, inter: discord.Interaction, text: str):
+        img = qrcode.make(text)
+
+        buffer = io.BytesIO()
+        img.save(buffer, format="PNG")
+        buffer.seek(0)
+
+        file = discord.File(buffer, filename="qrcode.png")
+
+        embed = Messages.embed_factory(
+            title="Here's your QRcode!",
+            description=f"Text: ||{text}||\n{Emojis.WARNING} **PLEASE DO NOT SCAN RANDOM QRCODES!**",
+            img_url="attachment://qrcode.png"
+        )
+        
+        await inter.response.send_message(
+            embed=embed,
+            file=file
+        )
+        
     @celebrity_appcommand.command(
         name="sabrinacarpenter", 
         description="Get the latest sabrina carpenter pictures!"
@@ -160,13 +192,18 @@ class Image(commands.Cog):
         await inter.response.defer(thinking=True)
         image = self.get_image(f"sabrina carpenter {extra_query}")
         
-        embed = discord.Embed(
-            title="Search Results for Sabrina Carpenter",
-            url=image,
-            color=enum.color
-        )
-        embed.set_image(url=image)
-        embed.timestamp = datetime.datetime.now(datetime.timezone.utc)
+        embed = Messages.embed_factory(title="Search results for Sabrina Carpenter:", img_url=image)
+        await inter.followup.send(embed=embed)
+        
+    @celebrity_appcommand.command(
+        name="madisonbeer",
+        description="Get the latest Madison Beer pictures!"
+    )
+    async def celeb_madisonbeer(self, inter: discord.Interaction, extra_query: str = ""):
+        await inter.response.defer(thinking=True)
+        image = self.get_image(f"madison beer {extra_query}")
+        
+        embed = Messages.embed_factory(title="Search results for Madison Beer:", img_url=image)
         await inter.followup.send(embed=embed)
     
 

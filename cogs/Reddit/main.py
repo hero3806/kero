@@ -47,7 +47,8 @@ class Reddit(commands.Cog):
         
         await inter.followup.send(
             content=" ",
-            view=view
+            view=view,
+            is_nsfw=True
         )
         
 
