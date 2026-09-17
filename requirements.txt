@@ -5,6 +5,7 @@ aiosignal==1.4.0
 aiosqlite==0.17.0
 appnope==0.1.4
 asttokens==3.0.1
+asyncpg==0.31.0
 asyncpraw==7.8.1
 asyncprawcore==2.4.0
 attrs==25.3.0
@@ -17,6 +18,7 @@ decorator==5.2.1
 defusedxml==0.7.1
 discord.py==2.6.4
 docopt==0.6.2
+ehorizon==0.3.0
 executing==2.2.1
 fastjsonschema==2.21.2
 frozenlist==1.7.0

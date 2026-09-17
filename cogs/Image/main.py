@@ -32,6 +32,13 @@ class Image(commands.Cog):
         allowed_installs=app_commands.AppInstallationType(user=True)
     )
     
+    async def process_celebrity_command(self, inter: discord.Interaction, celeb_query: str):
+        await inter.response.defer(thinking=True)
+        image = self.get_image(celeb_query)
+        
+        embed = Messages.embed_factory(title=f"Search results for {celeb_query}:", img_url=image)
+        await inter.followup.send(embed=embed)
+
     def get_image(self, title : str):
         try:
             headers = {
@@ -184,27 +191,21 @@ class Image(commands.Cog):
             file=file
         )
         
+    
+        
     @celebrity_appcommand.command(
         name="sabrinacarpenter", 
         description="Get the latest sabrina carpenter pictures!"
     )
     async def celeb_sabrinacarpenter(self, inter: discord.Interaction, extra_query: str = ""):
-        await inter.response.defer(thinking=True)
-        image = self.get_image(f"sabrina carpenter {extra_query}")
-        
-        embed = Messages.embed_factory(title="Search results for Sabrina Carpenter:", img_url=image)
-        await inter.followup.send(embed=embed)
+        await self.process_celebrity_command(inter, "Sabrina Carpenter" + extra_query)
         
     @celebrity_appcommand.command(
         name="madisonbeer",
         description="Get the latest Madison Beer pictures!"
     )
     async def celeb_madisonbeer(self, inter: discord.Interaction, extra_query: str = ""):
-        await inter.response.defer(thinking=True)
-        image = self.get_image(f"madison beer {extra_query}")
-        
-        embed = Messages.embed_factory(title="Search results for Madison Beer:", img_url=image)
-        await inter.followup.send(embed=embed)
+        await self.process_celebrity_command(inter, "Madison Beer" + extra_query)
     
 
 async def setup(bot: commands.Bot):

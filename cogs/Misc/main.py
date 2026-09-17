@@ -1,6 +1,7 @@
 import random
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
 class Misc(commands.Cog):
@@ -41,6 +42,15 @@ class Misc(commands.Cog):
         embed.set_image(url="https://i.ibb.co/F4Dnmb5h/Screenshot-2026-04-02-at-5-59-34-PM.png")
         
         await ctx.send(embed=embed)
+        
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="say",
+        description="Say ANYTHING (this is false!)"
+    )
+    async def say(self, inter: discord.Interaction, message: str):
+        await inter.response.send_message(message)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Misc(bot))

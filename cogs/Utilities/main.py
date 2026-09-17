@@ -1,0 +1,66 @@
+import discord
+
+from discord import app_commands
+from discord.ext import commands
+
+from structs.bot import Kero
+
+from .Polling.view import PollView
+from .Polling.poll import Poll
+        
+class Utilities(commands.Cog):
+    def __init__(self, client: Kero):
+        self.client = client
+
+    def parse_time(self, time_str: str) -> int:
+        """Parses time like 10s, 5m, 2h, 1d into seconds"""
+        units = {"s": 1, "m": 60, "h": 3600, "d": 86400}
+        if time_str[-1] not in units:
+            raise ValueError("Invalid unit")
+        try:
+            amount = int(time_str[:-1])
+        except:
+            raise ValueError("Invalid amount")
+        return amount * units[time_str[-1]]
+        
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="poll",
+        description="Create an anonymous poll!"
+    )
+    async def poll(
+        self,
+        inter: discord.Interaction,
+        question: str,
+        option1: str,
+        option2: str,
+        option3: str | None = None,
+        option4: str | None = None,
+        option5: str | None = None,
+        option6: str | None = None,
+        time: str = "1d"
+    ):
+        options = [
+            option
+            for option in (
+                option1,
+                option2,
+                option3,
+                option4,
+                option5,
+                option6
+            )
+            if option is not None
+        ]
+
+        parsed = self.parse_time(time)
+        
+        poll = Poll(question, options, parsed)
+        view = PollView(poll)
+        
+        embed = view.make_embed()
+        await inter.response.send_message(embed=embed, view=view)
+
+async def setup(bot: Kero):
+    await bot.add_cog(Utilities(bot))

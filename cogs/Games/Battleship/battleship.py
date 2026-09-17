@@ -2,6 +2,8 @@ import datetime
 
 import discord
 
+from dataclasses import dataclass, field
+
 from structs.emojis import Emojis
 
 from .enum import ItemEnum
@@ -10,6 +12,33 @@ from .enum import EMOJI_MAP
 
 from ..typing import Types
 
+@dataclass
+class BattleshipPlayer:
+    board: list = field(
+        default_factory=[[0] * 5 for _ in range(5)]
+    )
+    buttons: list = field(
+        default_factory=[[None] * 5 for _ in range(5)]
+    )
+    placed_items: dict = field(default_factory=dict)
+    next_item_id: int = 1
+    view: discord.ui.View | None = None
+    controller_view: discord.ui.View | None = None
+    board_message: discord.Message | None = None
+    controller_message: discord.Message | None = None
+    item_select: discord.ui.Select | None = None
+    lives: int = 3
+    
+    items : dict = field(default_factory=lambda: {
+        ItemEnum.LONG: 1,
+        ItemEnum.MEDIUM: 1,
+        ItemEnum.SHORT: 2,
+        ItemEnum.BOMB: 3,
+    })
+    
+    vertical: bool = False
+    selected: ItemEnum = ItemEnum.MEDIUM
+    
 class Battleship:
     def __init__(self, player1 : Types.Player, player2 : Types.Player):
         self.players : list[Types.Player] = [player1, player2]
@@ -17,13 +46,14 @@ class Battleship:
         self.turn = 0
         
         self.player_info = {
-            player1.id: self.make_player_info(),
-            player2.id: self.make_player_info(),
+            player1.id: BattleshipPlayer(),
+            player2.id: BattleshipPlayer(),
         }
         
         self.board_message : discord.Message = None
         self.board_inter : discord.Interaction = None
         
+    @DeprecationWarning
     @staticmethod
     def make_player_info():
         return {
@@ -53,7 +83,7 @@ class Battleship:
     def hasUsedAllItems(self, player_id : int):
         return all(
             amount == 0
-            for amount in self.player_info[player_id]["items"].values()
+            for amount in self.player_info[player_id].items.values()
         )
     
     def isReady(self, player_id : int):
@@ -75,10 +105,10 @@ class Battleship:
             for col in range(5):
                 button = CellButton(self, player_id, row, col)
 
-                self.player_info[player_id]["buttons"][row][col] = button
+                self.player_info[player_id].buttons[row][col] = button
                 view.add_item(button)
 
-        self.player_info[player_id]["view"] = view
+        self.player_info[player_id].view = view
         return view
     
     def create_controller(self, player_id : int):
@@ -94,8 +124,8 @@ class Battleship:
         
         info = self.player_info[player_id]
 
-        info["item_select"] = item_select
-        info["controller_view"] = view
+        info.item_select = item_select
+        info.controller_view = view
 
         return view
         
@@ -112,9 +142,9 @@ class Battleship:
             board_message = await player.send(view=board_view)
             controller_message = await player.send(content="## __Options__",view=controller_view)
             
-            info = self.player_info[player.id]
-            info["board_message"] = board_message
-            info["controller_message"] = controller_message
+            player = self.player_info[player.id]
+            player.board_message = board_message
+            player.controller_message = controller_message
         
         
         
@@ -179,7 +209,7 @@ class RotateButton(discord.ui.Button):
     async def callback(self, inter: discord.Interaction):
         info = self.game.player_info[self.player_id]
         
-        info["vertical"] = not info["vertical"]
+        info.vertical = not info.vertical
         
         await inter.response.send_message("Rotated the ship!", ephemeral=True)
     
@@ -188,10 +218,10 @@ class ItemSelect(discord.ui.Select):
         super().__init__(
             placeholder="Select a ship or a bomb..",
             options=[
-                discord.SelectOption(emoji="🛳️",label=f"Long Ship (x{game.player_info[player_id]["items"][ItemEnum.LONG]})", value=str(ItemEnum.LONG)),
-                discord.SelectOption(emoji="⛴️",label=f"Medium Ship (x{game.player_info[player_id]["items"][ItemEnum.MEDIUM]})", value=str(ItemEnum.MEDIUM)),
-                discord.SelectOption(emoji="🚢",label=f"Short Ship (x{game.player_info[player_id]["items"][ItemEnum.SHORT]})", value=str(ItemEnum.SHORT)),
-                discord.SelectOption(emoji="💣",label=f"Bomb (x{game.player_info[player_id]["items"][ItemEnum.BOMB]})", value=str(ItemEnum.BOMB))
+                discord.SelectOption(emoji="🛳️",label=f"Long Ship (x{game.player_info[player_id].items[ItemEnum.LONG]})", value=str(ItemEnum.LONG)),
+                discord.SelectOption(emoji="⛴️",label=f"Medium Ship (x{game.player_info[player_id].items[ItemEnum.MEDIUM]})", value=str(ItemEnum.MEDIUM)),
+                discord.SelectOption(emoji="🚢",label=f"Short Ship (x{game.player_info[player_id].items[ItemEnum.SHORT]})", value=str(ItemEnum.SHORT)),
+                discord.SelectOption(emoji="💣",label=f"Bomb (x{game.player_info[player_id].items[ItemEnum.BOMB]})", value=str(ItemEnum.BOMB))
             ],
         )
 
@@ -199,7 +229,7 @@ class ItemSelect(discord.ui.Select):
         self.player_id = player_id
         
     def refresh(self):
-        items = self.game.player_info[self.player_id]["items"]
+        items = self.game.player_info[self.player_id].items
 
         self.options = [
             discord.SelectOption(
@@ -225,7 +255,7 @@ class ItemSelect(discord.ui.Select):
         ]
         
     async def callback(self, inter : discord.Interaction):
-        self.game.player_info[self.player_id]["selected"] = int(self.values[0])
+        self.game.player_info[self.player_id].selected = int(self.values[0])
             
         await inter.response.edit_message(view=self.view)
    
@@ -248,7 +278,7 @@ class GuessCellButton(discord.ui.Select):
         turn = game.turn
         info_list = list(game.player_info.values())
         
-        selected = info_list[turn]["board"][self.cell_row][self.cell_col]
+        selected = info_list[turn].board[self.cell_row][self.cell_col]
         
         if selected == 0:
             return inter.response.send_message("")
@@ -270,9 +300,9 @@ class CellButton(discord.ui.Button):
     def update_view(self):
         info = self.game.player_info[self.player_id]
 
-        board = info["board"]
-        buttons = info["buttons"]
-        placed_items = info["placed_items"]
+        board = info.board
+        buttons = info.buttons
+        placed_items = info.placed_items
 
         for row in range(5):
             for col in range(5):
@@ -296,13 +326,13 @@ class CellButton(discord.ui.Button):
         
     async def callback(self, inter: discord.Interaction):
         info = self.game.player_info[self.player_id]
-        selected = info["selected"]
-        isVertical = info["vertical"]
+        selected = info.selected
+        isVertical = info.vertical
         
         board = info["board"]
         size = SIZE_MAP[selected]
 
-        if info["items"][selected] <= 0:
+        if info.items[selected] <= 0:
             await inter.response.send_message(
                 "You've already placed all of those.",
                 ephemeral=True,
@@ -337,10 +367,10 @@ class CellButton(discord.ui.Button):
             )
             return
 
-        item_id = info["next_item_id"]
-        info["next_item_id"] += 1
+        item_id = info.next_item_id
+        info.next_item_id += 1
 
-        info["placed_items"][item_id] = {
+        info.placed_items[item_id] = {
             "type": selected,
             "cells": cells.copy(),
         }
@@ -349,9 +379,9 @@ class CellButton(discord.ui.Button):
             board[row][col] = item_id
         
             
-        info["items"][selected] -= 1
-        info["item_select"].refresh()
+        info.items[selected] -= 1
+        info.item_select.refresh()
         
         self.update_view()
         
-        await inter.response.edit_message(view=info["view"])
+        await inter.response.edit_message(view=info.view)
