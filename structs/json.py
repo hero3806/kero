@@ -4,9 +4,9 @@ import os
 class JSON:
     def __init__(self, filepath:str):
         self.filepath = filepath
-        self.json = self._get_json()
         
-    def _get_json(self) -> dict:
+    @property
+    def json(self) -> dict:
         try:
             if os.path.exists(self.filepath):
                 with open(self.filepath, "r", encoding="utf8") as f:

@@ -1,5 +1,7 @@
 import discord
 
+import aiohttp
+
 from discord import app_commands
 from discord.ext import commands
 
@@ -7,11 +9,33 @@ from structs.bot import Kero
 
 from .Polling.view import PollView
 from .Polling.poll import Poll
+
+from .Minecraft.modrinth import ModsPage
         
 class Utilities(commands.Cog):
     def __init__(self, client: Kero):
         self.client = client
+    
+    async def get_mods(self, query: str | None = None):
+        params = {
+            "facets": '[["project_type:mod"]]',
+            "limit": 30,
+        }
 
+        if query is not None:
+            params["query"] = query
+
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                "https://api.modrinth.com/v2/search",
+                params=params,
+                headers={"User-Agent": "Kero/1.0"}
+            ) as response:
+                response.raise_for_status()
+                data = await response.json()
+                
+        return data["hits"]
+    
     def parse_time(self, time_str: str) -> int:
         """Parses time like 10s, 5m, 2h, 1d into seconds"""
         units = {"s": 1, "m": 60, "h": 3600, "d": 86400}
@@ -43,15 +67,7 @@ class Utilities(commands.Cog):
     ):
         options = [
             option
-            for option in (
-                option1,
-                option2,
-                option3,
-                option4,
-                option5,
-                option6
-            )
-            if option is not None
+            for option in (option1, option2, option3, option4, option5, option6) if option is not None
         ]
 
         parsed = self.parse_time(time)
@@ -61,6 +77,26 @@ class Utilities(commands.Cog):
         
         embed = view.make_embed()
         await inter.response.send_message(embed=embed, view=view)
-
+        
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="mods",
+        description="Search through Minecraft mods! (powered by Modrinth)"
+    )
+    async def mods(self, inter: discord.Interaction, query: str | None = None):
+        await inter.response.defer()
+        
+        mods = await self.get_mods(query)
+        
+        if not mods:
+            await inter.followup.send(f"No mods found for `{query}`.")
+            return
+        
+        view = discord.ui.LayoutView()
+        view.add_item(ModsPage(mods))
+        
+        await inter.followup.send(view=view)
+        
 async def setup(bot: Kero):
     await bot.add_cog(Utilities(bot))

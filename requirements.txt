@@ -22,6 +22,7 @@ ehorizon==0.3.0
 executing==2.2.1
 fastjsonschema==2.21.2
 frozenlist==1.7.0
+google-transliteration-api==1.0.3
 idna==3.10
 ImageIO==2.37.3
 imageio-ffmpeg==0.6.0
@@ -42,6 +43,7 @@ nbconvert==7.17.1
 nbformat==5.10.4
 numpy==2.4.4
 packaging==26.0
+pandas==3.1.1
 pandocfilters==1.5.1
 parso==0.8.6
 pexpect==4.9.0

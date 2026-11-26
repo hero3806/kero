@@ -9,8 +9,6 @@ from .enum import Piece
 
 from structs.emojis import Emojis
 
-
-
 class Chess:
     BOARD_SIZE = 5
     
