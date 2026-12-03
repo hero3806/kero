@@ -10,11 +10,14 @@ from structs.bot import Kero
 from .Polling.view import PollView
 from .Polling.poll import Poll
 
+from .Search.service import SearchService
+from .Search.container import SearchResults
 from .Minecraft.modrinth import ModsPage
         
 class Utilities(commands.Cog):
     def __init__(self, client: Kero):
         self.client = client
+        self.search_service = SearchService()
     
     async def get_mods(self, query: str | None = None):
         params = {
@@ -97,6 +100,28 @@ class Utilities(commands.Cog):
         view.add_item(ModsPage(mods))
         
         await inter.followup.send(view=view)
+        
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="search",
+        description="Search through Google and quckly see the search results!"
+    )
+    async def search(self, inter: discord.Interaction, query: str):
+        try:
+            await inter.response.defer()
+            
+            results = self.search_service.search_duckduckgo(query, 8)
+            
+            container = SearchResults(results)
+            view = discord.ui.LayoutView(timeout=None)
+            
+            view.add_item(container)
+            
+            await inter.followup.send(view=view)
+        except Exception as e:
+            print(e)
+        
         
 async def setup(bot: Kero):
     await bot.add_cog(Utilities(bot))

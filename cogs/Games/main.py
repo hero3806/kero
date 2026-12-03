@@ -11,6 +11,7 @@ from structs.emojis import Emojis
 from .Battleship.battleship import Battleship
 from .TicTacToe.tictactoe import TicTacToe
 from .Chess.chess import Chess
+from .Cricket.cricket import Cricket
 
 from .typing import Types
 from structs.messages import Messages
@@ -121,6 +122,23 @@ class Games(commands.Cog):
         ))
         
         await inter.response.send_message("## Play Battleship with me!\nClick the `Join!` below!", view=view)
+        
+    @games_appcommand.command(
+        name="cricket",
+        description="Play hand-cricket right on Discord!"
+    )
+    async def cricket(self, inter: discord.Interaction):
+        view = discord.ui.View()
+        view.add_item(GameJoinButton(
+            host=inter.user,
+            game=Cricket,
+            opening_message= lambda game:
+                discord.Embed(
+                    description=f"{Emojis.LOADING} Waiting for players to set their name..."
+                )
+        ))
+        
+        await inter.response.send_message("## Play Cricket with me!\nClick the `Join!` button below!", view=view)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Games(bot))

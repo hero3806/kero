@@ -13,7 +13,7 @@ client = Kero()
 
 @client.event
 async def on_ready():
-    print(f"Logged in as: {client.user.name}#{client.user.discriminator}")
+    print(f"[KERO] Logged in as: {client.user.name}#{client.user.discriminator}")
             
 async def main():
     async with client:
