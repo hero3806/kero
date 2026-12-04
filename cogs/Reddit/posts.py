@@ -7,6 +7,7 @@ class Posts:
     
     def __init__(self, subreddit: str):
         self.subreddit = self._parse_subreddit(subreddit)
+        self.author_cache = {}
         self.RedditAPI = asyncpraw.Reddit(
             client_id= os.getenv("CLIENT_ID"),
             client_secret= os.getenv("CLIENT_SECRET"),
@@ -16,6 +17,33 @@ class Posts:
         
     def _parse_subreddit(self, subreddit: str):
         return subreddit.removeprefix("r/")
+    
+    async def get_author(self, redditor):
+        if not redditor:
+            return None
+
+        name = redditor.name
+
+        if name in self.author_cache:
+            return self.author_cache[name]
+
+        try:
+            await redditor.load()
+
+            author = {
+                "name": redditor.name,
+                "icon_img": redditor.icon_img,
+                "snoovatar_img": redditor.snoovatar_img,
+                "total_karma": redditor.total_karma,
+                "created_utc": redditor.created_utc,
+            }
+
+            self.author_cache[name] = author
+            return author
+
+        except Exception as e:
+            print(f"[REDDITFM] Author lookup failed: {e}")
+            return {"name": name}
     
     async def __parse_posts(self, posts: dict, amount: int, nsfw: bool = False):
         results = []
@@ -45,7 +73,9 @@ class Posts:
 
             if not image_urls and not is_text:
                 continue
-
+            
+            author = await self.get_author(post.author)
+            
             results.append({
                 "title": post.title,
                 "images": image_urls or None,
@@ -53,7 +83,7 @@ class Posts:
                 "subreddit": post.subreddit.display_name,
                 "link": f"https://reddit.com{post.permalink}",
                 "ups": post.score,
-                "author": str(post.author) if post.author else None
+                "author": author
             })
             
             if len(results) >= amount:
@@ -89,3 +119,6 @@ class Posts:
             return parsed            
         except Exception as e:
             print(e)    
+            
+    async def close(self):
+        await self.RedditAPI.close()

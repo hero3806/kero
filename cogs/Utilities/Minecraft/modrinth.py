@@ -3,33 +3,15 @@ import math
 
 from structs import enum
 from structs.emojis import Emojis
+from structs.UI.Containers.Pagination.container import PaginationContainer
 
-class ControllerActionRow(discord.ui.ActionRow):
+class ModsPage(PaginationContainer):
     def __init__(self, mods: list[dict]):
-        self.page = 0
-        self.max = 4 # Max projects per page
-        
-        self.mods = mods
-        
-        super().__init__(id=1337) # ID to identify action row
-        
-        self.refresh_buttons()
-            
-    
-    # Function Shortner
-    def refresh(self):
-        self.refresh_buttons()
-        self.refresh_container()
-        
-        
-    def refresh_buttons(self):
-        total_pages = self.get_max_pages()
-
-        for item in self.children:
-            if item.label in ("<<", "<"):
-                item.disabled = self.page == 0
-            elif item.label in (">", ">>"):
-                item.disabled = self.page >= total_pages - 1
+        super().__init__(
+            data=mods,
+            page_size=4,
+            accent_color=enum.modrinth_green
+        )
     
     @staticmethod
     def format_number(value: int) -> str:
@@ -46,21 +28,13 @@ class ControllerActionRow(discord.ui.ActionRow):
 
         return str(value)
     
-    def refresh_container(self):
-        container : discord.ui.Container = self.parent
+    def render_page(self):
+        components = []
         
-        if not isinstance(container, discord.ui.Container):
-            print("[UTILITIES.MINECRAFT.MODRINTH.CONTAINER] Container is null.")
-            return
+        mods = self.paginator.current_page
         
-        container.clear_items()
-        
-        start = self.page * self.max
-        page_mods = self.mods[start : start + self.max]
-        
-        
-        for mod in page_mods:
-            container.add_item(
+        for mod in mods:
+            components.append(
                 discord.ui.Section(
                     discord.ui.TextDisplay(f"## {mod['title']}"),   # Title
                     discord.ui.TextDisplay(mod['description']),     # Description
@@ -72,7 +46,7 @@ class ControllerActionRow(discord.ui.ActionRow):
                 )
             )
             
-            container.add_item(
+            components.append(
                 discord.ui.ActionRow(
                     discord.ui.Button(
                         label="View on Modrinth",
@@ -82,52 +56,6 @@ class ControllerActionRow(discord.ui.ActionRow):
                 )
             )
             
-            container.add_item(discord.ui.Separator())
+            components.append(discord.ui.Separator())
             
-        container.add_item(self)
-        container.add_item(discord.ui.TextDisplay(f"Page {self.page+1}/{self.get_max_pages()}"))
-        
-        
-    def get_max_pages(self) -> int:
-        return max(1, math.ceil(len(self.mods) / self.max))
-        
-    @discord.ui.button(label="<<", style=discord.ButtonStyle.blurple, disabled=True)
-    async def first_page(self, inter: discord.Interaction, button: discord.ui.Button):
-        self.page = 0
-        self.refresh()
-        
-        await inter.response.edit_message(view=self.view)
-        
-    @discord.ui.button(label="<", style=discord.ButtonStyle.blurple, disabled=True)
-    async def prev_page(self, inter: discord.Interaction, button: discord.ui.Button):
-        if self.page > 0:
-            self.page -= 1
-            self.refresh()
-            
-            await inter.response.edit_message(view=self.view)
-            
-    @discord.ui.button(label=">", style=discord.ButtonStyle.blurple)
-    async def next_page(self, inter: discord.Interaction, button: discord.ui.Button):
-        if self.page < self.get_max_pages() - 1:
-            self.page += 1
-            self.refresh()
-            await inter.response.edit_message(view=self.view)
-            
-    @discord.ui.button(label=">>", style=discord.ButtonStyle.blurple)
-    async def last_page(self, inter: discord.Interaction, button: discord.ui.Button):
-        self.page = self.get_max_pages() - 1
-        self.refresh()
-            
-        await inter.response.edit_message(view=self.view)
-
-class ModsPage(discord.ui.Container):
-    def __init__(self, mods: list[dict]):
-        self.controller = ControllerActionRow(mods)
-
-        super().__init__(
-            self.controller,
-            accent_color=enum.modrinth_green,
-        )
-
-        self.controller.refresh_container()
-        
+        return components
