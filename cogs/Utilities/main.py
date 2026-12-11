@@ -13,31 +13,14 @@ from .Polling.poll import Poll
 from .Search.service import SearchService
 from .Search.container import SearchResults
 from .Minecraft.modrinth import ModsPage
+from .Minecraft import service as Modrinth
         
 class Utilities(commands.Cog):
     def __init__(self, client: Kero):
         self.client = client
         self.search_service = SearchService()
     
-    async def get_mods(self, query: str | None = None):
-        params = {
-            "facets": '[["project_type:mod"]]',
-            "limit": 30,
-        }
-
-        if query is not None:
-            params["query"] = query
-
-        async with aiohttp.ClientSession() as session:
-            async with session.get(
-                "https://api.modrinth.com/v2/search",
-                params=params,
-                headers={"User-Agent": "Kero/1.0"}
-            ) as response:
-                response.raise_for_status()
-                data = await response.json()
-                
-        return data["hits"]
+    
     
     def parse_time(self, time_str: str) -> int:
         """Parses time like 10s, 5m, 2h, 1d into seconds"""
@@ -90,7 +73,7 @@ class Utilities(commands.Cog):
     async def mods(self, inter: discord.Interaction, query: str | None = None):
         await inter.response.defer()
         
-        mods = await self.get_mods(query)
+        mods = await Modrinth.get_mods(query)
         
         if not mods:
             await inter.followup.send(f"No mods found for `{query}`.")
@@ -98,6 +81,26 @@ class Utilities(commands.Cog):
         
         view = discord.ui.LayoutView()
         view.add_item(ModsPage(mods))
+        
+        await inter.followup.send(view=view)
+        
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="modpacks",
+        description="Search through Minecraft modpacks! (powered by Modrinth)"
+    )
+    async def mods(self, inter: discord.Interaction, query: str | None = None):
+        await inter.response.defer()
+        
+        modpacks = await Modrinth.get_modpacks(query)
+        
+        if not modpacks:
+            await inter.followup.send(f"No modpacks found for `{query}`.")
+            return
+        
+        view = discord.ui.LayoutView()
+        view.add_item(ModsPage(modpacks))
         
         await inter.followup.send(view=view)
         

@@ -1,5 +1,4 @@
 import discord
-import math
 
 from structs import enum
 from structs.emojis import Emojis

@@ -1,4 +1,5 @@
 import os
+import aiohttp
 import asyncpg
 import discord
 from discord.ext import commands
@@ -6,6 +7,7 @@ from discord.ext import commands
 from dotenv import load_dotenv
 
 from structs import database
+from .colorextracter import ColorExtractor
 
 load_dotenv()
 
@@ -30,8 +32,14 @@ class Kero(commands.Bot):
     async def setup_hook(self):
         self.db = await database.connect()
         print("[KERO] Database Connected!")
+        self.session = aiohttp.ClientSession()
+        self.color_extractor = ColorExtractor(self.session)
         
         await _load(self)
+        
+    async def close(self):
+        await self.session.close()
+        await super().close()
         
 async def _load(bot: Kero):
     for command_dir_name in os.listdir("./cogs"):

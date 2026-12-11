@@ -12,6 +12,7 @@ from .Battleship.battleship import Battleship
 from .TicTacToe.tictactoe import TicTacToe
 from .Chess.chess import Chess
 from .Cricket.cricket import Cricket
+from .Dos.dos import Dos
 
 from .typing import Types
 from structs.messages import Messages
@@ -139,6 +140,20 @@ class Games(commands.Cog):
         ))
         
         await inter.response.send_message("## Play Cricket with me!\nClick the `Join!` button below!", view=view)
+        
+    @games_appcommand.command(
+        name="dos",
+        description="Play DOS! Definitely not related to another spanish number.."
+    )
+    async def cricket(self, inter: discord.Interaction):
+        view = discord.ui.View()
+        view.add_item(GameJoinButton(
+            host=inter.user,
+            game=Dos,
+            opening_message= lambda game: ""
+        ))
+        
+        await inter.response.send_message("## Play DOS with me!\nClick the `Join!` button below!", view=view)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Games(bot))
