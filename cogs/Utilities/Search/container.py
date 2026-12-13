@@ -1,7 +1,8 @@
 import discord
 
+from structs import enum
 from structs.UI.Containers.Pagination.container import PaginationContainer
-from .types import Result
+from .types import Result, Video
 
 class SearchResults(PaginationContainer):
     def __init__(self, results: list[Result]):
@@ -34,3 +35,17 @@ class SearchResults(PaginationContainer):
             
         return components
         
+        
+class MedalVideo(discord.ui.Container):
+    def __init__(self, video: Video):
+        super().__init__(
+            accent_color=enum.medal_yellow
+        )
+        
+        self.title = discord.ui.TextDisplay(f"## {video.title}")
+        self.media_gallery = discord.ui.MediaGallery()
+        
+        self.media_gallery.add_item(media=video.url)
+        
+        self.add_item(self.title)
+        self.add_item(self.media_gallery)

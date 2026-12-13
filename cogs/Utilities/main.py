@@ -1,3 +1,6 @@
+import re
+from urllib.parse import urlparse
+
 import discord
 
 import aiohttp
@@ -6,12 +9,13 @@ from discord import app_commands
 from discord.ext import commands
 
 from structs.bot import Kero
+from structs.messages import Messages
 
 from .Polling.view import PollView
 from .Polling.poll import Poll
 
 from .Search.service import SearchService
-from .Search.container import SearchResults
+from .Search.container import SearchResults, MedalVideo
 from .Minecraft.modrinth import ModsPage
 from .Minecraft import service as Modrinth
         
@@ -19,8 +23,12 @@ class Utilities(commands.Cog):
     def __init__(self, client: Kero):
         self.client = client
         self.search_service = SearchService()
-    
-    
+        
+    async def cog_load(self):
+        await self.search_service.load()
+        
+    async def cog_unload(self):
+        await self.search_service.close()
     
     def parse_time(self, time_str: str) -> int:
         """Parses time like 10s, 5m, 2h, 1d into seconds"""
@@ -124,6 +132,29 @@ class Utilities(commands.Cog):
             await inter.followup.send(view=view)
         except Exception as e:
             print(e)
+            
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="medal",
+        description="Embed Medal clips!"
+    )
+    async def medal(self, inter: discord.Interaction, url: str):
+        try:
+            video = await self.search_service.get_medal_video(url)
+            
+            if video.error or (not video.url):
+                return await inter.response.send_message(embed=Messages.error(video.error))
+            
+            view = discord.ui.LayoutView()
+            container = MedalVideo(video)
+            
+            view.add_item(container)
+            
+            await inter.response.send_message(view=view)
+        except Exception as e:
+            print(e)
+        
         
         
 async def setup(bot: Kero):

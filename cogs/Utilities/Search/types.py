@@ -9,3 +9,9 @@ class Result:
     link_title: str
     link_url: str
     icon_url: str
+    
+@dataclass
+class Video:
+    title: str | None = None
+    url: str | None = None
+    error: str | None = None
