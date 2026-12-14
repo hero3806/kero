@@ -57,7 +57,7 @@ pandocfilters==1.5.1
 parso==0.8.6
 pexpect==4.9.0
 pickleshare==0.7.5
-pillow==12.2.0
+pillow==13.0.0
 platformdirs==4.9.6
 primp==2.0.1
 prompt_toolkit==3.0.52
