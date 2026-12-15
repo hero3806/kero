@@ -6,6 +6,7 @@ from discord.ext import commands
 
 from google.transliteration import transliterate_word
 
+from structs import enum
 from structs.UI.Containers.confirmation import Confirmation
 from structs.json import JSON
 from structs.emojis import Emojis
@@ -168,6 +169,30 @@ class Misc(commands.Cog):
             f"{Emojis.YELLOW_CIRCLE} **Relation Status**: {relationship_status}\n"
             f"{name_text}"
         )
+        
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.user_install()
+    @app_commands.command(
+        name="dyk",
+        description="Send this to them when they don't know. They just don't man."
+    )
+    async def dyk(self, inter: discord.Interaction):
+        embed=discord.Embed(
+            title="Did you know that you can mute a channel! CRAZY RIGHT???",
+            color=enum.color
+        )
+        embed.set_image(url="https://i.imgur.com/SOmvEja.png")  
+        await inter.response.send_message(embed=embed)
+        
+    @commands.command(name="dyk")
+    async def dykclassic(self, ctx: commands.Context):
+        embed=discord.Embed(
+            title="Did you know that you can mute a channel! CRAZY RIGHT???",
+            color=enum.color
+        )
+        embed.set_image(url="https://i.imgur.com/SOmvEja.png")  
+        await ctx.send(embed=embed)
+        
     
 async def setup(bot: commands.Bot):
     await bot.add_cog(Misc(bot))

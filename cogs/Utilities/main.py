@@ -1,9 +1,4 @@
-import re
-from urllib.parse import urlparse
-
 import discord
-
-import aiohttp
 
 from discord import app_commands
 from discord.ext import commands
@@ -16,8 +11,10 @@ from .Polling.poll import Poll
 
 from .Search.service import SearchService
 from .Search.container import SearchResults, MedalVideo
-from .Minecraft.modrinth import ModsPage
+from .Minecraft.modrinth import ProjectsPage
 from .Minecraft import service as Modrinth
+
+from pathlib import Path
         
 class Utilities(commands.Cog):
     def __init__(self, client: Kero):
@@ -88,7 +85,7 @@ class Utilities(commands.Cog):
             return
         
         view = discord.ui.LayoutView()
-        view.add_item(ModsPage(mods))
+        view.add_item(ProjectsPage(mods))
         
         await inter.followup.send(view=view)
         
@@ -98,9 +95,9 @@ class Utilities(commands.Cog):
         name="modpacks",
         description="Search through Minecraft modpacks! (powered by Modrinth)"
     )
-    async def mods(self, inter: discord.Interaction, query: str | None = None):
+    async def modpacks(self, inter: discord.Interaction, query: str | None = None):
         await inter.response.defer()
-        
+
         modpacks = await Modrinth.get_modpacks(query)
         
         if not modpacks:
@@ -108,9 +105,11 @@ class Utilities(commands.Cog):
             return
         
         view = discord.ui.LayoutView()
-        view.add_item(ModsPage(modpacks))
-        
-        await inter.followup.send(view=view)
+        view.add_item(ProjectsPage(modpacks))
+
+        await inter.followup.send(
+            view=view
+        )
         
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     @app_commands.user_install()
