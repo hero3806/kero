@@ -42,7 +42,7 @@ class MedalVideo(discord.ui.Container):
             accent_color=enum.medal_yellow
         )
         
-        self.title = discord.ui.TextDisplay(f"## {video.title}")
+        self.title = discord.ui.TextDisplay(f"## {video.title}\n-# by `{video.author}`")
         self.media_gallery = discord.ui.MediaGallery()
         
         self.media_gallery.add_item(media=video.url)

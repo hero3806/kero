@@ -62,6 +62,9 @@ class SearchService:
 
             title = data.get("contentTitle", "Untitled")
             video_url = data.get("contentUrl")
+            
+            user_info = data.get("poster")
+            author_name = user_info.get("displayName")
 
             # Fall back to Medal's social video redirect.
             if not video_url or "privacy-protected-guest" in video_url:
@@ -79,7 +82,7 @@ class SearchService:
             if not video_url.startswith("https://"):
                 return Video(error="Invalid video URL returned by Medal.")
 
-            return Video(title=title, url=video_url)
+            return Video(title=title, url=video_url, author=author_name)
 
         except (aiohttp.ClientError, TimeoutError, ValueError) as error:
             return Video(error=f"Medal API error: `{error}`")

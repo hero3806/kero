@@ -13,5 +13,6 @@ class Result:
 @dataclass
 class Video:
     title: str | None = None
+    author: str | None = None
     url: str | None = None
     error: str | None = None
